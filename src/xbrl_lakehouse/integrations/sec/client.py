@@ -1,3 +1,4 @@
+import re
 from types import TracebackType
 from typing import Self
 
@@ -13,7 +14,10 @@ from xbrl_lakehouse.integrations.sec.http_adapter import (
     RateLimiter,
     RetryPolicy,
 )
-from xbrl_lakehouse.integrations.sec.schemas import SecDocument
+from xbrl_lakehouse.integrations.sec.schemas import (
+    SUBMISSIONS_FILE_PATTERN,
+    SecDocument,
+)
 from xbrl_lakehouse.integrations.sec.settings import SecSettings
 
 
@@ -51,6 +55,12 @@ class SecClient:
     def get_submissions(self, cik: int) -> SecDocument:
         """The company's filing list: accession numbers, forms, dates, documents."""
         return self._get(f"{self._base_url}/submissions/CIK{format_cik(cik)}.json")
+
+    def get_submissions_file(self, name: str) -> SecDocument:
+        """One of the files holding older filings, as named in a submissions document."""
+        if not re.fullmatch(SUBMISSIONS_FILE_PATTERN, name):
+            raise ValueError(f"not a submissions file name: {name}")
+        return self._get(f"{self._base_url}/submissions/{name}")
 
     def get_company_facts(self, cik: int) -> SecDocument:
         """Every standard-taxonomy XBRL fact the company has reported."""

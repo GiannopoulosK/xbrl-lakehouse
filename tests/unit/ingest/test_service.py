@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,27 +23,59 @@ from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 APPLE = Company(source="edgar", cik=320193, ticker="AAPL", name="Apple Inc.")
 WALMART = Company(source="edgar", cik=104169, ticker="WMT", name="Walmart Inc.")
 FETCHED_AT = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
+WMT_HISTORY = "CIK0000104169-submissions-001.json"
+
+
+def submissions(cik: int, *history: str, note: str = "") -> bytes:
+    files = [
+        {
+            "name": name,
+            "filingCount": 10,
+            "filingFrom": "2012-01-01",
+            "filingTo": "2023-06-28",
+        }
+        for name in history
+    ]
+    document = {
+        "cik": f"{cik:010d}",
+        "note": note,
+        "filings": {"recent": {}, "files": files},
+    }
+    return json.dumps(document).encode()
 
 
 class FakeSec:
-    """Serves documents by (dataset, cik). A value that is an exception is raised."""
+    """Serves documents by key: ("submissions", cik), ("companyfacts", cik) or a
+    history file name. A value that is an exception is raised instead."""
 
-    def __init__(self, documents: dict[tuple[str, int], bytes | SecError]) -> None:
+    def __init__(self, documents: dict[object, bytes | SecError]) -> None:
         self.documents = documents
+        self.requests: list[object] = []
 
     def get_submissions(self, cik: int) -> SecDocument:
-        return self._get("submissions", cik)
+        return self._get(("submissions", cik), f"https://sec.test/submissions/{cik}")
+
+    def get_submissions_file(self, name: str) -> SecDocument:
+        return self._get(name, f"https://sec.test/submissions/{name}")
 
     def get_company_facts(self, cik: int) -> SecDocument:
-        return self._get("companyfacts", cik)
+        return self._get(("companyfacts", cik), f"https://sec.test/companyfacts/{cik}")
 
-    def _get(self, dataset: str, cik: int) -> SecDocument:
-        value = self.documents[(dataset, cik)]
+    def _get(self, key: object, url: str) -> SecDocument:
+        self.requests.append(key)
+        value = self.documents[key]
         if isinstance(value, SecError):
             raise value
-        return SecDocument(
-            url=f"https://sec.test/{dataset}/{cik}", content=value, last_modified=None
-        )
+        return SecDocument(url=url, content=value, last_modified=None)
+
+
+def apple_sec() -> FakeSec:
+    return FakeSec(
+        {
+            ("submissions", 320193): submissions(320193),
+            ("companyfacts", 320193): b"facts",
+        }
+    )
 
 
 def run_at(hour: int, suffix: str) -> IngestRun:
@@ -74,12 +107,9 @@ def test_run_id_is_sortable_and_unique() -> None:
 def test_first_run_uploads_every_file_and_writes_the_manifest(
     storage: LocalStorage,
 ) -> None:
-    sec = FakeSec(
-        {("submissions", 320193): b"subs", ("companyfacts", 320193): b"facts"}
-    )
     run = run_at(9, "a")
 
-    result = ingest_edgar(sec, storage, [APPLE], run, clock=lambda: FETCHED_AT)
+    result = ingest_edgar(apple_sec(), storage, [APPLE], run, clock=lambda: FETCHED_AT)
 
     assert storage.list_files("edgar") == [
         "edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json",
@@ -107,47 +137,83 @@ def test_first_run_uploads_every_file_and_writes_the_manifest(
     assert facts.fetched_at == FETCHED_AT
 
 
+def test_history_files_are_downloaded_after_the_submissions(
+    storage: LocalStorage,
+) -> None:
+    sec = FakeSec(
+        {
+            ("submissions", 104169): submissions(104169, WMT_HISTORY),
+            WMT_HISTORY: b"older filings",
+            ("companyfacts", 104169): b"facts",
+        }
+    )
+    run = run_at(9, "a")
+
+    ingest_edgar(sec, storage, [WALMART], run)
+
+    assert sec.requests == [
+        ("submissions", 104169),
+        WMT_HISTORY,
+        ("companyfacts", 104169),
+    ]
+    assert (
+        storage.read(f"edgar/2026-12-14/run-a/submissions_history_{WMT_HISTORY}")
+        == b"older filings"
+    )
+    history = read_manifest(storage, run)[1]
+    assert history.dataset == "submissions_history"
+    assert history.entity_id == "0000104169"
+    assert history.source_url == f"https://sec.test/submissions/{WMT_HISTORY}"
+
+
 def test_unchanged_files_are_recorded_but_not_uploaded_again(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {("submissions", 320193): b"subs", ("companyfacts", 320193): b"facts"}
+        {
+            ("submissions", 104169): submissions(104169, WMT_HISTORY),
+            WMT_HISTORY: b"older filings",
+            ("companyfacts", 104169): b"facts",
+        }
     )
-    ingest_edgar(sec, storage, [APPLE], run_at(9, "a"))
+    ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
 
-    sec.documents[("submissions", 320193)] = b"subs with a new 8-K"
+    sec.documents[("submissions", 104169)] = submissions(
+        104169, WMT_HISTORY, note="new 8-K"
+    )
     second = run_at(10, "b")
-    result = ingest_edgar(sec, storage, [APPLE], second)
+    result = ingest_edgar(sec, storage, [WALMART], second)
 
     assert storage.list_files("edgar/2026-12-14/run-b") == [
-        "edgar/2026-12-14/run-b/submissions_CIK0000320193.json"
+        "edgar/2026-12-14/run-b/submissions_CIK0000104169.json"
     ]
     statuses = {r.dataset: r.status for r in read_manifest(storage, second)}
     assert statuses == {
         "submissions": FileStatus.UPLOADED,
+        "submissions_history": FileStatus.UNCHANGED,
         "companyfacts": FileStatus.UNCHANGED,
     }
-    assert result.records[1].path is None
+    assert result.records[2].path is None
 
 
 def test_a_file_that_changes_back_is_uploaded_again(storage: LocalStorage) -> None:
-    sec = FakeSec({("submissions", 320193): b"v1", ("companyfacts", 320193): b"facts"})
+    sec = apple_sec()
     ingest_edgar(sec, storage, [APPLE], run_at(8, "a"))
-    sec.documents[("submissions", 320193)] = b"v2"
+    sec.documents[("companyfacts", 320193)] = b"v2"
     ingest_edgar(sec, storage, [APPLE], run_at(9, "b"))
-    sec.documents[("submissions", 320193)] = b"v1"
+    sec.documents[("companyfacts", 320193)] = b"facts"
 
     result = ingest_edgar(sec, storage, [APPLE], run_at(10, "c"))
 
-    assert result.records[0].status is FileStatus.UPLOADED
+    assert result.records[1].status is FileStatus.UPLOADED
 
 
 def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:
     sec = FakeSec(
         {
-            ("submissions", 320193): b"subs",
+            ("submissions", 320193): submissions(320193),
             ("companyfacts", 320193): SecNotFoundError("no XBRL data"),
-            ("submissions", 104169): b"wmt subs",
+            ("submissions", 104169): submissions(104169),
             ("companyfacts", 104169): b"wmt facts",
         }
     )
@@ -158,14 +224,45 @@ def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:
     assert result.count(FileStatus.UPLOADED) == 3
 
 
+def test_failed_submissions_skip_history_but_not_company_facts(
+    storage: LocalStorage,
+) -> None:
+    sec = FakeSec(
+        {
+            ("submissions", 104169): SecNotFoundError("gone"),
+            ("companyfacts", 104169): b"facts",
+        }
+    )
+
+    result = ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
+
+    assert sec.requests == [("submissions", 104169), ("companyfacts", 104169)]
+    assert result.failures == ["WMT submissions: gone"]
+
+
+def test_unreadable_submissions_are_kept_and_reported(storage: LocalStorage) -> None:
+    sec = FakeSec(
+        {
+            ("submissions", 104169): b"<html>maintenance</html>",
+            ("companyfacts", 104169): b"facts",
+        }
+    )
+
+    result = ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
+
+    assert result.count(FileStatus.UPLOADED) == 2
+    assert len(result.failures) == 1
+    assert result.failures[0].startswith("WMT submissions_history: ")
+
+
 def test_access_denied_stops_the_run_but_keeps_the_manifest(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
         {
-            ("submissions", 320193): b"subs",
+            ("submissions", 320193): submissions(320193),
             ("companyfacts", 320193): SecAccessDeniedError("403"),
-            ("submissions", 104169): b"never fetched",
+            ("submissions", 104169): submissions(104169),
         }
     )
     run = run_at(9, "a")
@@ -177,8 +274,12 @@ def test_access_denied_stops_the_run_but_keeps_the_manifest(
 
 
 def test_no_manifest_when_nothing_was_fetched(storage: LocalStorage) -> None:
-    sec = FakeSec({("submissions", 320193): SecNotFoundError("gone")})
-    sec.documents[("companyfacts", 320193)] = SecNotFoundError("gone")
+    sec = FakeSec(
+        {
+            ("submissions", 320193): SecNotFoundError("gone"),
+            ("companyfacts", 320193): SecNotFoundError("gone"),
+        }
+    )
 
     result = ingest_edgar(sec, storage, [APPLE], run_at(9, "a"))
 
@@ -186,14 +287,14 @@ def test_no_manifest_when_nothing_was_fetched(storage: LocalStorage) -> None:
     assert storage.list_files("manifests") == []
 
 
-def test_latest_hash_is_the_most_recent_upload(storage: LocalStorage) -> None:
-    def record(sha: str, hour: int, status: FileStatus) -> str:
+def test_latest_hash_is_the_most_recent_upload_per_url(storage: LocalStorage) -> None:
+    def record(url: str, sha: str, hour: int, status: FileStatus) -> str:
         return ManifestRecord(
             ingest_run_id="r",
             source="edgar",
             dataset="companyfacts",
             entity_id="0000320193",
-            source_url="u",
+            source_url=url,
             path=None,
             sha256=sha,
             size_bytes=1,
@@ -205,18 +306,20 @@ def test_latest_hash_is_the_most_recent_upload(storage: LocalStorage) -> None:
     # Manifests are read in path order, which need not be time order.
     storage.write(
         "manifests/2026-12-14/b.jsonl",
-        (record("old", 8, FileStatus.UPLOADED) + "\n").encode(),
+        (record("u1", "old", 8, FileStatus.UPLOADED) + "\n").encode(),
     )
     storage.write(
         "manifests/2026-12-14/a.jsonl",
-        (
-            record("new", 9, FileStatus.UPLOADED)
-            + "\n"
-            + record("x", 10, FileStatus.UNCHANGED)
-            + "\n"
+        "\n".join(
+            [
+                record("u1", "new", 9, FileStatus.UPLOADED),
+                record("u1", "x", 10, FileStatus.UNCHANGED),
+                record("u2", "other", 9, FileStatus.UPLOADED),
+            ]
         ).encode(),
     )
 
     assert load_latest_hashes(storage) == {
-        ("edgar", "companyfacts", "0000320193"): "new"
+        "u1": "new",
+        "u2": "other",
     }

@@ -31,14 +31,14 @@ be the one mutable file in a volume that is otherwise write-once.
 The downloader writes one JSON Lines manifest per run, next to the data:
 
 ```
-{landing_root}/edgar/{ingest_date}/{ingest_run_id}/{dataset}_CIK{cik}.json
+{landing_root}/edgar/{ingest_date}/{ingest_run_id}/{dataset}_{name}.json
 {landing_root}/manifests/{ingest_date}/{ingest_run_id}.jsonl
 ```
 
 - Each record holds the run ID, source, dataset, entity ID, source URL, landed path,
   SHA-256, size, HTTP `Last-Modified` (data.sec.gov sends none), fetch time and status.
 - **Skip rule:** a file is uploaded unless its SHA-256 equals the last *uploaded* hash
-  for the same source, dataset and entity. Unchanged files are still recorded, with
+  from the same source URL. Unchanged files are still recorded, with
   status `unchanged` and no path, so each run lists everything it checked. A file that
   changes and later changes back is uploaded again, because it differs from the latest
   version.
@@ -48,6 +48,13 @@ The downloader writes one JSON Lines manifest per run, next to the data:
   the files it uploaded.
 - Uploads use `overwrite=False`, so the volume refuses to replace an existing file.
 - Bronze loads `manifests/` into `ops.ingest_manifest` (Phase 1 step 4).
+
+Datasets for EDGAR are `submissions`, `submissions_history` and `companyfacts`. A
+submissions document lists only the most recent filings (about 1,000). EDGAR puts older
+ones in history files named under `filings.files`, which the downloader fetches too, so
+`silver.filings` can describe every accession that Company Facts refers to. Walmart's
+recent list starts in June 2023, for example, and 57 of the 77 accessions in its Company
+Facts are older.
 
 The spec's watermark (last seen filing per entity) is not needed yet. Submissions and
 Company Facts are one file per company that holds every filing. Diffing at filing level

@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class EdgarDataset(StrEnum):
     SUBMISSIONS = "submissions"
+    # Older filings that do not fit in the submissions document.
+    SUBMISSIONS_HISTORY = "submissions_history"
     COMPANYFACTS = "companyfacts"
 
 

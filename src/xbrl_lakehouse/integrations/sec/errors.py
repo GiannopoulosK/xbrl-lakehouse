@@ -12,3 +12,7 @@ class SecNotFoundError(SecError):
 
 class SecRequestError(SecError):
     """Any other failure once retries are used up: a 5xx, a 429 or a network error."""
+
+
+class SecResponseError(SecError):
+    """The response arrived but is not in the expected shape."""

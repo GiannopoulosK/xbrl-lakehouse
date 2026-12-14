@@ -72,6 +72,28 @@ def test_submissions_url() -> None:
     assert seen[0].url == "https://data.sec.gov/submissions/CIK0000104169.json"
 
 
+def test_submissions_history_file_url() -> None:
+    client, seen = make_client(lambda request: httpx.Response(200, content=b"{}"))
+
+    client.get_submissions_file("CIK0000104169-submissions-001.json")
+
+    assert (
+        seen[0].url
+        == "https://data.sec.gov/submissions/CIK0000104169-submissions-001.json"
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["../companyfacts/CIK0000320193.json", "CIK104169-submissions-001.json"]
+)
+def test_submissions_history_file_rejects_other_names(name: str) -> None:
+    client, seen = make_client(lambda request: httpx.Response(200))
+
+    with pytest.raises(ValueError):
+        client.get_submissions_file(name)
+    assert seen == []
+
+
 @pytest.mark.parametrize(
     ("status", "error"),
     [(403, SecAccessDeniedError), (404, SecNotFoundError), (500, SecRequestError)],
