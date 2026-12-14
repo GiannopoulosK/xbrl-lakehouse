@@ -1,0 +1,46 @@
+# AGENTS.md
+
+Notes for coding agents working in this repo.
+
+## Project
+
+A financial-reporting lakehouse on Databricks (Free Edition). It ingests XBRL filings from
+SEC EDGAR and ESEF, maps them to a small set of comparable metrics, and keeps every
+reported version of every value. Bronze, Silver and Gold layers live in Unity Catalog.
+dbt builds Gold, and Databricks Asset Bundles deploy the jobs.
+
+The project specification and implementation plan sit in the repo root as untracked
+local files (`xbrl_lakehouse project specification.md` and
+`xbrl_lakehouse implementation plan.pdf`). Read them before starting a new phase.
+
+## Commands
+
+```sh
+make install     # uv sync + pre-commit hooks
+make check       # ruff, mypy, pytest; run this before saying something works
+make format      # apply ruff fixes and formatting
+```
+
+Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
+
+## Rules
+
+- Python 3.12 only. Databricks serverless runs 3.12, so don't raise the version or use
+  newer syntax.
+- Pin every direct dependency exactly: `uv add --bounds exact <pkg>` (`--dev` for
+  tooling). `exclude-newer` in pyproject.toml is a supply-chain cooldown. Leave it in.
+- Business logic goes in `src/xbrl_lakehouse/`. Notebooks are only for the demo and the
+  lineage walkthrough.
+- Every transformation needs a local test on frozen fixtures (`tests/fixtures/`) before it
+  runs on Databricks.
+- Create a directory only when the phase that needs it starts. Don't scaffold ahead.
+- Every design decision that had a real alternative gets a short ADR in `docs/adr/`.
+- Code must pass mypy in strict mode. Add type hints rather than `# type: ignore`.
+- Never commit secrets. The Databricks token and API keys go in `.env` (git-ignored) and
+  GitHub secrets. `.env.example` lists the variable names.
+
+## Git
+
+- Don't push. The maintainer reviews and pushes.
+- No AI attribution in commits or PRs (no `Co-Authored-By` trailers, no "Generated with" lines).
+- Keep commit messages short and in the imperative ("Add Company Facts parser").
