@@ -4,7 +4,7 @@ export DATABRICKS_HOST DATABRICKS_TOKEN
 
 TARGET ?= dev
 
-.PHONY: help install lint format typecheck test check validate deploy clean
+.PHONY: help install lint format typecheck test check validate deploy clean run
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -46,3 +46,6 @@ deploy:
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+
+run:
+	databricks bundle run -t $(TARGET) $(JOB)
