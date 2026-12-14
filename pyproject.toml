@@ -8,7 +8,9 @@ version = "0.1.0"
 description = "Financial-reporting lakehouse on Databricks built from SEC EDGAR and ESEF XBRL filings"
 readme = "README.md"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = [
+    "databricks-sdk==0.172.0",
+]
 
 [dependency-groups]
 dev = [
