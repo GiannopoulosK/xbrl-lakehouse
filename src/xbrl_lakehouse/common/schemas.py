@@ -1,0 +1,40 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
+
+
+class Company(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source: Literal["edgar"]
+    cik: PositiveInt
+    ticker: str
+    name: str
+    cases: tuple[str, ...] = ()
+    note: str = ""
+
+
+class Universe(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    fiscal_years: tuple[int, ...] = Field(min_length=1)
+    companies: tuple[Company, ...] = Field(min_length=1)
+
+    @field_validator("fiscal_years")
+    @classmethod
+    def _unique_years(cls, years: tuple[int, ...]) -> tuple[int, ...]:
+        if len(set(years)) != len(years):
+            raise ValueError("fiscal_years contains duplicates")
+        return years
+
+    @field_validator("companies")
+    @classmethod
+    def _unique_ciks(cls, companies: tuple[Company, ...]) -> tuple[Company, ...]:
+        ciks = [c.cik for c in companies]
+        duplicates = sorted({cik for cik in ciks if ciks.count(cik) > 1})
+        if duplicates:
+            raise ValueError(f"duplicate CIKs: {duplicates}")
+        return companies
+
+    def companies_for(self, source: str) -> tuple[Company, ...]:
+        return tuple(c for c in self.companies if c.source == source)

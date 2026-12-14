@@ -22,6 +22,7 @@ in `docs/adr/`.
 make install     # uv sync + pre-commit hooks
 make check       # ruff, mypy, pytest; run this before saying something works
 make format      # apply ruff fixes and formatting
+make ingest      # download EDGAR files for config/universe.toml to the volume
 ```
 
 Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.

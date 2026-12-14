@@ -4,7 +4,7 @@ export DATABRICKS_HOST DATABRICKS_TOKEN
 
 TARGET ?= dev
 
-.PHONY: help install lint format typecheck test check validate deploy clean run
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -16,6 +16,8 @@ help:
 	@echo "validate   validate the bundle (TARGET=dev|demo, default dev)"
 	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
+	@echo "run        run a deployed job (JOB=name)"
+	@echo "ingest     download EDGAR files to the volume (ARGS=\"--cik 320193\" etc.)"
 
 install:
 	uv sync
@@ -49,3 +51,6 @@ clean:
 
 run:
 	databricks bundle run -t $(TARGET) $(JOB)
+
+ingest:
+	uv run xbrl-ingest edgar $(ARGS)
