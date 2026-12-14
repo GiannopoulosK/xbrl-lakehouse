@@ -13,6 +13,9 @@ The project specification and implementation plan sit in the repo root as untrac
 local files (`xbrl_lakehouse project specification.md` and
 `xbrl_lakehouse implementation plan.pdf`). Read them before starting a new phase.
 
+The Phase 0 spike report is also local only, at `docs/spike-report.md`. Decisions live
+in `docs/adr/`.
+
 ## Commands
 
 ```sh
