@@ -4,7 +4,7 @@ export DATABRICKS_HOST DATABRICKS_TOKEN
 
 TARGET ?= dev
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -18,6 +18,7 @@ help:
 	@echo "clean      remove caches and build output"
 	@echo "run        run a deployed job (JOB=name)"
 	@echo "ingest     download EDGAR files to the volume (ARGS=\"--cik 320193\" etc.)"
+	@echo "shell      IPython with sec, db, volume and universe preloaded"
 
 install:
 	uv sync
@@ -54,3 +55,6 @@ run:
 
 ingest:
 	uv run xbrl-ingest edgar $(ARGS)
+
+shell:
+	uv run ipython -i scripts/shell.py
