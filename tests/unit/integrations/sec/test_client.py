@@ -4,7 +4,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from xbrl_lakehouse.integrations.sec.client import SecClient, format_cik
+from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.errors import (
     SecAccessDeniedError,
     SecNotFoundError,
@@ -34,13 +34,13 @@ def make_client(
 
 
 def test_format_cik_pads_to_ten_digits() -> None:
-    assert format_cik(320193) == "0000320193"
+    assert SecClient.format_cik(320193) == "0000320193"
 
 
 @pytest.mark.parametrize("cik", [0, -1, 10**10])
 def test_format_cik_rejects_invalid_values(cik: int) -> None:
     with pytest.raises(ValueError):
-        format_cik(cik)
+        SecClient.format_cik(cik)
 
 
 def test_company_facts_url_user_agent_and_raw_bytes() -> None:

@@ -1,6 +1,10 @@
+import tomllib
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
+
+DEFAULT_UNIVERSE_PATH = Path("config/universe.toml")
 
 
 class Company(BaseModel):
@@ -35,6 +39,11 @@ class Universe(BaseModel):
         if duplicates:
             raise ValueError(f"duplicate CIKs: {duplicates}")
         return companies
+
+    @classmethod
+    def load(cls, path: Path = DEFAULT_UNIVERSE_PATH) -> "Universe":
+        with path.open("rb") as f:
+            return cls.model_validate(tomllib.load(f))
 
     def companies_for(self, source: str) -> tuple[Company, ...]:
         return tuple(c for c in self.companies if c.source == source)

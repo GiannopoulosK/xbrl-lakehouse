@@ -8,7 +8,6 @@ from xbrl_lakehouse.integrations.sec.http_adapter import (
     HttpAdapter,
     RateLimiter,
     RetryPolicy,
-    parse_retry_after,
 )
 
 URL = "https://example.test/file.json"
@@ -99,7 +98,7 @@ def test_retry_after_takes_precedence_but_is_capped() -> None:
     ],
 )
 def test_parse_retry_after(value: str | None, expected: float | None) -> None:
-    assert parse_retry_after(value) == expected
+    assert RetryPolicy.parse_retry_after(value) == expected
 
 
 def test_retries_a_server_error_then_succeeds() -> None:

@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from xbrl_lakehouse.ingest.cli import build_parser, main
+from xbrl_lakehouse.ingest.cli import IngestCli
 
 
 def test_parser_reads_edgar_options() -> None:
-    args = build_parser().parse_args(
+    args = IngestCli.build_parser().parse_args(
         ["edgar", "--cik", "320193", "--cik", "34088", "--local-dir", "out"]
     )
 
@@ -17,7 +17,7 @@ def test_parser_reads_edgar_options() -> None:
 
 def test_local_dir_and_landing_root_are_exclusive() -> None:
     with pytest.raises(SystemExit):
-        build_parser().parse_args(
+        IngestCli.build_parser().parse_args(
             ["edgar", "--local-dir", "out", "--landing-root", "/Volumes/x"]
         )
 
@@ -29,7 +29,7 @@ def test_unknown_cik_is_refused_before_any_download(tmp_path: Path) -> None:
     )
 
     assert (
-        main(
+        IngestCli.main(
             [
                 "edgar",
                 "--config",

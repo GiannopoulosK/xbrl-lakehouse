@@ -49,23 +49,23 @@ class RetryPolicy:
         self._max_delay = max_delay
         self._rng = rng or random.Random()
 
+    @staticmethod
+    def parse_retry_after(value: str | None) -> float | None:
+        """Retry-After in seconds. HTTP-date values are ignored in favour of backoff."""
+        if value is None:
+            return None
+        try:
+            seconds = float(value)
+        except ValueError:
+            return None
+        return seconds if seconds >= 0 else None
+
     def delay(self, attempt: int, retry_after: float | None = None) -> float:
         """Seconds to wait before retry number `attempt` (counting from 1)."""
         if retry_after is not None:
             return min(retry_after, self._max_delay)
         ceiling = min(self._base_delay * 2 ** (attempt - 1), self._max_delay)
         return self._rng.uniform(0, ceiling)
-
-
-def parse_retry_after(value: str | None) -> float | None:
-    """Retry-After in seconds. HTTP-date values are ignored in favour of backoff."""
-    if value is None:
-        return None
-    try:
-        seconds = float(value)
-    except ValueError:
-        return None
-    return seconds if seconds >= 0 else None
 
 
 class HttpAdapter:
@@ -112,7 +112,8 @@ class HttpAdapter:
                 return response
             attempt += 1
             wait = self._retry.delay(
-                attempt, parse_retry_after(response.headers.get("Retry-After"))
+                attempt,
+                self._retry.parse_retry_after(response.headers.get("Retry-After")),
             )
             logger.warning(
                 "GET %s returned %d; retry %d in %.1fs",

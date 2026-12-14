@@ -7,11 +7,7 @@ import pytest
 
 from xbrl_lakehouse.common.schemas import Company
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun, ManifestRecord
-from xbrl_lakehouse.ingest.service import (
-    ingest_edgar,
-    load_latest_hashes,
-    manifest_path,
-)
+from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
 from xbrl_lakehouse.integrations.sec.errors import (
     SecAccessDeniedError,
@@ -85,7 +81,7 @@ def run_at(hour: int, suffix: str) -> IngestRun:
 
 
 def read_manifest(storage: LocalStorage, run: IngestRun) -> list[ManifestRecord]:
-    lines = storage.read(manifest_path(run)).decode().splitlines()
+    lines = storage.read(EdgarIngestionService.manifest_path(run)).decode().splitlines()
     return [ManifestRecord.model_validate_json(line) for line in lines]
 
 
@@ -109,7 +105,9 @@ def test_first_run_uploads_every_file_and_writes_the_manifest(
 ) -> None:
     run = run_at(9, "a")
 
-    result = ingest_edgar(apple_sec(), storage, [APPLE], run, clock=lambda: FETCHED_AT)
+    service = EdgarIngestionService(apple_sec(), storage, run, clock=lambda: FETCHED_AT)
+
+    result = service.ingest([APPLE])
 
     assert storage.list_files("edgar") == [
         "edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json",
@@ -149,7 +147,7 @@ def test_history_files_are_downloaded_after_the_submissions(
     )
     run = run_at(9, "a")
 
-    ingest_edgar(sec, storage, [WALMART], run)
+    EdgarIngestionService(sec, storage, run).ingest([WALMART])
 
     assert sec.requests == [
         ("submissions", 104169),
@@ -176,13 +174,13 @@ def test_unchanged_files_are_recorded_but_not_uploaded_again(
             ("companyfacts", 104169): b"facts",
         }
     )
-    ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
+    EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
 
     sec.documents[("submissions", 104169)] = submissions(
         104169, WMT_HISTORY, note="new 8-K"
     )
     second = run_at(10, "b")
-    result = ingest_edgar(sec, storage, [WALMART], second)
+    result = EdgarIngestionService(sec, storage, second).ingest([WALMART])
 
     assert storage.list_files("edgar/2026-12-14/run-b") == [
         "edgar/2026-12-14/run-b/submissions_CIK0000104169.json"
@@ -198,12 +196,12 @@ def test_unchanged_files_are_recorded_but_not_uploaded_again(
 
 def test_a_file_that_changes_back_is_uploaded_again(storage: LocalStorage) -> None:
     sec = apple_sec()
-    ingest_edgar(sec, storage, [APPLE], run_at(8, "a"))
+    EdgarIngestionService(sec, storage, run_at(8, "a")).ingest([APPLE])
     sec.documents[("companyfacts", 320193)] = b"v2"
-    ingest_edgar(sec, storage, [APPLE], run_at(9, "b"))
+    EdgarIngestionService(sec, storage, run_at(9, "b")).ingest([APPLE])
     sec.documents[("companyfacts", 320193)] = b"facts"
 
-    result = ingest_edgar(sec, storage, [APPLE], run_at(10, "c"))
+    result = EdgarIngestionService(sec, storage, run_at(10, "c")).ingest([APPLE])
 
     assert result.records[1].status is FileStatus.UPLOADED
 
@@ -218,7 +216,9 @@ def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:
         }
     )
 
-    result = ingest_edgar(sec, storage, [APPLE, WALMART], run_at(9, "a"))
+    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest(
+        [APPLE, WALMART]
+    )
 
     assert result.failures == ["AAPL companyfacts: no XBRL data"]
     assert result.count(FileStatus.UPLOADED) == 3
@@ -234,7 +234,7 @@ def test_failed_submissions_skip_history_but_not_company_facts(
         }
     )
 
-    result = ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
+    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
 
     assert sec.requests == [("submissions", 104169), ("companyfacts", 104169)]
     assert result.failures == ["WMT submissions: gone"]
@@ -248,7 +248,7 @@ def test_unreadable_submissions_are_kept_and_reported(storage: LocalStorage) -> 
         }
     )
 
-    result = ingest_edgar(sec, storage, [WALMART], run_at(9, "a"))
+    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
 
     assert result.count(FileStatus.UPLOADED) == 2
     assert len(result.failures) == 1
@@ -268,7 +268,7 @@ def test_access_denied_stops_the_run_but_keeps_the_manifest(
     run = run_at(9, "a")
 
     with pytest.raises(SecAccessDeniedError):
-        ingest_edgar(sec, storage, [APPLE, WALMART], run)
+        EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
 
     assert [r.dataset for r in read_manifest(storage, run)] == ["submissions"]
 
@@ -281,7 +281,7 @@ def test_no_manifest_when_nothing_was_fetched(storage: LocalStorage) -> None:
         }
     )
 
-    result = ingest_edgar(sec, storage, [APPLE], run_at(9, "a"))
+    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([APPLE])
 
     assert result.manifest_location is None
     assert storage.list_files("manifests") == []
@@ -319,7 +319,7 @@ def test_latest_hash_is_the_most_recent_upload_per_url(storage: LocalStorage) ->
         ).encode(),
     )
 
-    assert load_latest_hashes(storage) == {
+    assert EdgarIngestionService.load_latest_hashes(storage) == {
         "u1": "new",
         "u2": "other",
     }

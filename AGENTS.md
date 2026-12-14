@@ -47,9 +47,13 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
 ## Code style
 
 - Use Pydantic models for data containers, not dataclasses.
+- No module-level functions in `src/`. Put behaviour in classes (for example
+  `EdgarIngestionService`, `SecService`); `@staticmethod` and `@classmethod` are fine.
+  Tests stay as plain pytest functions.
 - Models (Pydantic models and the enums they use) go in the package's `schemas.py`, even
   if there is only one. Settings go in `settings.py`, errors in `errors.py`, and
-  Protocols sit next to the code that uses them.
+  Protocols in `protocols.py` of the package that uses them (not the one that
+  implements them).
 - No docstring at the top of a module. Class and function docstrings are fine.
 - External integrations live in `src/xbrl_lakehouse/integrations/<name>/`: `client.py`
   (auth and API calls), and as needed `service.py` (logic specific to that system),

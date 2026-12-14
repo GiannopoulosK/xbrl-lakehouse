@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-xbrl-ingest = "xbrl_lakehouse.ingest.cli:main"
+xbrl-ingest = "xbrl_lakehouse.ingest.cli:IngestCli.main"
 
 [dependency-groups]
 dev = [

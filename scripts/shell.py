@@ -5,7 +5,7 @@ from pathlib import Path
 from IPython import get_ipython
 from pydantic import ValidationError
 
-from xbrl_lakehouse.common.config import load_universe
+from xbrl_lakehouse.common.schemas import Universe
 from xbrl_lakehouse.ingest.settings import IngestSettings
 from xbrl_lakehouse.ingest.storage import LocalStorage, VolumeStorage
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
@@ -19,7 +19,7 @@ if ipython is not None:
     ipython.run_line_magic("load_ext", "autoreload")
     ipython.run_line_magic("autoreload", "2")
 
-universe = load_universe()
+universe = Universe.load()
 tmp = LocalStorage(Path(tempfile.mkdtemp(prefix="xbrl-shell-")))
 
 sec: SecClient | None

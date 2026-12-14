@@ -21,13 +21,6 @@ from xbrl_lakehouse.integrations.sec.schemas import (
 from xbrl_lakehouse.integrations.sec.settings import SecSettings
 
 
-def format_cik(cik: int) -> str:
-    """The 10-digit, zero-padded form EDGAR uses in URLs and file names."""
-    if cik <= 0 or cik >= 10**10:
-        raise ValueError(f"not a valid CIK: {cik}")
-    return f"{cik:010d}"
-
-
 class SecClient:
     """The data.sec.gov endpoints the pipeline uses.
 
@@ -52,9 +45,16 @@ class SecClient:
             retry=RetryPolicy(settings.max_retries),
         )
 
+    @staticmethod
+    def format_cik(cik: int) -> str:
+        """The 10-digit, zero-padded form EDGAR uses in URLs and file names."""
+        if cik <= 0 or cik >= 10**10:
+            raise ValueError(f"not a valid CIK: {cik}")
+        return f"{cik:010d}"
+
     def get_submissions(self, cik: int) -> SecDocument:
         """The company's filing list: accession numbers, forms, dates, documents."""
-        return self._get(f"{self._base_url}/submissions/CIK{format_cik(cik)}.json")
+        return self._get(f"{self._base_url}/submissions/CIK{self.format_cik(cik)}.json")
 
     def get_submissions_file(self, name: str) -> SecDocument:
         """One of the files holding older filings, as named in a submissions document."""
@@ -65,7 +65,7 @@ class SecClient:
     def get_company_facts(self, cik: int) -> SecDocument:
         """Every standard-taxonomy XBRL fact the company has reported."""
         return self._get(
-            f"{self._base_url}/api/xbrl/companyfacts/CIK{format_cik(cik)}.json"
+            f"{self._base_url}/api/xbrl/companyfacts/CIK{self.format_cik(cik)}.json"
         )
 
     def _get(self, url: str) -> SecDocument:

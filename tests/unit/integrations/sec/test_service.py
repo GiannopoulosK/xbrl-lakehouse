@@ -4,7 +4,7 @@ import pytest
 
 from xbrl_lakehouse.integrations.sec.errors import SecResponseError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
-from xbrl_lakehouse.integrations.sec.service import submissions_history_files
+from xbrl_lakehouse.integrations.sec.service import SecService
 
 
 def document(content: object) -> SecDocument:
@@ -32,13 +32,13 @@ def test_lists_history_file_names_in_order() -> None:
         "filings": {"recent": {}, "files": [history_entry(n) for n in names]},
     }
 
-    assert submissions_history_files(document(content)) == names
+    assert SecService.submissions_history_files(document(content)) == names
 
 
 def test_no_history_files() -> None:
     content = {"cik": "0001500435", "filings": {"recent": {}, "files": []}}
 
-    assert submissions_history_files(document(content)) == []
+    assert SecService.submissions_history_files(document(content)) == []
 
 
 @pytest.mark.parametrize(
@@ -51,11 +51,11 @@ def test_no_history_files() -> None:
 )
 def test_rejects_unexpected_shapes_and_names(content: object) -> None:
     with pytest.raises(SecResponseError):
-        submissions_history_files(document(content))
+        SecService.submissions_history_files(document(content))
 
 
 def test_rejects_a_body_that_is_not_json() -> None:
     html = SecDocument(url="u", content=b"<html>maintenance</html>", last_modified=None)
 
     with pytest.raises(SecResponseError):
-        submissions_history_files(html)
+        SecService.submissions_history_files(html)
