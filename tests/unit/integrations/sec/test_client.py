@@ -1,0 +1,104 @@
+from collections.abc import Callable
+
+import httpx
+import pytest
+from pydantic import ValidationError
+
+from xbrl_lakehouse.integrations.sec.client import SecClient, format_cik
+from xbrl_lakehouse.integrations.sec.errors import (
+    SecAccessDeniedError,
+    SecNotFoundError,
+    SecRequestError,
+)
+from xbrl_lakehouse.integrations.sec.settings import SecSettings
+
+USER_AGENT = "xbrl-lakehouse-tests tests@example.com"
+
+
+def make_settings(**overrides: object) -> SecSettings:
+    values: dict[str, object] = {"user_agent": USER_AGENT, "max_retries": 0}
+    values.update(overrides)
+    return SecSettings.model_validate(values)
+
+
+def make_client(
+    handler: Callable[[httpx.Request], httpx.Response],
+) -> tuple[SecClient, list[httpx.Request]]:
+    seen: list[httpx.Request] = []
+
+    def recording(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return handler(request)
+
+    return SecClient(make_settings(), transport=httpx.MockTransport(recording)), seen
+
+
+def test_format_cik_pads_to_ten_digits() -> None:
+    assert format_cik(320193) == "0000320193"
+
+
+@pytest.mark.parametrize("cik", [0, -1, 10**10])
+def test_format_cik_rejects_invalid_values(cik: int) -> None:
+    with pytest.raises(ValueError):
+        format_cik(cik)
+
+
+def test_company_facts_url_user_agent_and_raw_bytes() -> None:
+    body = b'{"cik": 320193, "facts": {}}'
+    client, seen = make_client(
+        lambda request: httpx.Response(
+            200,
+            content=body,
+            headers={"Last-Modified": "Sat, 12 Dec 2026 10:00:00 GMT"},
+        )
+    )
+
+    document = client.get_company_facts(320193)
+
+    assert (
+        seen[0].url == "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+    )
+    assert seen[0].headers["User-Agent"] == USER_AGENT
+    assert document.content == body
+    assert document.url == str(seen[0].url)
+    assert document.last_modified == "Sat, 12 Dec 2026 10:00:00 GMT"
+
+
+def test_submissions_url() -> None:
+    client, seen = make_client(lambda request: httpx.Response(200, content=b"{}"))
+
+    client.get_submissions(104169)
+
+    assert seen[0].url == "https://data.sec.gov/submissions/CIK0000104169.json"
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(403, SecAccessDeniedError), (404, SecNotFoundError), (500, SecRequestError)],
+)
+def test_maps_statuses_to_errors(status: int, error: type[Exception]) -> None:
+    client, _ = make_client(lambda request: httpx.Response(status))
+
+    with pytest.raises(error):
+        client.get_company_facts(320193)
+
+
+def test_network_failure_becomes_a_request_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client, _ = make_client(handler)
+
+    with pytest.raises(SecRequestError, match="slow"):
+        client.get_submissions(320193)
+
+
+@pytest.mark.parametrize("user_agent", ["", "xbrl-lakehouse", "jane@example.com"])
+def test_settings_require_a_name_and_an_email(user_agent: str) -> None:
+    with pytest.raises(ValidationError, match="SEC_USER_AGENT"):
+        make_settings(user_agent=user_agent)
+
+
+def test_settings_cap_the_request_rate_at_the_sec_limit() -> None:
+    with pytest.raises(ValidationError):
+        make_settings(max_requests_per_second=11)

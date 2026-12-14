@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
     "databricks-sdk==0.172.0",
+    "httpx==0.29.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
 ]
 
 [dependency-groups]
@@ -60,6 +63,7 @@ quote-style = "double"
 python_version = "3.12"
 files = ["src", "tests"]
 strict = true
+plugins = ["pydantic.mypy"]
 
 
 [tool.pytest.ini_options]

@@ -1,0 +1,94 @@
+from types import TracebackType
+from typing import Self
+
+import httpx
+
+from xbrl_lakehouse.integrations.sec.errors import (
+    SecAccessDeniedError,
+    SecNotFoundError,
+    SecRequestError,
+)
+from xbrl_lakehouse.integrations.sec.http_adapter import (
+    HttpAdapter,
+    RateLimiter,
+    RetryPolicy,
+)
+from xbrl_lakehouse.integrations.sec.schemas import SecDocument
+from xbrl_lakehouse.integrations.sec.settings import SecSettings
+
+
+def format_cik(cik: int) -> str:
+    """The 10-digit, zero-padded form EDGAR uses in URLs and file names."""
+    if cik <= 0 or cik >= 10**10:
+        raise ValueError(f"not a valid CIK: {cik}")
+    return f"{cik:010d}"
+
+
+class SecClient:
+    """The data.sec.gov endpoints the pipeline uses.
+
+    Responses come back as raw bytes: Bronze stores exactly what the SEC returned,
+    and parsing happens later, in Silver.
+    """
+
+    def __init__(
+        self,
+        settings: SecSettings,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self._base_url = settings.base_url.rstrip("/")
+        self._adapter = HttpAdapter(
+            client=httpx.Client(
+                headers={"User-Agent": settings.user_agent},
+                timeout=settings.timeout_seconds,
+                follow_redirects=True,
+                transport=transport,
+            ),
+            limiter=RateLimiter(settings.max_requests_per_second),
+            retry=RetryPolicy(settings.max_retries),
+        )
+
+    def get_submissions(self, cik: int) -> SecDocument:
+        """The company's filing list: accession numbers, forms, dates, documents."""
+        return self._get(f"{self._base_url}/submissions/CIK{format_cik(cik)}.json")
+
+    def get_company_facts(self, cik: int) -> SecDocument:
+        """Every standard-taxonomy XBRL fact the company has reported."""
+        return self._get(
+            f"{self._base_url}/api/xbrl/companyfacts/CIK{format_cik(cik)}.json"
+        )
+
+    def _get(self, url: str) -> SecDocument:
+        try:
+            response = self._adapter.get(url)
+        except httpx.TransportError as exc:
+            raise SecRequestError(f"GET {url} failed: {exc}") from exc
+
+        status = response.status_code
+        if status == 200:
+            return SecDocument(
+                url=url,
+                content=response.content,
+                last_modified=response.headers.get("Last-Modified"),
+            )
+        if status == 403:
+            raise SecAccessDeniedError(
+                f"GET {url} returned 403. Check SEC_USER_AGENT and the request rate."
+            )
+        if status == 404:
+            raise SecNotFoundError(f"GET {url} returned 404")
+        raise SecRequestError(f"GET {url} returned {status}")
+
+    def close(self) -> None:
+        self._adapter.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
