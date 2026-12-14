@@ -38,7 +38,7 @@ test:
 check: lint typecheck test
 
 validate:
-	databricks bundle validate -t $(TARGET)
+	databricks bundle validate --strict -t $(TARGET)
 
 deploy:
 	databricks bundle deploy -t $(TARGET)

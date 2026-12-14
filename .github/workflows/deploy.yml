@@ -1,0 +1,52 @@
+# Deploys the bundle after CI passes.
+# A push to main deploys dev. Demo is deployed only by running this workflow by hand.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target
+        type: choice
+        options: [dev, demo]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  deploy:
+    name: Deploy (${{ inputs.target || 'dev' }})
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy per target at a time. A queued deploy waits instead of
+    # cancelling one that is halfway through.
+    concurrency:
+      group: deploy-${{ inputs.target || 'dev' }}
+      cancel-in-progress: false
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The deploy builds the wheel with uv.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+
+      - uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848 # v1.31.0
+
+      - run: make deploy TARGET=${{ inputs.target || 'dev' }}
