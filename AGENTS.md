@@ -43,8 +43,21 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
 - Never commit secrets. The Databricks token and API keys go in `.env` (git-ignored) and
   GitHub secrets. `.env.example` lists the variable names.
 
+## Code style
+
+- Use Pydantic models for data containers, not dataclasses.
+- Models (Pydantic models and the enums they use) go in the package's `schemas.py`, even
+  if there is only one. Settings go in `settings.py`, errors in `errors.py`, and
+  Protocols sit next to the code that uses them.
+- No docstring at the top of a module. Class and function docstrings are fine.
+- External integrations live in `src/xbrl_lakehouse/integrations/<name>/`: `client.py`
+  (auth and API calls), and as needed `service.py` (logic specific to that system),
+  `schemas.py`, `settings.py`, `errors.py`, `http_adapter.py`. Workflows that span
+  integrations live in the package that uses them (for example `ingest/`).
+
 ## Git
 
-- Don't push. The maintainer reviews and pushes.
+- Don't commit or push. Leave changes for the maintainer to review, and suggest a commit
+  message.
 - No AI attribution in commits or PRs (no `Co-Authored-By` trailers, no "Generated with" lines).
 - Keep commit messages short and in the imperative ("Add Company Facts parser").
