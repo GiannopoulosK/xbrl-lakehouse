@@ -18,18 +18,16 @@ variables:
   catalog:
     description: Unity Catalog catalog that holds every schema
     default: xbrl_lakehouse
-  schema_prefix:
-    description: Prepended to the landing, bronze, silver, gold and ops schema names
-    default: ""
+  landing_root:
+    description: The shared landing volume the downloader writes to. Read only here.
+    default: /Volumes/xbrl_lakehouse/landing/raw_files
 
 targets:
   # Scratch copy: resources are named "[dev <user>] ...", schedules are paused,
-  # and tables go to dev_* schemas.
+  # and schemas are prefixed dev_<user>_ by development mode.
   dev:
     mode: development
     default: true
-    variables:
-      schema_prefix: dev_
 
   # The copy the demo runs from: unprefixed schemas, schedules active.
   demo:
@@ -39,3 +37,18 @@ targets:
     permissions:
       - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE
+    # The demo tables are the ones that matter: a destroy must not drop them.
+    resources:
+      schemas:
+        bronze:
+          lifecycle:
+            prevent_destroy: true
+        silver:
+          lifecycle:
+            prevent_destroy: true
+        gold:
+          lifecycle:
+            prevent_destroy: true
+        ops:
+          lifecycle:
+            prevent_destroy: true

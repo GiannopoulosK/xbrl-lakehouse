@@ -4,7 +4,7 @@ export DATABRICKS_HOST DATABRICKS_TOKEN
 
 TARGET ?= dev
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -19,6 +19,7 @@ help:
 	@echo "run        run a deployed job (JOB=name)"
 	@echo "ingest     download EDGAR files to the volume (ARGS=\"--cik 320193\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
+	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 
 install:
 	uv sync
@@ -58,3 +59,6 @@ ingest:
 
 shell:
 	uv run ipython -i scripts/shell.py
+
+bootstrap:
+	uv run python scripts/bootstrap_workspace.py

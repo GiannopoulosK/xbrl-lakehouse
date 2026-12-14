@@ -24,6 +24,7 @@ make check       # ruff, mypy, pytest; run this before saying something works
 make format      # apply ruff fixes and formatting
 make ingest      # download EDGAR files for config/universe.toml to the volume
 make shell       # IPython with the clients and config preloaded (scripts/shell.py)
+make bootstrap   # create the catalog and landing volume if missing (once per workspace)
 ```
 
 Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.

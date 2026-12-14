@@ -1,0 +1,30 @@
+# Schemas and volumes each target owns. Development mode prefixes the schema names
+# (dev_<user>_bronze ...), so dev and demo never share a table. The catalog and the
+# landing volume are shared by every target and live outside the bundle: see
+# scripts/bootstrap_workspace.py and ADR 4.
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: One row per landed file, unparsed
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: Parsed entities, filings and facts, with filing history
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: Comparable metrics, built by dbt
+    ops:
+      catalog_name: ${var.catalog}
+      name: ops
+      comment: Ingest manifest, pipeline runs and quality results
+
+  volumes:
+    checkpoints:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.ops.name}
+      name: checkpoints
+      volume_type: MANAGED
+      comment: Auto Loader checkpoints. Deleting one reloads its files into Bronze.

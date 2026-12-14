@@ -2,7 +2,9 @@ import io
 
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.errors import NotFound
+from databricks.sdk.service.catalog import VolumeType
 
+from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 
 
@@ -39,3 +41,40 @@ class DatabricksClient:
             ]
         except NotFound:
             return []
+
+    def ensure_catalog(self, name: str, comment: str | None = None) -> bool:
+        """Create the catalog unless it exists. True if it was created."""
+        try:
+            self._workspace.catalogs.get(name)
+            return False
+        except NotFound:
+            self._workspace.catalogs.create(name, comment=comment)
+            return True
+
+    def ensure_schema(
+        self, catalog: str, name: str, comment: str | None = None
+    ) -> bool:
+        """Create the schema unless it exists. True if it was created."""
+        try:
+            self._workspace.schemas.get(f"{catalog}.{name}")
+            return False
+        except NotFound:
+            self._workspace.schemas.create(name, catalog, comment=comment)
+            return True
+
+    def ensure_volume(self, volume: VolumePath, comment: str | None = None) -> bool:
+        """Create a managed volume unless it exists. True if it was created."""
+        try:
+            self._workspace.volumes.read(
+                f"{volume.catalog}.{volume.schema_name}.{volume.volume}"
+            )
+            return False
+        except NotFound:
+            self._workspace.volumes.create(
+                volume.catalog,
+                volume.schema_name,
+                volume.volume,
+                VolumeType.MANAGED,
+                comment=comment,
+            )
+            return True
