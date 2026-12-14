@@ -1,4 +1,10 @@
-.PHONY: help install lint format typecheck test check clean
+# Load DATABRICKS_HOST and DATABRICKS_TOKEN from .env when it exists.
+-include .env
+export DATABRICKS_HOST DATABRICKS_TOKEN
+
+TARGET ?= dev
+
+.PHONY: help install lint format typecheck test check validate deploy clean
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -7,6 +13,8 @@ help:
 	@echo "typecheck  mypy"
 	@echo "test       pytest"
 	@echo "check      lint, typecheck and test"
+	@echo "validate   validate the bundle (TARGET=dev|demo, default dev)"
+	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
 
 install:
@@ -28,6 +36,12 @@ test:
 	uv run pytest
 
 check: lint typecheck test
+
+validate:
+	databricks bundle validate -t $(TARGET)
+
+deploy:
+	databricks bundle deploy -t $(TARGET)
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist

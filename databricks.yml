@@ -1,0 +1,41 @@
+# Bundle definition: what gets deployed (jobs, the wheel) and where (targets).
+# The workspace host and token come from DATABRICKS_HOST / DATABRICKS_TOKEN.
+bundle:
+  name: xbrl-lakehouse
+
+include:
+  - resources/*.yml
+
+artifacts:
+  xbrl_lakehouse:
+    type: whl
+    build: uv build --wheel
+    # Adds a build timestamp to the wheel version, so serverless compute never
+    # reuses a cached install of an older build that had the same version.
+    dynamic_version: true
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds every schema
+    default: xbrl_lakehouse
+  schema_prefix:
+    description: Prepended to the landing, bronze, silver, gold and ops schema names
+    default: ""
+
+targets:
+  # Scratch copy: resources are named "[dev <user>] ...", schedules are paused,
+  # and tables go to dev_* schemas.
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema_prefix: dev_
+
+  # The copy the demo runs from: unprefixed schemas, schedules active.
+  demo:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

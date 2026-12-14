@@ -13,6 +13,9 @@ dist/
 .coverage
 htmlcov/
 
+# Databricks bundle state
+.databricks/
+
 # Secrets
 .env
 
