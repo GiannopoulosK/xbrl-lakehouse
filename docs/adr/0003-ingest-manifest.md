@@ -1,0 +1,67 @@
+# ADR 3: Ingest manifest and download state
+
+**Status:** Accepted
+**Date:** 2026-12-14
+
+## Context
+
+The downloader (`xbrl-ingest`) runs outside Databricks (ADR 2). It must record every file
+it fetches in `ops.ingest_manifest`, with an `ingest_run_id`, and skip files whose
+SHA-256 is already known. So it needs somewhere to write those records and somewhere to
+read past state from.
+
+`ops.ingest_manifest` is a Delta table. Code running outside Databricks can only write
+to it through the SQL warehouse.
+
+## Options
+
+| | Insert rows through the SQL warehouse | Upload a manifest file per run |
+|---|---|---|
+| Writing | One SQL statement per run, over HTTP | One more file upload, the same call as the data files |
+| Reading past state | `SELECT` from the table | List and read earlier manifest files in the volume |
+| Needs the warehouse running | Yes, for every run, including cold starts | No |
+| Gets into `ops.ingest_manifest` | Directly | The Bronze job loads the files, like any other landed file |
+| Failure between upload and record | File landed, row missing | Same, narrowed by writing the manifest in a `finally` block |
+
+A third option, a state file the downloader rewrites on each run, was rejected: it would
+be the one mutable file in a volume that is otherwise write-once.
+
+## Decision
+
+The downloader writes one JSON Lines manifest per run, next to the data:
+
+```
+{landing_root}/edgar/{ingest_date}/{ingest_run_id}/{dataset}_CIK{cik}.json
+{landing_root}/manifests/{ingest_date}/{ingest_run_id}.jsonl
+```
+
+- Each record holds the run ID, source, dataset, entity ID, source URL, landed path,
+  SHA-256, size, HTTP `Last-Modified` (data.sec.gov sends none), fetch time and status.
+- **Skip rule:** a file is uploaded unless its SHA-256 equals the last *uploaded* hash
+  for the same source, dataset and entity. Unchanged files are still recorded, with
+  status `unchanged` and no path, so each run lists everything it checked. A file that
+  changes and later changes back is uploaded again, because it differs from the latest
+  version.
+- Past state comes from reading every earlier manifest in the volume. That is a few
+  small files per day, which is fine for years at this scale.
+- The manifest is written in a `finally` block, so a run that stops early still records
+  the files it uploaded.
+- Uploads use `overwrite=False`, so the volume refuses to replace an existing file.
+- Bronze loads `manifests/` into `ops.ingest_manifest` (Phase 1 step 4).
+
+The spec's watermark (last seen filing per entity) is not needed yet. Submissions and
+Company Facts are one file per company that holds every filing. Diffing at filing level
+starts when the downloader fetches per-filing files: the Financial Statement Data Sets
+(Phase 1 step 10) and ESEF filings (Phase 2).
+
+## Consequences
+
+- The downloader needs only the volume. The warehouse never has to be running for it.
+- If a run crashes after an upload but before its manifest is written, the file sits in
+  the volume with no record, and the next run uploads it again under a new path. Bronze
+  should treat the manifest as the list of valid files, or dedupe on SHA-256.
+- Manifests are readable with any JSON tool, so a run can be inspected without
+  Databricks.
+- Downloader dependencies (`httpx`, `pydantic-settings`) are main dependencies, so the
+  wheel installs them on Databricks too, where they are unused. They are small. Move
+  them to an optional `ingest` extra if job environments get slow or conflicts appear.
