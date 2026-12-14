@@ -17,12 +17,14 @@ dependencies = [
 
 [project.scripts]
 xbrl-ingest = "xbrl_lakehouse.ingest.cli:IngestCli.main"
+xbrl-bronze = "xbrl_lakehouse.bronze.cli:BronzeCli.main"
 
 [dependency-groups]
 dev = [
     "ipython==9.19.1",
     "mypy==2.4.1",
     "pre-commit==4.7.0",
+    "pyspark==4.2.1",
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]
@@ -73,3 +75,4 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["spark: needs a local Spark session (Java 17 or later)"]

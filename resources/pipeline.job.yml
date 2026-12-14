@@ -1,0 +1,30 @@
+# The pipeline job. Phase 1 adds a task per layer; for now it loads Bronze.
+resources:
+  jobs:
+    pipeline:
+      name: xbrl-lakehouse-pipeline
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: bronze
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-bronze
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --ops-schema
+              - ${resources.schemas.ops.name}
+              - --landing-root
+              - ${var.landing_root}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+            dependencies:
+              - ../dist/*.whl
