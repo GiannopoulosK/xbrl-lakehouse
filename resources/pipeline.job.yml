@@ -60,9 +60,49 @@ resources:
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 
+        # Rebuilds silver.metric_values once both Silver streams are done.
+        - task_key: silver_metrics
+          depends_on:
+            - task_key: silver_submissions
+            - task_key: silver_facts
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-metrics
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
+              - --ops-schema
+              - ${resources.schemas.ops.name}
+              - --run-id
+              - "{{job.run_id}}"
+
+        # Gold: dbt build (models, unit tests and data tests) on the SQL warehouse.
+        - task_key: gold
+          depends_on:
+            - task_key: silver_metrics
+          environment_key: dbt
+          dbt_task:
+            project_directory: ../dbt
+            warehouse_id: ${var.warehouse_id}
+            catalog: ${var.catalog}
+            schema: ${resources.schemas.gold.name}
+            commands:
+              - >-
+                dbt build --vars '{silver_schema: ${resources.schemas.silver.name},
+                ops_schema: ${resources.schemas.ops.name}, run_id: "{{job.run_id}}"}'
+
       environments:
         - environment_key: default
           spec:
             environment_version: "5"
             dependencies:
               - ../dist/*.whl
+        - environment_key: dbt
+          spec:
+            environment_version: "5"
+            dependencies:
+              - dbt-core==1.12.7
+              - dbt-databricks==1.13.1

@@ -32,6 +32,8 @@ jobs:
 
       - run: make check
 
+      - run: make dbt-parse
+
       - run: uv build --wheel
 
   validate:

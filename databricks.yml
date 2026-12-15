@@ -21,6 +21,10 @@ variables:
   landing_root:
     description: The shared landing volume the downloader writes to. Read only here.
     default: /Volumes/xbrl_lakehouse/landing/raw_files
+  warehouse_id:
+    description: SQL warehouse that runs dbt (Free Edition has one)
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 targets:
   # Scratch copy: resources are named "[dev <user>] ...", schedules are paused,

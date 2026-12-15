@@ -1,0 +1,42 @@
+# Gold: comparable metrics with their full filing history, built from Silver (ADR 10).
+# The job runs `dbt build` as a dbt_task on the SQL warehouse; `make dbt-build`
+# runs the same locally. Vars name the Silver and ops schemas of the target.
+name: xbrl_lakehouse
+version: "1.0.0"
+config-version: 2
+profile: xbrl_lakehouse
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  silver_schema: silver
+  ops_schema: ops
+  # Gold reads only the current Silver pipeline version.
+  pipeline_version: 1
+  # Job run ID recorded in ops.dq_results; dbt's invocation ID when empty.
+  run_id: ""
+
+models:
+  xbrl_lakehouse:
+    +persist_docs:
+      relation: true
+      columns: true
+    gold:
+      +materialized: table
+
+seeds:
+  xbrl_lakehouse:
+    +persist_docs:
+      relation: true
+      columns: true
+
+on-run-end:
+  - "{{ create_financials_as_of() }}"
+  - "{{ record_dq_results(results) }}"

@@ -1,0 +1,198 @@
+version: 2
+
+models:
+  - name: fct_financials_history
+    description: >
+      Full filing history. One row per entity, metric, fiscal period and filing
+      that reported a value for it, or an explicit null with its reason.
+    columns:
+      - name: history_key
+        description: SHA-256 of entity, metric, period and accession number (silver metric_value_key)
+        data_tests: [unique, not_null]
+      - name: entity_id
+        description: CIK, 10 digits
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: entity_id
+      - name: metric
+        description: Canonical metric
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_metric')
+                field: metric
+      - name: period_type
+        description: duration or instant
+      - name: period_start
+        description: First day of the fiscal year; null for instants and for nulls whose period was not reported
+      - name: period_end
+        description: Last day of the fiscal year, or the balance sheet date
+        data_tests: [not_null]
+      - name: fiscal_year_label
+        description: Fiscal year the period ends in, from the period end, never from EDGAR's fy
+      - name: value
+        description: Resolved value in full units; null when null_reason is set
+      - name: currency
+        description: ISO 4217 currency of the value
+      - name: decimals
+        description: Stated precision. Company Facts has none, so always null
+      - name: null_reason
+        description: not_reported or conflict when value is null
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [not_reported, conflict]
+      - name: is_derived
+        description: True for total_liabilities derived as liabilities_and_equity minus total_equity
+      - name: derived_from
+        description: The mapping rows a derived value was computed from
+      - name: accession_number
+        description: EDGAR accession number of the reporting filing
+        data_tests: [not_null]
+      - name: form_type
+        description: Form of the reporting filing, e.g. 10-K or 10-K/A
+      - name: is_amendment
+        description: True for an amendment such as 10-K/A
+      - name: amends_accession
+        description: The filing an amendment amends, where known
+      - name: filed_date
+        description: Knowledge time, the date the filing became public
+        data_tests: [not_null]
+      - name: filed_date_source
+        description: Where filed_date comes from (edgar_filing_date)
+      - name: is_primary_period
+        description: True when the period is the filing's own fiscal year; false for comparatives
+      - name: version_seq
+        description: Order of the filings for this entity, metric and period, by filing date then accession number
+      - name: value_changed
+        description: True when the value differs from the previous version
+      - name: mapping_id
+        description: Mapping row that produced the value
+      - name: taxonomy
+        description: Taxonomy of the source fact
+      - name: concept
+        description: Concept of the source fact
+      - name: mapping_confidence
+        description: high, medium or low
+      - name: mapping_version
+        description: Version of the metric mapping used
+      - name: fact_key
+        description: Source fact in silver.facts
+      - name: pipeline_version
+        description: Version of the Silver logic
+      - name: ingest_run_id
+        description: Downloader run that landed the source file
+      - name: source_file_uri
+        description: Landed file the source fact was parsed from
+      - name: file_sha256
+        description: SHA-256 of that file
+      - name: filing_url
+        description: EDGAR index page of the reporting filing
+
+  - name: fct_financials
+    description: >
+      The latest value for each entity, metric and fiscal period, with the
+      originally reported value alongside. A null never replaces a value.
+    columns:
+      - name: financial_key
+        description: entity_id, metric and period_end
+        data_tests: [unique, not_null]
+      - name: version_count
+        description: How many filings reported this period
+      - name: original_value
+        description: Value in the earliest filing whose own fiscal year this is
+      - name: original_accession_number
+        description: That filing
+      - name: is_revised
+        description: True when the latest value differs from the original
+
+  - name: fct_financials_original
+    description: >
+      The figure as first reported for its own period: per entity, metric and
+      period, the earliest filing in which is_primary_period is true.
+
+  - name: dim_company
+    description: One row per company
+    columns:
+      - name: entity_id
+        description: CIK, 10 digits
+        data_tests: [unique, not_null]
+      - name: name
+        description: Company name as EDGAR states it
+      - name: ticker
+        description: First ticker EDGAR lists, if any
+      - name: fiscal_year_end
+        description: Fiscal year end as MMDD
+      - name: country
+        description: Country of the business address
+      - name: sic
+        description: Standard Industrial Classification code
+      - name: sic_description
+        description: Its description
+      - name: filer_category
+        description: SEC filer category
+      - name: lei
+        description: Legal Entity Identifier, where EDGAR has one
+      - name: reporting_standard
+        description: us-gaap or ifrs-full, from the taxonomy of the company's metric values
+
+  - name: dim_period
+    description: One row per company and fiscal year
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "entity_id || '|' || fiscal_year_label"
+    columns:
+      - name: entity_id
+        description: CIK, 10 digits
+      - name: fiscal_year_label
+        description: Fiscal year, e.g. 2025
+      - name: fiscal_period
+        description: Label, e.g. FY2025
+      - name: period_start
+        description: First day of the fiscal year
+      - name: period_end
+        description: Last day of the fiscal year
+
+unit_tests:
+  - name: history_orders_versions_by_knowledge_time
+    description: >
+      Original, then a comparative in the next 10-K with a changed value, then
+      an amendment filed the same day as that 10-K: the amendment is the later
+      version. Only the original is the primary period.
+    model: fct_financials_history
+    given:
+      - input: source('silver', 'metric_values')
+        rows:
+          - {metric_value_key: a, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-1", value: 100, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: b, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-3", value: 110, form_type: 10-K/A, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: c, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-2", value: 110, form_type: 10-K, is_derived: false, pipeline_version: 1}
+      - input: source('silver', 'filings')
+        rows:
+          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filing_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-3", is_amendment: true, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+    expect:
+      rows:
+        - {history_key: a, version_seq: 1, value_changed: false, is_primary_period: true, fiscal_year_label: 2024}
+        - {history_key: c, version_seq: 2, value_changed: true, is_primary_period: false, fiscal_year_label: 2024}
+        - {history_key: b, version_seq: 3, value_changed: false, is_primary_period: false, fiscal_year_label: 2024}
+
+  - name: latest_keeps_a_value_over_a_later_null_and_compares_with_the_original
+    model: fct_financials
+    given:
+      - input: ref('fct_financials_history')
+        rows:
+          - {history_key: a, entity_id: "1", metric: revenue, period_end: "2024-12-31", value: 100, version_seq: 1, is_primary_period: true, accession_number: "acc-1"}
+          - {history_key: b, entity_id: "1", metric: revenue, period_end: "2024-12-31", value: 110, version_seq: 2, is_primary_period: false, accession_number: "acc-2"}
+          - {history_key: c, entity_id: "1", metric: revenue, period_end: "2024-12-31", value: null, null_reason: not_reported, version_seq: 3, is_primary_period: false, accession_number: "acc-3"}
+      - input: ref('fct_financials_original')
+        rows:
+          - {entity_id: "1", metric: revenue, period_end: "2024-12-31", value: 100, accession_number: "acc-1"}
+    expect:
+      rows:
+        - {history_key: b, value: 110, version_count: 3, original_value: 100, original_accession_number: "acc-1", is_revised: true}

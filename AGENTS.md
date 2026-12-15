@@ -25,6 +25,8 @@ make format      # apply ruff fixes and formatting
 make ingest      # download EDGAR files for config/universe.toml to the volume
 make shell       # IPython with the clients and config preloaded (scripts/shell.py)
 make bootstrap   # create the catalog and landing volume if missing (once per workspace)
+make dbt-parse   # check the dbt project (Gold) without a warehouse
+make dbt-build   # build and test Gold locally: SCHEMA_PREFIX=dev_<user>_ and DBT_HTTP_PATH
 ```
 
 Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.

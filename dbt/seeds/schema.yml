@@ -1,0 +1,28 @@
+version: 2
+
+seeds:
+  - name: dim_metric
+    description: One row per canonical metric. Matches CanonicalMetric in silver/schemas.py.
+    config:
+      column_types:
+        metric: string
+        definition: string
+        period_type: string
+        role: string
+        unit_type: string
+    columns:
+      - name: metric
+        description: Metric name, e.g. revenue
+        data_tests: [unique, not_null]
+      - name: definition
+        description: What the metric measures
+      - name: period_type
+        description: duration (income statement) or instant (balance sheet)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [duration, instant]
+      - name: role
+        description: core, supporting (used for checks and derivation) or validation only
+      - name: unit_type
+        description: monetary for every MVP metric

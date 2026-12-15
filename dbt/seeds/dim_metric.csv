@@ -1,0 +1,9 @@
+metric,definition,period_type,role,unit_type
+revenue,Total revenue on the income statement,duration,core,monetary
+operating_income,Operating profit or loss as reported; never derived,duration,core,monetary
+net_income,Profit or loss attributable to owners of the parent,duration,core,monetary
+total_assets,Total assets,instant,core,monetary
+total_liabilities,"Total liabilities, as reported or derived as liabilities and equity minus total equity",instant,core,monetary
+cash,"Cash and cash equivalents, excluding restricted cash",instant,core,monetary
+total_equity,Total equity including non-controlling interests,instant,supporting,monetary
+liabilities_and_equity,Balance-sheet total of liabilities and equity,instant,validation only,monetary

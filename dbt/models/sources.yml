@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Silver tables written by the xbrl-silver and xbrl-metrics tasks
+    database: "{{ target.database }}"
+    schema: "{{ var('silver_schema') }}"
+    tables:
+      - name: metric_values
+        description: One resolved value per entity, metric, period and filing, or a null with its reason
+      - name: filings
+        description: One row per EDGAR filing
+      - name: entities
+        description: One row per reporting entity
+      - name: facts
+        description: One row per value reported in a filing

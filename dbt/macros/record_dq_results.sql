@@ -1,0 +1,29 @@
+{#
+  Appends one row per data test of this run to ops.dq_results, next to the
+  Silver rules (ADR 9). The table is created by the metrics task, which runs
+  before dbt in the job.
+#}
+{% macro record_dq_results(results) %}
+  {% if not execute %}{{ return('') }}{% endif %}
+  {% set run_id = var('run_id') or invocation_id %}
+  {% set rows = [] %}
+  {% for r in results if r.node.resource_type == 'test' %}
+    {% set severity = 'warning' if (r.node.config.severity | lower) == 'warn' else 'hard' %}
+    {% set attached = r.node.attached_node.split('.')[-1] if r.node.attached_node else none %}
+    {% set failed = r.failures if r.failures is not none else (0 if r.status == 'pass' else -1) %}
+    {% set description = (r.status ~ ': ' ~ (r.node.description or r.node.name)) | replace("\\", "\\\\") | replace("'", "\\'") %}
+    {% do rows.append(
+      "('" ~ run_id ~ "', '" ~ r.node.name ~ "', 'gold', '" ~ severity ~ "', "
+      ~ ("'" ~ attached ~ "'" if attached else "null") ~ ", " ~ failed ~ ", null, '"
+      ~ description ~ "', " ~ var('pipeline_version') ~ ", current_timestamp())"
+    ) %}
+  {% endfor %}
+  {% if rows %}
+    insert into {{ target.database }}.{{ var('ops_schema') }}.dq_results
+      (run_id, rule_id, layer, severity, table_name, failed_count, checked_count,
+       description, pipeline_version, checked_at)
+    values {{ rows | join(',\n') }}
+  {% else %}
+    select 1
+  {% endif %}
+{% endmacro %}
