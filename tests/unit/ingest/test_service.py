@@ -52,7 +52,7 @@ class FakeSec:
     def get_submissions(self, cik: int) -> SecDocument:
         return self._get(("submissions", cik), f"https://sec.test/submissions/{cik}")
 
-    def get_submissions_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, name: str) -> SecDocument:
         return self._get(name, f"https://sec.test/submissions/{name}")
 
     def get_company_facts(self, cik: int) -> SecDocument:

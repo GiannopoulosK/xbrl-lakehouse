@@ -72,7 +72,7 @@ class StubSecClient:
     def get_submissions(self, cik: int) -> SecDocument:
         return self._get(f"https://sec.test/submissions/{cik}", SUBMISSIONS)
 
-    def get_submissions_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, name: str) -> SecDocument:
         raise AssertionError("no history files listed")
 
     def get_company_facts(self, cik: int) -> SecDocument:

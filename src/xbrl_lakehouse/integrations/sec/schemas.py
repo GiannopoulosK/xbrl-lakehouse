@@ -1,9 +1,7 @@
-from datetime import date
-
 from pydantic import BaseModel, ConfigDict, Field
 
 # EDGAR's name for a submissions history file, e.g. CIK0000104169-submissions-001.json.
-SUBMISSIONS_FILE_PATTERN = r"^CIK\d{10}-submissions-\d{3}\.json$"
+SUBMISSIONS_HISTORY_FILE_PATTERN = r"^CIK\d{10}-submissions-\d{3}\.json$"
 
 
 class SecDocument(BaseModel):
@@ -14,17 +12,16 @@ class SecDocument(BaseModel):
     last_modified: str | None
 
 
-class SubmissionsFile(BaseModel):
-    """One older-filings file listed in a submissions document."""
+class SubmissionsHistoryFile(BaseModel):
+    """One older-filings file listed in a submissions document. Only the name is
+    read: EDGAR's filingCount, filingFrom and filingTo are ignored, so a change to
+    them cannot stop the history files from being listed."""
 
-    name: str = Field(pattern=SUBMISSIONS_FILE_PATTERN)
-    filing_count: int = Field(alias="filingCount")
-    filing_from: date = Field(alias="filingFrom")
-    filing_to: date = Field(alias="filingTo")
+    name: str = Field(pattern=SUBMISSIONS_HISTORY_FILE_PATTERN)
 
 
 class SubmissionsFilings(BaseModel):
-    files: list[SubmissionsFile] = Field(default_factory=list)
+    files: list[SubmissionsHistoryFile] = Field(default_factory=list)
 
 
 class Submissions(BaseModel):

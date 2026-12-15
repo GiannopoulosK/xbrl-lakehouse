@@ -65,7 +65,7 @@ def test_submissions_url() -> None:
 def test_submissions_history_file_url() -> None:
     client, seen = make_client(lambda request: httpx.Response(200, content=b"{}"))
 
-    client.get_submissions_file("CIK0000104169-submissions-001.json")
+    client.get_submissions_history_file("CIK0000104169-submissions-001.json")
 
     assert (
         seen[0].url
@@ -80,7 +80,7 @@ def test_submissions_history_file_rejects_other_names(name: str) -> None:
     client, seen = make_client(lambda request: httpx.Response(200))
 
     with pytest.raises(ValueError):
-        client.get_submissions_file(name)
+        client.get_submissions_history_file(name)
     assert seen == []
 
 

@@ -15,7 +15,7 @@ from xbrl_lakehouse.integrations.sec.http_adapter import (
     RetryPolicy,
 )
 from xbrl_lakehouse.integrations.sec.schemas import (
-    SUBMISSIONS_FILE_PATTERN,
+    SUBMISSIONS_HISTORY_FILE_PATTERN,
     SecDocument,
 )
 from xbrl_lakehouse.integrations.sec.service import SecService
@@ -52,9 +52,9 @@ class SecClient:
             f"{self._base_url}/submissions/CIK{SecService.format_cik(cik)}.json"
         )
 
-    def get_submissions_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, name: str) -> SecDocument:
         """One of the files holding older filings, as named in a submissions document."""
-        if not re.fullmatch(SUBMISSIONS_FILE_PATTERN, name):
+        if not re.fullmatch(SUBMISSIONS_HISTORY_FILE_PATTERN, name):
             raise ValueError(f"not a submissions file name: {name}")
         return self._get(f"{self._base_url}/submissions/{name}")
 

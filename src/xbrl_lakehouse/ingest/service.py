@@ -98,7 +98,7 @@ class EdgarIngestionService:
                     company,
                     EdgarDataset.SUBMISSIONS_HISTORY,
                     name,
-                    partial(self._source.get_submissions_file, name),
+                    partial(self._source.get_submissions_history_file, name),
                 )
         self._fetch(
             company,

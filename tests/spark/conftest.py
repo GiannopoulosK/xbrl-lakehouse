@@ -73,7 +73,7 @@ class FixtureSec:
         name = f"CIK{SecService.format_cik(cik)}.json"
         return self._get(f"submissions_{name}", f"/submissions/{name}")
 
-    def get_submissions_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, name: str) -> SecDocument:
         return self._get(f"submissions_history_{name}", f"/submissions/{name}")
 
     def get_company_facts(self, cik: int) -> SecDocument:
