@@ -196,6 +196,31 @@ def test_insert_only_tables_keep_the_oldest_row_of_a_key(
     assert [r.concept for r in FACTS.one_per_key(rows=rows).collect()] == ["old"]
 
 
+def test_two_rows_of_a_key_in_one_file_always_keep_the_same_one(
+    spark: SparkSession,
+) -> None:
+    """ADR 7: one fact reported twice in a filing with different values. Both
+    rows have the same run and file, so only their data can decide."""
+    values = [Decimal(v) for v in ("50", "30", "90", "10", "70")] + [None]
+    rows = [(1, "k", "20261214T000000Z-1", "/f", v, "10-K") for v in values]
+    schema = (
+        "pipeline_version int, fact_key string, ingest_run_id string,"
+        " source_file_path string, value decimal(38,10), form_type string"
+    )
+
+    kept = {
+        FACTS.one_per_key(
+            rows=spark.createDataFrame(rows[i:] + rows[:i], schema).repartition(4)
+        )
+        .collect()[0]
+        .value
+        for i in range(len(rows))
+    }
+
+    # The smallest value; a null value comes last.
+    assert kept == {Decimal("10")}
+
+
 def later_apple_file(*, spark: SparkSession, tmp_path: Path) -> DataFrame:
     """A later download of Apple's Company Facts: one new fact, and an existing
     fact whose value is different."""

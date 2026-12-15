@@ -58,9 +58,12 @@ file has a different value.
   number joins to `silver.filings`. Second run: 0 inserted.
 - 37,499 us-gaap periods are reported by more than one filing, 2,742 of them with
   different values: the revisions Gold will track.
-- A fact reported twice in one filing with different values would keep one of them
-  arbitrarily. None of the five fixtures has such a fact; a quality rule should count
-  them.
+- A fact reported twice in one filing with different values keeps one of them: the
+  rows tie on run and file, so `SilverTable.one_per_key` orders them by their data
+  columns (the smallest value first, nulls last). The choice is arbitrary but always
+  the same, so a rebuild keeps the same value (fixed 2026-12-15; it used to depend on
+  the order Spark read the rows in). None of the five fixtures has such a fact; a
+  quality rule should count them.
 
 ## Findings (Phase 1 step 7)
 

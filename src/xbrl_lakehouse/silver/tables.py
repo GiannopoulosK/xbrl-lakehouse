@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from pyspark.sql import DataFrame, Window, functions as sf
+from pyspark.sql.types import MapType
 
 from xbrl_lakehouse.common.tables import TableDefinition
 
@@ -54,11 +55,22 @@ class SilverTable(TableDefinition):
         would. An insert-only table keeps the one from the oldest file, as if the
         files had arrived one at a time. Run IDs start with their UTC start time,
         so they sort in run order.
+
+        Rows of one key from the same file (a fact reported twice in a filing
+        with different values, ADR 7) are told apart by their data columns, in
+        table order, so the same rows always keep the same one. Map columns cannot
+        be ordered and are skipped.
         """
         order = [sf.col("ingest_run_id"), sf.col("source_file_path")]
         if not self.insert_only:
             order = [c.desc() for c in order]
-        window = Window.partitionBy(*self.key).orderBy(*order)
+        tiebreak = [
+            sf.col(f.name).asc_nulls_last()
+            for f in rows.schema.fields
+            if f.name in self.data_columns(columns=rows.columns)
+            and not isinstance(f.dataType, MapType)
+        ]
+        window = Window.partitionBy(*self.key).orderBy(*order, *tiebreak)
         return (
             rows.withColumn("_rank", sf.row_number().over(window))
             .where(sf.col("_rank") == 1)
