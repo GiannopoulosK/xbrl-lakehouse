@@ -45,6 +45,7 @@ exit status:
         parser = argparse.ArgumentParser(
             prog="xbrl-ingest",
             description="Download source files into the landing volume.",
+            allow_abbrev=False,
         )
         sources = parser.add_subparsers(dest="source", required=True)
 
@@ -53,6 +54,7 @@ exit status:
             help="SEC submissions and Company Facts",
             epilog=IngestCli.EXAMPLES,
             formatter_class=argparse.RawDescriptionHelpFormatter,
+            allow_abbrev=False,
         )
         edgar.add_argument(
             "--config", type=Path, default=DEFAULT_UNIVERSE_PATH, help="universe file"

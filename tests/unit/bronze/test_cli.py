@@ -26,3 +26,10 @@ def test_parse_config() -> None:
 def test_every_location_is_required() -> None:
     with pytest.raises(SystemExit):
         BronzeCli.parse_config(ARGS[:-2])
+
+
+def test_abbreviated_flags_are_refused() -> None:
+    args = ["--ops" if a == "--ops-schema" else a for a in ARGS]
+
+    with pytest.raises(SystemExit):
+        BronzeCli.parse_config(args)

@@ -20,6 +20,9 @@ class BronzeCli:
         parser = argparse.ArgumentParser(
             prog="xbrl-bronze",
             description="Load new landed files into the Bronze and ops tables.",
+            # A flag the job passes must be spelled in full: an abbreviation
+            # would keep working after the flag it abbreviates was renamed.
+            allow_abbrev=False,
         )
         parser.add_argument("--catalog", required=True)
         parser.add_argument("--bronze-schema", required=True)

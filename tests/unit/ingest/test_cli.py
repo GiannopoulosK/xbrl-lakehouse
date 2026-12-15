@@ -156,3 +156,8 @@ def test_a_missing_universe_file_is_a_clear_error(
 
     assert code == IngestCli.BAD_ARGUMENTS
     assert "nowhere.toml not found" in caplog.text
+
+
+def test_abbreviated_flags_are_refused() -> None:
+    with pytest.raises(SystemExit):
+        IngestCli.build_parser().parse_args(["edgar", "--local", "out"])
