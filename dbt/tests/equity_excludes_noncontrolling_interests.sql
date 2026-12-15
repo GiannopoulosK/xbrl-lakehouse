@@ -12,5 +12,8 @@ join {{ source('silver', 'facts') }} as f
     and f.concept = 'MinorityInterest'
     and f.pipeline_version = h.pipeline_version
 where h.metric = 'total_equity'
-    and h.mapping_id = 'total_equity:us-gaap:StockholdersEquity'
+    -- By concept, not mapping_id: a company-specific row for the same concept has
+    -- its CIK in the id.
+    and h.taxonomy = 'us-gaap'
+    and h.concept = 'StockholdersEquity'
     and f.value <> 0
