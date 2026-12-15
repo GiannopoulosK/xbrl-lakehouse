@@ -41,8 +41,14 @@ targets:
     permissions:
       - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE
-    # The demo tables are the ones that matter: a destroy must not drop them.
+    # The demo tables are the ones that matter: a destroy must not drop them, nor
+    # the checkpoints volume, whose loss would reload every file into Bronze and
+    # duplicate its rows (ADR 5).
     resources:
+      volumes:
+        checkpoints:
+          lifecycle:
+            prevent_destroy: true
       schemas:
         bronze:
           lifecycle:
