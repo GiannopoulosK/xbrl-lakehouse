@@ -24,6 +24,16 @@ def history_entry(name: str) -> dict[str, object]:
     }
 
 
+def test_format_cik_pads_to_ten_digits() -> None:
+    assert SecService.format_cik(320193) == "0000320193"
+
+
+@pytest.mark.parametrize("cik", [0, -1, 10**10])
+def test_format_cik_rejects_invalid_values(cik: int) -> None:
+    with pytest.raises(ValueError):
+        SecService.format_cik(cik)
+
+
 def test_lists_history_file_names_in_order() -> None:
     names = ["CIK0000104169-submissions-001.json", "CIK0000104169-submissions-002.json"]
     content = {

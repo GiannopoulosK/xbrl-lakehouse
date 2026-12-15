@@ -33,16 +33,6 @@ def make_client(
     return SecClient(make_settings(), transport=httpx.MockTransport(recording)), seen
 
 
-def test_format_cik_pads_to_ten_digits() -> None:
-    assert SecClient.format_cik(320193) == "0000320193"
-
-
-@pytest.mark.parametrize("cik", [0, -1, 10**10])
-def test_format_cik_rejects_invalid_values(cik: int) -> None:
-    with pytest.raises(ValueError):
-        SecClient.format_cik(cik)
-
-
 def test_company_facts_url_user_agent_and_raw_bytes() -> None:
     body = b'{"cik": 320193, "facts": {}}'
     client, seen = make_client(

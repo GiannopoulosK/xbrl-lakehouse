@@ -8,6 +8,13 @@ class SecService:
     """Knowledge about EDGAR's documents that goes beyond fetching them."""
 
     @staticmethod
+    def format_cik(cik: int) -> str:
+        """The 10-digit, zero-padded form EDGAR uses in URLs and file names."""
+        if cik <= 0 or cik >= 10**10:
+            raise ValueError(f"not a valid CIK: {cik}")
+        return f"{cik:010d}"
+
+    @staticmethod
     def submissions_history_files(document: SecDocument) -> list[str]:
         """Names of the files that hold a company's older filings.
 

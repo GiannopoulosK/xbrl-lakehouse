@@ -13,7 +13,6 @@ from xbrl_lakehouse.ingest.schemas import (
     IngestRun,
     ManifestRecord,
 )
-from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.errors import SecAccessDeniedError, SecError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 from xbrl_lakehouse.integrations.sec.service import SecService
@@ -88,7 +87,7 @@ class EdgarIngestionService:
         return self._result
 
     def _ingest_company(self, company: Company) -> None:
-        cik = SecClient.format_cik(company.cik)
+        cik = SecService.format_cik(company.cik)
         submissions = self._fetch(
             company,
             EdgarDataset.SUBMISSIONS,
@@ -167,7 +166,7 @@ class EdgarIngestionService:
             ingest_run_id=self._run.run_id,
             source=self.SOURCE,
             dataset=dataset,
-            entity_id=SecClient.format_cik(company.cik),
+            entity_id=SecService.format_cik(company.cik),
             source_url=document.url,
             path=path,
             sha256=sha256,

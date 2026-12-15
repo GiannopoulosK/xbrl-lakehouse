@@ -13,9 +13,9 @@ from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.ingest.schemas import IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
-from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.errors import SecNotFoundError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
+from xbrl_lakehouse.integrations.sec.service import SecService
 from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "edgar"
@@ -69,14 +69,14 @@ class FixtureSec:
     BASE_URL = "https://data.sec.gov"
 
     def get_submissions(self, cik: int) -> SecDocument:
-        name = f"CIK{SecClient.format_cik(cik)}.json"
+        name = f"CIK{SecService.format_cik(cik)}.json"
         return self._get(f"submissions_{name}", f"/submissions/{name}")
 
     def get_submissions_file(self, name: str) -> SecDocument:
         return self._get(f"submissions_history_{name}", f"/submissions/{name}")
 
     def get_company_facts(self, cik: int) -> SecDocument:
-        name = f"CIK{SecClient.format_cik(cik)}.json"
+        name = f"CIK{SecService.format_cik(cik)}.json"
         return self._get(f"companyfacts_{name}", f"/api/xbrl/companyfacts/{name}")
 
     def _get(self, fixture: str, path: str) -> SecDocument:
