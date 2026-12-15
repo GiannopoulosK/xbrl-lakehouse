@@ -1,0 +1,202 @@
+import hashlib
+import json
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from pyspark.sql import DataFrame, SparkSession, functions as sf
+
+from tests.spark.conftest import FIXTURES, column_types, created_table, silver_config
+from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.silver.schemas import SilverStream
+from xbrl_lakehouse.silver.service import FactsParser, SilverLoader
+from xbrl_lakehouse.silver.tables import FACTS
+
+APPLE = "0000320193"
+GOPRO = "0001500435"
+
+
+def fixture_fact_count() -> int:
+    count = 0
+    for path in FIXTURES.glob("companyfacts_*.json"):
+        for concepts in json.loads(path.read_text())["facts"].values():
+            for concept in concepts.values():
+                count += sum(len(facts) for facts in concept["units"].values())
+    return count
+
+
+def facts_of(bronze: DataFrame) -> DataFrame:
+    return FactsParser.facts(bronze, 1)
+
+
+def test_transform_writes_exactly_the_table_columns(
+    spark: SparkSession, bronze_companyfacts: DataFrame
+) -> None:
+    schema = created_table(spark, FACTS)
+
+    assert column_types(facts_of(bronze_companyfacts).schema) == column_types(schema)
+
+
+def test_every_fact_becomes_one_row_with_a_unique_key(
+    bronze_companyfacts: DataFrame,
+) -> None:
+    facts = facts_of(bronze_companyfacts)
+
+    assert facts.count() == fixture_fact_count()
+    assert facts.select("fact_key").distinct().count() == fixture_fact_count()
+
+
+def test_a_value_repeated_in_later_filings_is_one_row_per_filing(
+    bronze_companyfacts: DataFrame,
+) -> None:
+    rows = (
+        facts_of(bronze_companyfacts)
+        .where(
+            (sf.col("entity_id") == APPLE)
+            & (sf.col("concept") == "NetIncomeLoss")
+            & (sf.col("period_end") == "2024-09-28")
+            & (sf.col("period_start") == "2023-10-01")
+        )
+        .orderBy("filed_date")
+        .collect()
+    )
+
+    assert [r.accession_number for r in rows] == [
+        "0000320193-24-000123",
+        "0000320193-25-000079",
+        "0000320193-26-000026",
+    ]
+    assert {r.value for r in rows} == {Decimal("93736000000")}
+    assert {(r.taxonomy, r.unit, r.period_type) for r in rows} == {
+        ("us-gaap", "USD", "duration")
+    }
+    # EDGAR's fy is the filing's fiscal year, kept as reported.
+    assert [r.fiscal_year for r in rows] == [2024, 2025, 2026]
+    assert rows[0].concept_label == "Net Income (Loss) Attributable to Parent"
+    assert rows[-1].frame == "CY2024"
+
+
+def test_instants_have_no_start(bronze_companyfacts: DataFrame) -> None:
+    assets = facts_of(bronze_companyfacts).where(sf.col("concept") == "Assets")
+
+    assert {(r.period_start, r.period_type) for r in assets.collect()} == {
+        (None, "instant")
+    }
+
+
+def test_fact_key_hashes_the_identifying_parts(
+    bronze_companyfacts: DataFrame,
+) -> None:
+    keys = {
+        (r.concept, r.period_end, r.accession_number): r.fact_key
+        for r in facts_of(bronze_companyfacts)
+        .where(sf.col("entity_id") == APPLE)
+        .collect()
+    }
+
+    duration = "|".join(
+        [APPLE, "us-gaap", "NetIncomeLoss", "USD", "2023-10-01", "2024-09-28"]
+        + ["0000320193-24-000123"]
+    )
+    instant = "|".join(
+        [APPLE, "us-gaap", "Assets", "USD", "", "2024-09-28", "0000320193-24-000123"]
+    )
+    assert keys[("NetIncomeLoss", date(2024, 9, 28), "0000320193-24-000123")] == (
+        hashlib.sha256(duration.encode()).hexdigest()
+    )
+    assert keys[("Assets", date(2024, 9, 28), "0000320193-24-000123")] == (
+        hashlib.sha256(instant.encode()).hexdigest()
+    )
+
+
+def test_an_amendment_is_its_own_row_next_to_the_original(
+    bronze_companyfacts: DataFrame,
+) -> None:
+    rows = (
+        facts_of(bronze_companyfacts)
+        .where(
+            (sf.col("entity_id") == GOPRO)
+            & (sf.col("concept") == "NetIncomeLoss")
+            & (sf.col("period_start") == "2025-01-01")
+            & (sf.col("period_end") == "2025-12-31")
+            & sf.col("form_type").isin("10-K", "10-K/A")
+        )
+        .collect()
+    )
+
+    assert {(r.form_type, r.value) for r in rows} == {
+        ("10-K", Decimal("-93487000")),
+        ("10-K/A", Decimal("-92645000")),
+    }
+
+
+def test_insert_only_tables_keep_the_oldest_row_of_a_key(
+    spark: SparkSession,
+) -> None:
+    rows = spark.createDataFrame(
+        [
+            (1, "k", "20261215T000000Z-2", "/new", "new"),
+            (1, "k", "20261214T000000Z-1", "/old", "old"),
+        ],
+        "pipeline_version int, fact_key string, ingest_run_id string,"
+        " source_file_path string, concept string",
+    )
+
+    assert [r.concept for r in FACTS.one_per_key(rows).collect()] == ["old"]
+
+
+def later_apple_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
+    """A later download of Apple's Company Facts: one new fact, and an existing
+    fact whose value is different."""
+    document = json.loads((FIXTURES / f"companyfacts_CIK{APPLE}.json").read_text())
+    facts = document["facts"]["us-gaap"]["NetIncomeLoss"]["units"]["USD"]
+    changed = next(
+        f
+        for f in facts
+        if f["accn"] == "0000320193-24-000123"
+        and f["end"] == "2024-09-28"
+        and "start" in f
+    )
+    changed["val"] = 1
+    facts.append({**changed, "accn": "0000320193-27-000001", "val": 2})
+    path = tmp_path / "edgar/2026-12-20/20261220T090000Z-later"
+    path.mkdir(parents=True)
+    (path / f"companyfacts_CIK{APPLE}.json").write_text(json.dumps(document))
+    raw = spark.read.format("binaryFile").load(str(path / "*.json"))
+    return BronzeLoader.edgar_files(raw)
+
+
+def test_loader_inserts_new_facts_once_and_never_changes_one(
+    spark: SparkSession, tmp_path: Path, bronze_companyfacts: DataFrame
+) -> None:
+    stream = SilverStream.COMPANYFACTS
+    config = silver_config(spark, tmp_path, stream, bronze_companyfacts)
+    loader = SilverLoader(spark, config)
+    total = fixture_fact_count()
+
+    first = loader.load(stream)
+    second = loader.load(stream)
+    later_apple_file(spark, tmp_path).write.mode("append").saveAsTable(
+        config.bronze_table(stream)
+    )
+    third = loader.load(stream)
+
+    assert first.inserted == {"facts": total}
+    assert second.inserted == second.updated == {"facts": 0}
+    assert third.inserted == {"facts": 1}
+    assert third.updated == {"facts": 0}
+    assert third.rows == {"facts": total + 1}
+    values = {
+        r.accession_number: r.value
+        for r in spark.table(config.table(FACTS))
+        .where(
+            (sf.col("concept") == "NetIncomeLoss")
+            & (sf.col("entity_id") == APPLE)
+            & (sf.col("period_end") == "2024-09-28")
+            & sf.col("period_start").isNotNull()
+        )
+        .collect()
+    }
+    # The first value of a key stands; the new filing is a new row.
+    assert values["0000320193-24-000123"] == Decimal("93736000000")
+    assert values["0000320193-27-000001"] == Decimal("2")

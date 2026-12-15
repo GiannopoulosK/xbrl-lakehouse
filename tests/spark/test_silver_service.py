@@ -6,9 +6,15 @@ from typing import Any
 import pytest
 from pyspark.sql import DataFrame, SparkSession, functions as sf
 
-from tests.spark.conftest import FIXTURES, RUN, column_types, created_table
+from tests.spark.conftest import (
+    FIXTURES,
+    RUN,
+    column_types,
+    created_table,
+    silver_config,
+)
 from xbrl_lakehouse.bronze.service import BronzeLoader
-from xbrl_lakehouse.silver.schemas import SilverConfig
+from xbrl_lakehouse.silver.schemas import SilverStream
 from xbrl_lakehouse.silver.service import SilverLoader, SubmissionsParser
 from xbrl_lakehouse.silver.tables import ENTITIES, FILINGS, SilverTable
 
@@ -129,7 +135,7 @@ def test_latest_keeps_the_row_from_the_newest_run(spark: SparkSession) -> None:
         " ingest_run_id string, source_file_path string, form_type string",
     )
 
-    kept = SubmissionsParser.latest(rows, FILINGS).collect()
+    kept = FILINGS.one_per_key(rows).collect()
 
     assert sorted((r.accession_number, r.form_type) for r in kept) == [
         ("a", "new"),
@@ -179,22 +185,6 @@ def test_amendment_links_the_latest_earlier_original(spark: SparkSession) -> Non
     }
 
 
-def silver(spark: SparkSession, tmp_path: Path, bronze: DataFrame) -> SilverConfig:
-    """A Bronze table with the given rows, and a config to load it into Silver."""
-    name = tmp_path.name.replace("-", "_").lower()
-    spark.sql(f"CREATE DATABASE IF NOT EXISTS bronze_{name}")
-    spark.sql(f"CREATE DATABASE IF NOT EXISTS silver_{name}")
-    config = SilverConfig.model_construct(
-        catalog="spark_catalog",
-        bronze_schema=f"bronze_{name}",
-        silver_schema=f"silver_{name}",
-        checkpoint_root=str(tmp_path / "checkpoints"),
-        pipeline_version=1,
-    )
-    bronze.write.saveAsTable(config.bronze_submissions)
-    return config
-
-
 def changed_gopro_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
     """A later download of GoPro's submissions: one new filing, and one
     filing whose description changed."""
@@ -216,16 +206,18 @@ def changed_gopro_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
 def test_loader_merges_new_rows_once_and_newer_changes(
     spark: SparkSession, tmp_path: Path, bronze_submissions: DataFrame
 ) -> None:
-    config = silver(spark, tmp_path, bronze_submissions)
+    config = silver_config(
+        spark, tmp_path, SilverStream.SUBMISSIONS, bronze_submissions
+    )
     loader = SilverLoader(spark, config)
     filings = fixture_filing_count()
 
-    first = loader.load()
-    second = loader.load()
+    first = loader.load(SilverStream.SUBMISSIONS)
+    second = loader.load(SilverStream.SUBMISSIONS)
     changed_gopro_file(spark, tmp_path).write.mode("append").saveAsTable(
-        config.bronze_submissions
+        config.bronze_table(SilverStream.SUBMISSIONS)
     )
-    third = loader.load()
+    third = loader.load(SilverStream.SUBMISSIONS)
 
     assert first.inserted == {"filings": filings, "entities": 5}
     assert first.updated == {"filings": 0, "entities": 0}
@@ -251,12 +243,14 @@ def test_replaying_a_batch_changes_nothing(
     spark: SparkSession, tmp_path: Path, bronze_submissions: DataFrame
 ) -> None:
     """A batch that runs again after a failure, as the stream may do."""
-    config = silver(spark, tmp_path, bronze_submissions)
+    config = silver_config(
+        spark, tmp_path, SilverStream.SUBMISSIONS, bronze_submissions
+    )
     loader = SilverLoader(spark, config)
-    loader.load()
+    loader.load(SilverStream.SUBMISSIONS)
     versions = {t: loader.table_version(config.table(t)) for t in (FILINGS, ENTITIES)}
 
-    SilverLoader.merge_batch(config, bronze_submissions, 0)
+    SilverLoader.merge_batch(config, SilverStream.SUBMISSIONS, bronze_submissions, 0)
 
     for table, version in versions.items():
         assert loader.merged_rows(config.table(table), since=version) == (0, 0)

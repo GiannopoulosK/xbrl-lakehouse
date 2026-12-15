@@ -1,32 +1,25 @@
 import logging
+from collections.abc import Callable
 from functools import partial
 
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
 from xbrl_lakehouse.silver.schemas import (
+    COMPANYFACTS_JSON,
     FILING_ARRAYS,
     SUBMISSIONS_JSON,
     SilverConfig,
     SilverResult,
+    SilverStream,
 )
-from xbrl_lakehouse.silver.tables import ENTITIES, FILINGS, SilverTable
+from xbrl_lakehouse.silver.tables import ENTITIES, FACTS, FILINGS, SilverTable
 
 logger = logging.getLogger(__name__)
 
 
-class SubmissionsParser:
-    """Turns Bronze submissions rows into silver.filings and silver.entities rows.
-
-    Pure DataFrame transforms, tested locally on the fixtures. Each submissions
-    file is a full snapshot of an entity, so the same filing arrives again with
-    every new download: `latest` keeps one row per key, from the newest file.
-    """
-
-    MAIN = "submissions"
-    HISTORY = "submissions_history"
-    FILING_INDEX_URL = "https://www.sec.gov/Archives/edgar/data/"
-    # Annual and quarterly reports: the forms whose amendments are linked.
-    PERIODIC_FORMS = ("10-K", "10-K405", "10-KT", "10-Q", "10-QT", "20-F", "40-F")
+class BronzeParser:
+    """What every parser of Bronze EDGAR rows shares. The parsers are pure
+    DataFrame transforms, tested locally on the fixtures."""
 
     @staticmethod
     def text(column: Column) -> Column:
@@ -35,6 +28,7 @@ class SubmissionsParser:
 
     @staticmethod
     def provenance(pipeline_version: int) -> list[Column]:
+        """The provenance columns, from the Bronze row's own columns."""
         return [
             sf.col("file_path").alias("source_file_path"),
             sf.col("sha256").alias("file_sha256"),
@@ -42,6 +36,20 @@ class SubmissionsParser:
             sf.lit(pipeline_version).cast("int").alias("pipeline_version"),
             sf.current_timestamp().alias("updated_at"),
         ]
+
+
+class SubmissionsParser(BronzeParser):
+    """Turns Bronze submissions rows into silver.filings and silver.entities rows.
+
+    Each submissions file is a full snapshot of an entity, so the same filing
+    arrives again with every new download. The merge keeps one row per key.
+    """
+
+    MAIN = "submissions"
+    HISTORY = "submissions_history"
+    FILING_INDEX_URL = "https://www.sec.gov/Archives/edgar/data/"
+    # Annual and quarterly reports: the forms whose amendments are linked.
+    PERIODIC_FORMS = ("10-K", "10-K405", "10-KT", "10-Q", "10-QT", "20-F", "40-F")
 
     @staticmethod
     def filings(bronze: DataFrame, pipeline_version: int) -> DataFrame:
@@ -140,19 +148,6 @@ class SubmissionsParser:
         )
 
     @staticmethod
-    def latest(rows: DataFrame, table: SilverTable) -> DataFrame:
-        """One row per key: the one from the newest file. Run IDs start with
-        their UTC start time, so they sort in run order."""
-        newest_first = Window.partitionBy(*table.key).orderBy(
-            sf.col("ingest_run_id").desc(), sf.col("source_file_path").desc()
-        )
-        return (
-            rows.withColumn("_rank", sf.row_number().over(newest_first))
-            .where(sf.col("_rank") == 1)
-            .drop("_rank")
-        )
-
-    @staticmethod
     def amendment_links(filings: DataFrame) -> DataFrame:
         """amends_accession for every filing: for an amendment of a periodic
         report, the latest original with the same base form and report date filed
@@ -191,48 +186,163 @@ class SubmissionsParser:
         return filings.select(*key).join(links, key, "left")
 
 
-class SilverLoader:
-    """Loads new Bronze submissions rows into silver.filings and silver.entities
-    (ADR 6).
+class FactsParser(BronzeParser):
+    """Turns Bronze Company Facts rows into silver.facts rows (ADR 7).
 
-    A stream over the Bronze table, with its own checkpoint, hands each batch of
-    new rows to `merge_batch`, which merges them on the table keys. Replaying a
-    batch changes nothing. Amendment links are then recomputed over the whole
-    filings table, because an amendment and its original can arrive in
-    different files and batches.
+    A Company Facts file nests facts as taxonomy -> concept -> unit -> list. Each
+    level is exploded in turn, carrying the levels above it, until every row is
+    one reported value. Every new download lists every fact again; the
+    insert-only merge keeps the first row of each key.
     """
+
+    DATASET = "companyfacts"
+
+    @staticmethod
+    def fact_key(
+        entity_id: Column,
+        taxonomy: Column,
+        concept: Column,
+        unit: Column,
+        period_start: Column,
+        period_end: Column,
+        accession_number: Column,
+    ) -> Column:
+        """SHA-256 of the parts that identify a reported value. A missing start
+        (an instant) hashes as empty, never as a missing part."""
+        parts = [
+            entity_id,
+            taxonomy,
+            concept,
+            unit,
+            sf.coalesce(period_start.cast("string"), sf.lit("")),
+            period_end.cast("string"),
+            accession_number,
+        ]
+        return sf.sha2(sf.concat_ws("|", *parts), 256)
+
+    @staticmethod
+    def facts(bronze: DataFrame, pipeline_version: int) -> DataFrame:
+        """One row per fact in a Company Facts file."""
+        text = FactsParser.text
+        carried = ["file_path", "sha256", "ingest_run_id", "entity_id"]
+        doc = sf.from_json("content", COMPANYFACTS_JSON)
+        taxonomies = bronze.where(
+            (sf.col("dataset") == FactsParser.DATASET) & sf.col("entity_id").isNotNull()
+        ).select(*carried, sf.explode(doc["facts"]).alias("taxonomy", "concepts"))
+        concepts = taxonomies.select(
+            *carried,
+            "taxonomy",
+            sf.explode("concepts").alias("concept", "detail"),
+        )
+        units = concepts.select(
+            *carried,
+            "taxonomy",
+            "concept",
+            sf.col("detail.label").alias("concept_label"),
+            sf.explode("detail.units").alias("unit", "unit_facts"),
+        )
+        facts = units.select(
+            *carried,
+            "taxonomy",
+            "concept",
+            "concept_label",
+            "unit",
+            sf.explode("unit_facts").alias("f"),
+        )
+
+        period_start = sf.try_to_date(text(sf.col("f.start")))
+        period_end = sf.try_to_date(text(sf.col("f.end")))
+        accession = text(sf.col("f.accn"))
+        return facts.where(
+            period_end.isNotNull()
+            & accession.isNotNull()
+            & sf.col("taxonomy").isNotNull()
+            & sf.col("concept").isNotNull()
+            & sf.col("unit").isNotNull()
+        ).select(
+            FactsParser.fact_key(
+                sf.col("entity_id"),
+                sf.col("taxonomy"),
+                sf.col("concept"),
+                sf.col("unit"),
+                period_start,
+                period_end,
+                accession,
+            ).alias("fact_key"),
+            sf.col("entity_id"),
+            sf.col("taxonomy"),
+            sf.col("concept"),
+            sf.col("unit"),
+            period_start.alias("period_start"),
+            period_end.alias("period_end"),
+            accession.alias("accession_number"),
+            sf.col("f.val").alias("value"),
+            sf.when(period_start.isNull(), sf.lit("instant"))
+            .otherwise(sf.lit("duration"))
+            .alias("period_type"),
+            text(sf.col("f.form")).alias("form_type"),
+            sf.try_to_date(text(sf.col("f.filed"))).alias("filed_date"),
+            sf.col("f.fy").alias("fiscal_year"),
+            text(sf.col("f.fp")).alias("fiscal_period"),
+            text(sf.col("f.frame")).alias("frame"),
+            text(sf.col("concept_label")).alias("concept_label"),
+            *FactsParser.provenance(pipeline_version),
+        )
+
+
+class SilverLoader:
+    """Loads new Bronze rows into Silver, one stream at a time (ADR 6, ADR 7).
+
+    A stream over a Bronze table, with its own checkpoint, hands each batch of
+    new rows to `merge_batch`, which parses them into each of the stream's
+    tables and merges them on the table keys. Replaying a batch changes nothing.
+    After the submissions stream, amendment links are recomputed over the whole
+    filings table, because an amendment and its original can arrive in different
+    files and batches.
+    """
+
+    TABLES: dict[SilverStream, tuple[SilverTable, ...]] = {
+        SilverStream.SUBMISSIONS: (FILINGS, ENTITIES),
+        SilverStream.COMPANYFACTS: (FACTS,),
+    }
+    PARSERS: dict[str, Callable[[DataFrame, int], DataFrame]] = {
+        FILINGS.name: SubmissionsParser.filings,
+        ENTITIES.name: SubmissionsParser.entities,
+        FACTS.name: FactsParser.facts,
+    }
 
     def __init__(self, spark: SparkSession, config: SilverConfig) -> None:
         self._spark = spark
         self._config = config
 
-    def load(self) -> SilverResult:
+    def load(self, stream: SilverStream) -> SilverResult:
         config = self._config
-        self.ensure_tables()
-        versions = {
-            config.table(t): self.table_version(config.table(t))
-            for t in (FILINGS, ENTITIES)
-        }
-        source = config.bronze_submissions
-        logger.info("submissions: %s -> v%d", source, config.pipeline_version)
+        tables = self.TABLES[stream]
+        names = {table: config.table(table) for table in tables}
+        for table, name in names.items():
+            table.create(self._spark, name)
+        versions = {table: self.table_version(name) for table, name in names.items()}
+
+        source = config.bronze_table(stream)
+        logger.info("%s: %s -> v%d", stream, source, config.pipeline_version)
         query = (
             self._spark.readStream.table(source)
-            .writeStream.foreachBatch(partial(SilverLoader.merge_batch, config))
-            .option("checkpointLocation", config.checkpoint("submissions"))
+            .writeStream.foreachBatch(partial(SilverLoader.merge_batch, config, stream))
+            .option("checkpointLocation", config.checkpoint(stream))
             .trigger(availableNow=True)
             .start()
         )
         query.awaitTermination()
+
         # Counted before the amendment links, which are merges too.
         result = SilverResult()
-        for table in (FILINGS, ENTITIES):
-            name = config.table(table)
+        for table, name in names.items():
             result.inserted[table.name], result.updated[table.name] = self.merged_rows(
-                name, since=versions[name]
+                name, since=versions[table]
             )
-        result.amendments_linked = self.link_amendments()
-        for table in (FILINGS, ENTITIES):
-            name = config.table(table)
+        if stream is SilverStream.SUBMISSIONS:
+            result.amendments_linked = self.link_amendments()
+        for table, name in names.items():
             result.rows[table.name] = (
                 self._spark.table(name)
                 .where(sf.col("pipeline_version") == config.pipeline_version)
@@ -262,24 +372,18 @@ class SilverLoader:
             updated += int(metrics.get("numTargetRowsUpdated", 0))
         return inserted, updated
 
-    def ensure_tables(self) -> None:
-        for table in (FILINGS, ENTITIES):
-            table.create(self._spark, self._config.table(table))
-
     @staticmethod
-    def merge_batch(config: SilverConfig, batch: DataFrame, batch_id: int) -> None:
-        """Merge one batch of Bronze rows. Runs inside the stream, so it uses the
-        batch's own session, and on serverless its logs do not reach the task
-        output."""
+    def merge_batch(
+        config: SilverConfig, stream: SilverStream, batch: DataFrame, batch_id: int
+    ) -> None:
+        """Merge one batch of Bronze rows into each of the stream's tables. Runs
+        inside the stream, so it uses the batch's own session, and on serverless
+        its logs do not reach the task output."""
         spark = batch.sparkSession
-        version = config.pipeline_version
-        parsed = {
-            FILINGS: SubmissionsParser.filings(batch, version),
-            ENTITIES: SubmissionsParser.entities(batch, version),
-        }
-        for table, rows in parsed.items():
+        for table in SilverLoader.TABLES[stream]:
+            rows = SilverLoader.PARSERS[table.name](batch, config.pipeline_version)
             view = f"silver_{table.name}_batch"
-            SubmissionsParser.latest(rows, table).createOrReplaceTempView(view)
+            table.one_per_key(rows).createOrReplaceTempView(view)
             target = config.table(table)
             columns = spark.table(target).columns
             spark.sql(table.merge_statement(target, view, columns))

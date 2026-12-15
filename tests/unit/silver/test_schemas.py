@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from xbrl_lakehouse.silver.schemas import SilverConfig
-from xbrl_lakehouse.silver.tables import ENTITIES, FILINGS
+from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
+from xbrl_lakehouse.silver.tables import ENTITIES, FACTS, FILINGS
 
 
 def config() -> SilverConfig:
@@ -17,9 +17,15 @@ def config() -> SilverConfig:
 def test_locations_follow_the_target_schemas() -> None:
     c = config()
 
-    assert c.bronze_submissions == "xbrl_lakehouse.dev_me_bronze.edgar_submissions"
+    assert c.bronze_table(SilverStream.SUBMISSIONS) == (
+        "xbrl_lakehouse.dev_me_bronze.edgar_submissions"
+    )
+    assert c.bronze_table(SilverStream.COMPANYFACTS) == (
+        "xbrl_lakehouse.dev_me_bronze.edgar_companyfacts"
+    )
     assert c.table(FILINGS) == "xbrl_lakehouse.dev_me_silver.filings"
     assert c.table(ENTITIES) == "xbrl_lakehouse.dev_me_silver.entities"
+    assert c.table(FACTS) == "xbrl_lakehouse.dev_me_silver.facts"
 
 
 def test_each_pipeline_version_has_its_own_checkpoints() -> None:
@@ -27,10 +33,12 @@ def test_each_pipeline_version_has_its_own_checkpoints() -> None:
     v2 = v1.model_copy(update={"pipeline_version": 2})
 
     assert v1.pipeline_version == SilverConfig.PIPELINE_VERSION == 1
-    assert v1.checkpoint("submissions") == (
+    assert v1.checkpoint(SilverStream.SUBMISSIONS) == (
         "/Volumes/xbrl_lakehouse/dev_me_ops/checkpoints/silver/v1/submissions"
     )
-    assert v2.checkpoint("submissions") != v1.checkpoint("submissions")
+    assert v2.checkpoint(SilverStream.SUBMISSIONS) != v1.checkpoint(
+        SilverStream.SUBMISSIONS
+    )
 
 
 def test_checkpoints_must_be_in_a_volume() -> None:

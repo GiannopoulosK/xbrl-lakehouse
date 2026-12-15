@@ -16,6 +16,7 @@ from xbrl_lakehouse.ingest.storage import LocalStorage
 from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.errors import SecNotFoundError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
+from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "edgar"
 RUN = IngestRun(
@@ -40,6 +41,25 @@ def created_table(spark: SparkSession, table: TableDefinition) -> StructType:
 
 def column_types(schema: StructType) -> list[tuple[str, str]]:
     return [(f.name, f.dataType.simpleString()) for f in schema.fields]
+
+
+def silver_config(
+    spark: SparkSession, tmp_path: Path, stream: SilverStream, bronze: DataFrame
+) -> SilverConfig:
+    """A Bronze table for the stream with the given rows, in schemas of its own,
+    and a config to load it into Silver."""
+    name = tmp_path.name.replace("-", "_").lower()
+    spark.sql(f"CREATE DATABASE IF NOT EXISTS bronze_{name}")
+    spark.sql(f"CREATE DATABASE IF NOT EXISTS silver_{name}")
+    config = SilverConfig.model_construct(
+        catalog="spark_catalog",
+        bronze_schema=f"bronze_{name}",
+        silver_schema=f"silver_{name}",
+        checkpoint_root=str(tmp_path / "checkpoints"),
+        pipeline_version=1,
+    )
+    bronze.write.saveAsTable(config.bronze_table(stream))
+    return config
 
 
 class FixtureSec:
@@ -122,5 +142,14 @@ def bronze_submissions(spark: SparkSession, landing: Landing) -> DataFrame:
     """Bronze rows for the landed submissions and history files."""
     raw = spark.read.format("binaryFile").load(
         str(landing.root / "edgar/*/*/submissions_*.json")
+    )
+    return BronzeLoader.edgar_files(raw).cache()
+
+
+@pytest.fixture(scope="session")
+def bronze_companyfacts(spark: SparkSession, landing: Landing) -> DataFrame:
+    """Bronze rows for the landed Company Facts files."""
+    raw = spark.read.format("binaryFile").load(
+        str(landing.root / "edgar/*/*/companyfacts_*.json")
     )
     return BronzeLoader.edgar_files(raw).cache()

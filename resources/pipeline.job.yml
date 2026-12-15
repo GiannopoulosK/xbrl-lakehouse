@@ -1,4 +1,4 @@
-# The pipeline job: one task per layer, each starting when the one before it succeeds.
+# The pipeline job. Each task starts when the tasks it depends on succeed.
 resources:
   jobs:
     pipeline:
@@ -22,7 +22,7 @@ resources:
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 
-        - task_key: silver
+        - task_key: silver_submissions
           depends_on:
             - task_key: bronze
           environment_key: default
@@ -30,6 +30,27 @@ resources:
             package_name: xbrl_lakehouse
             entry_point: xbrl-silver
             parameters:
+              - --stream
+              - submissions
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
+        - task_key: silver_facts
+          depends_on:
+            - task_key: bronze
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-silver
+            parameters:
+              - --stream
+              - companyfacts
               - --catalog
               - ${var.catalog}
               - --bronze-schema

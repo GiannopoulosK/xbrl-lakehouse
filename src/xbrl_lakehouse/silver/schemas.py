@@ -1,10 +1,13 @@
+from enum import StrEnum
 from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
 from pyspark.sql.types import (
     ArrayType,
+    DecimalType,
     IntegerType,
     LongType,
+    MapType,
     StringType,
     StructField,
     StructType,
@@ -70,6 +73,48 @@ SUBMISSIONS_JSON = StructType(
 )
 
 
+# A Company Facts file. Taxonomies, concepts and units are maps because their keys
+# are data: hundreds of concept names that differ by company and change over time.
+COMPANYFACTS_FACT = StructType(
+    [
+        StructField("start", StringType()),
+        StructField("end", StringType()),
+        # Read straight into an exact decimal: never floating point for money.
+        StructField("val", DecimalType(38, 10)),
+        StructField("accn", StringType()),
+        StructField("fy", IntegerType()),
+        StructField("fp", StringType()),
+        StructField("form", StringType()),
+        StructField("filed", StringType()),
+        StructField("frame", StringType()),
+    ]
+)
+
+COMPANYFACTS_CONCEPT = StructType(
+    [
+        StructField("label", StringType()),
+        StructField("units", MapType(StringType(), ArrayType(COMPANYFACTS_FACT))),
+    ]
+)
+
+COMPANYFACTS_JSON = StructType(
+    [
+        StructField(
+            "facts",
+            MapType(StringType(), MapType(StringType(), COMPANYFACTS_CONCEPT)),
+        ),
+    ]
+)
+
+
+class SilverStream(StrEnum):
+    """A Silver stream: the Bronze table it reads, edgar_<value>. Each runs as its
+    own task of the pipeline job, with its own checkpoint."""
+
+    SUBMISSIONS = "submissions"
+    COMPANYFACTS = "companyfacts"
+
+
 class SilverConfig(BaseModel):
     """Where the Silver job reads and writes. The bundle passes the locations."""
 
@@ -86,16 +131,15 @@ class SilverConfig(BaseModel):
     checkpoint_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
     pipeline_version: int = PIPELINE_VERSION
 
-    @property
-    def bronze_submissions(self) -> str:
-        return f"{self.catalog}.{self.bronze_schema}.edgar_submissions"
+    def bronze_table(self, stream: SilverStream) -> str:
+        return f"{self.catalog}.{self.bronze_schema}.edgar_{stream.value}"
 
     def table(self, table: SilverTable) -> str:
         return f"{self.catalog}.{self.silver_schema}.{table.name}"
 
-    def checkpoint(self, stream: str) -> str:
+    def checkpoint(self, stream: SilverStream) -> str:
         root = self.checkpoint_root.rstrip("/")
-        return f"{root}/silver/v{self.pipeline_version}/{stream}"
+        return f"{root}/silver/v{self.pipeline_version}/{stream.value}"
 
 
 class SilverResult(BaseModel):

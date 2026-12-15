@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from pyspark.sql import SparkSession
 
-from xbrl_lakehouse.silver.schemas import SilverConfig
+from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 from xbrl_lakehouse.silver.service import SilverLoader
 
 logger = logging.getLogger("xbrl_lakehouse.silver")
@@ -20,6 +20,13 @@ class SilverCli:
             prog="xbrl-silver",
             description="Merge new Bronze rows into the Silver tables.",
         )
+        parser.add_argument(
+            "--stream",
+            required=True,
+            type=SilverStream,
+            choices=list(SilverStream),
+            help="Bronze table to read: edgar_<stream>",
+        )
         parser.add_argument("--catalog", required=True)
         parser.add_argument("--bronze-schema", required=True)
         parser.add_argument("--silver-schema", required=True)
@@ -29,9 +36,11 @@ class SilverCli:
         return parser
 
     @staticmethod
-    def parse_config(argv: Sequence[str] | None = None) -> SilverConfig:
+    def parse_args(
+        argv: Sequence[str] | None = None,
+    ) -> tuple[SilverStream, SilverConfig]:
         args = SilverCli.build_parser().parse_args(argv)
-        return SilverConfig(
+        return args.stream, SilverConfig(
             catalog=args.catalog,
             bronze_schema=args.bronze_schema,
             silver_schema=args.silver_schema,
@@ -44,9 +53,9 @@ class SilverCli:
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
-        config = SilverCli.parse_config(argv)
+        stream, config = SilverCli.parse_args(argv)
         spark = SparkSession.builder.getOrCreate()
-        result = SilverLoader(spark, config).load()
+        result = SilverLoader(spark, config).load(stream)
         for name, rows in result.rows.items():
             logger.info(
                 "%s v%d: %d inserted, %d updated, %d rows",
@@ -56,7 +65,8 @@ class SilverCli:
                 result.updated[name],
                 rows,
             )
-        logger.info("Amendment links changed: %d", result.amendments_linked)
+        if stream is SilverStream.SUBMISSIONS:
+            logger.info("Amendment links changed: %d", result.amendments_linked)
         return 0
 
 

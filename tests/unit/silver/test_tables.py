@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from xbrl_lakehouse.silver.tables import ENTITIES, FILINGS, SilverTable
+from xbrl_lakehouse.silver.tables import ENTITIES, FACTS, FILINGS, SilverTable
 
 COLUMNS = [
     "entity_id",
@@ -17,7 +17,7 @@ COLUMNS = [
 ]
 
 
-@pytest.mark.parametrize("table", [FILINGS, ENTITIES])
+@pytest.mark.parametrize("table", [FILINGS, ENTITIES, FACTS])
 def test_ddl_is_a_create_if_not_exists_with_a_placeholder(table: SilverTable) -> None:
     ddl = table.ddl
 
@@ -25,7 +25,7 @@ def test_ddl_is_a_create_if_not_exists_with_a_placeholder(table: SilverTable) ->
     assert "USING DELTA" in ddl
 
 
-@pytest.mark.parametrize("table", [FILINGS, ENTITIES])
+@pytest.mark.parametrize("table", [FILINGS, ENTITIES, FACTS])
 def test_ddl_declares_provenance_and_non_null_keys(table: SilverTable) -> None:
     lines = {
         match[1]: line
@@ -56,3 +56,11 @@ def test_merge_updates_only_newer_changed_rows_and_keeps_derived_columns() -> No
 def test_data_columns_leave_out_keys_provenance_and_derived() -> None:
     assert FILINGS.data_columns(COLUMNS) == ["form_type"]
     assert "amends_accession" not in FILINGS.written_columns(COLUMNS)
+
+
+def test_insert_only_merge_never_updates() -> None:
+    sql = FACTS.merge_statement("cat.silver.facts", "batch", ["fact_key", "value"])
+
+    assert "WHEN MATCHED" not in sql
+    assert "WHEN NOT MATCHED\n  THEN INSERT (`fact_key`, `value`)" in sql
+    assert "ON t.`pipeline_version` = s.`pipeline_version` AND t.`fact_key`" in sql

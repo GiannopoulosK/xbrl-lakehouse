@@ -25,7 +25,7 @@ its earlier filings again. EDGAR does not say which filing an amendment amends.
 
 ## Decision
 
-- **Streaming `MERGE`.** The `silver` task reads `bronze.edgar_submissions` as a stream
+- **Streaming `MERGE`.** The `silver_submissions` task reads `bronze.edgar_submissions` as a stream
   with its own checkpoint and `availableNow`, and merges each batch with
   `foreachBatch`.
   - Within a batch, `latest` keeps one row per key, from the newest file.
