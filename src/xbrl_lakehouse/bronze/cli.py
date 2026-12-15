@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from pyspark.sql import SparkSession
 
+from xbrl_lakehouse.bronze.quality import BronzeQualityChecker
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.common.logs import Logs
@@ -33,6 +34,9 @@ class BronzeCli:
         parser.add_argument(
             "--checkpoint-root", required=True, help="volume for stream checkpoints"
         )
+        parser.add_argument(
+            "--run-id", required=True, help="job run ID, recorded in ops.dq_results"
+        )
         return parser
 
     @staticmethod
@@ -44,6 +48,7 @@ class BronzeCli:
             ops_schema=args.ops_schema,
             landing_root=args.landing_root,
             checkpoint_root=args.checkpoint_root,
+            run_id=args.run_id,
         )
 
     @staticmethod
@@ -55,6 +60,14 @@ class BronzeCli:
         logger.info(
             "Bronze done: %s",
             ", ".join(f"{name} +{rows}" for name, rows in result.rows.items()),
+        )
+        checks = BronzeQualityChecker(spark, config).run()
+        failing = [r.rule.rule_id for r in checks if r.failed_count]
+        logger.info(
+            "Bronze checks: %d rules, %d with failures%s",
+            len(checks),
+            len(failing),
+            f" ({', '.join(failing)})" if failing else "",
         )
         return 0
 

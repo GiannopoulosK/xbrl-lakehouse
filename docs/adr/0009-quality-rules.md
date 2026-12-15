@@ -30,6 +30,16 @@ for more than one job.
   `non_currency_unit`, `wrong_period_type`, `period_end_before_start`,
   `implausible_period`. The resolution adds `conflicting_values` (hard) and
   `metric_not_reported` (warning).
+- **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze
+  never blocks a file (ADR 5). After each load the Bronze task runs them over the whole
+  Bronze and manifest tables, counts failures with `QualityRunner.count`, logs a few
+  example rows per failing rule, and appends the counts to `ops.dq_results` with the
+  job run ID. On each landed file, joined to its manifest upload record:
+  `file_without_manifest_record`, `file_hash_mismatch`, `content_not_utf8`,
+  `path_outside_layout`. On manifest records: `manifest_unexpected_fields` (rescued
+  data) and `uploaded_file_not_loaded`. On the latest record of each file the
+  downloader tried: `latest_download_failed`, so a file that failed once and was
+  fetched later stops counting.
 - **Gold checks are dbt tests**: generic tests (unique, not_null, relationships,
   accepted_values), unit tests of the history logic, and singular tests for the
   balance-sheet total (error), the accounting equation, equity without
@@ -49,5 +59,6 @@ for more than one job.
   unmapped concept is not reported.
 - dbt's `failures` for a test that errors is unknown; it is recorded as -1 with the
   status in the description.
-- Still open (features.txt): Bronze rules on the manifest and rescued data, and a
-  fact key whose value differs between downloads.
+- Bronze counts are of the whole tables, not of the run's new rows: they state where
+  things stand (a file still missing), and repeat from run to run until it is fixed.
+- Still open (features.txt): a fact key whose value differs between downloads.

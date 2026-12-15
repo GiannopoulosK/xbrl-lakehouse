@@ -46,8 +46,8 @@ or load every file and leave the check to the quality rules.
 - The source URL is not copied into Bronze. It is in `ops.ingest_manifest`, and Bronze
   rows join to it on `file_path = path`.
 - Every landed file is loaded, whether or not a manifest lists it. A file without a
-  manifest record, or with a different hash, is reported by a quality rule (step 11)
-  rather than dropped silently.
+  manifest record, or with a different hash, is reported by a quality rule (ADR 9:
+  `file_without_manifest_record`, `file_hash_mismatch`) rather than dropped silently.
 - Nothing in a file stops the load. A path outside the layout gives null parts, and a
   file that is not valid UTF-8 gives a null `content` but keeps its hash. A file that
   failed the load would be retried on every run and block every file after it.

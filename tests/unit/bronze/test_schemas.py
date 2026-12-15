@@ -13,6 +13,7 @@ def config() -> BronzeConfig:
         ops_schema="dev_me_ops",
         landing_root="/Volumes/xbrl_lakehouse/landing/raw_files/",
         checkpoint_root="/Volumes/xbrl_lakehouse/dev_me_ops/checkpoints",
+        run_id="123",
     )
 
 
@@ -57,4 +58,5 @@ def test_roots_must_be_volumes() -> None:
             ops_schema="o",
             landing_root="/tmp/landing",
             checkpoint_root="/Volumes/c/o/checkpoints",
+            run_id="123",
         )

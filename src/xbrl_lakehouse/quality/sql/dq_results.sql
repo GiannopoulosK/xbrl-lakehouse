@@ -1,5 +1,5 @@
--- ops.dq_results: one row per quality rule per run (ADR 9). Appended by the Silver
--- metrics task and by dbt for the Gold tests; never updated.
+-- ops.dq_results: one row per quality rule per run (ADR 9). Appended by the Bronze task,
+-- the Silver metrics task and dbt (Gold tests); never updated.
 -- {table} is replaced with the quoted catalog.schema.table name (TableDefinition.create).
 CREATE TABLE IF NOT EXISTS {table} (
   run_id            STRING    NOT NULL COMMENT 'Job run ID, or the dbt invocation ID',

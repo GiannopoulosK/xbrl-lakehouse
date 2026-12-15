@@ -68,3 +68,4 @@ def test_the_bronze_task_runs_the_bronze_cli_with_arguments_it_accepts() -> None
     assert (config.bronze_schema, config.ops_schema) == ("bronze", "ops")
     assert config.landing_root == variable_defaults()["landing_root"]
     assert config.checkpoint_root == "/Volumes/xbrl_lakehouse/ops/checkpoints"
+    assert config.run_id == "123"

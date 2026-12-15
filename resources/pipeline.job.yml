@@ -21,6 +21,8 @@ resources:
               - ${var.landing_root}
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+              - --run-id
+              - "{{job.run_id}}"
 
         - task_key: silver_submissions
           depends_on:

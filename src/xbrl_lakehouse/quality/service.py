@@ -30,6 +30,26 @@ class QualityRunner:
         passing = flagged.where(sf.col("rule_id").isNull()).drop("rule_id", "reason")
         return passing, flagged.where(sf.col("rule_id").isNotNull())
 
+    @staticmethod
+    def count(rows: DataFrame, rules: Sequence[Rule]) -> list[RuleResult]:
+        """Each rule's failing rows, for rules that only flag. One aggregation
+        for all the rules; checked_count is every row. A row may fail several
+        rules and counts for each."""
+        checked = sf.count(sf.lit(1)).alias("checked")
+        failed = [
+            sf.sum(sf.when(rule.fails()[0], 1).otherwise(0)).alias(f"rule_{i}")
+            for i, rule in enumerate(rules)
+        ]
+        totals = rows.agg(checked, *failed).collect()[0]
+        return [
+            RuleResult(
+                rule=rule.spec,
+                failed_count=int(totals[f"rule_{i}"] or 0),
+                checked_count=int(totals["checked"]),
+            )
+            for i, rule in enumerate(rules)
+        ]
+
 
 class QualityRecorder:
     """Appends rule outcomes to ops.dq_results."""

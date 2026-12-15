@@ -161,6 +161,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
         ops_schema="ops_once",
         landing_root=str(landing.root),
         checkpoint_root=str(tmp_path / "checkpoints"),
+        run_id="123",
     )
     loader = LocalBronzeLoader(spark, config)
     files = len(FIXTURE_FILES)

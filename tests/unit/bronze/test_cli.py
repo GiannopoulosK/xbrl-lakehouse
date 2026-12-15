@@ -13,6 +13,8 @@ ARGS = [
     "/Volumes/xbrl_lakehouse/landing/raw_files",
     "--checkpoint-root",
     "/Volumes/xbrl_lakehouse/ops/checkpoints",
+    "--run-id",
+    "123",
 ]
 
 
@@ -21,6 +23,8 @@ def test_parse_config() -> None:
 
     assert config.companyfacts.table == "xbrl_lakehouse.bronze.edgar_companyfacts"
     assert config.landing_root == "/Volumes/xbrl_lakehouse/landing/raw_files"
+    assert config.run_id == "123"
+    assert config.dq_results == "xbrl_lakehouse.ops.dq_results"
 
 
 def test_every_location_is_required() -> None:

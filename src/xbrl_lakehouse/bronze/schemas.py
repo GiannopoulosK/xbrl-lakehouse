@@ -10,6 +10,7 @@ from xbrl_lakehouse.bronze.tables import (
 from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.common.schemas import EdgarDataset, Source
 from xbrl_lakehouse.common.tables import TableDefinition
+from xbrl_lakehouse.quality.tables import DQ_RESULTS
 
 
 class FileKind(StrEnum):
@@ -48,9 +49,15 @@ class BronzeConfig(BaseModel):
     ops_schema: str = Field(min_length=1)
     landing_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
     checkpoint_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
+    # Job run ID, recorded with the quality results in ops.dq_results.
+    run_id: str = Field(min_length=1)
 
     def table(self, schema: str, definition: TableDefinition) -> str:
         return f"{self.catalog}.{schema}.{definition.name}"
+
+    @property
+    def dq_results(self) -> str:
+        return self.table(self.ops_schema, DQ_RESULTS)
 
     def source(self, glob: str) -> str:
         return f"{self.landing_root.rstrip('/')}/{glob}"

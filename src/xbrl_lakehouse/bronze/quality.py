@@ -1,0 +1,138 @@
+import logging
+from collections.abc import Sequence
+
+from pyspark.sql import DataFrame, SparkSession, Window, functions as sf
+
+from xbrl_lakehouse.bronze.rules import (
+    DOWNLOAD_RULES,
+    LANDED_FILE_RULES,
+    MANIFEST_RULES,
+)
+from xbrl_lakehouse.bronze.schemas import BronzeConfig
+from xbrl_lakehouse.ingest.schemas import FileStatus
+from xbrl_lakehouse.quality.rules import Rule
+from xbrl_lakehouse.quality.schemas import RuleResult
+from xbrl_lakehouse.quality.service import QualityRecorder, QualityRunner
+
+logger = logging.getLogger(__name__)
+
+
+class BronzeQualityChecker:
+    """Runs the Bronze rules after a load and records them in ops.dq_results
+    (ADR 9). Nothing is blocked: failures are counted and logged (ADR 5).
+
+    The rules run over the whole Bronze and manifest tables, not just this run's
+    rows: a few files land per download, so the pass is cheap, and the counts
+    state where things stand, for instance that a file is still missing.
+
+    The row sets are built by static methods from DataFrames with the table
+    columns, so they are tested locally. Each carries a `subject` column that
+    names the row in log messages.
+    """
+
+    EXAMPLES = 5
+
+    def __init__(self, spark: SparkSession, config: BronzeConfig) -> None:
+        self._spark = spark
+        self._config = config
+
+    @staticmethod
+    def landed_files(edgar: DataFrame, manifest: DataFrame) -> DataFrame:
+        """Bronze EDGAR rows, with manifest_sha256: the hash in the upload record
+        for the same path, null when no manifest has one."""
+        uploads = (
+            manifest.where(sf.col("status") == FileStatus.UPLOADED.value)
+            .groupBy("path")
+            .agg(sf.min("sha256").alias("manifest_sha256"))
+        )
+        return (
+            edgar.join(uploads, edgar["file_path"] == uploads["path"], "left")
+            .drop("path")
+            .withColumn("subject", sf.col("file_path"))
+        )
+
+    @staticmethod
+    def manifest_records(manifest: DataFrame, edgar: DataFrame) -> DataFrame:
+        """Manifest rows, with `loaded`: whether a Bronze row has the path."""
+        loaded = edgar.select(sf.col("file_path").alias("path")).distinct()
+        return (
+            manifest.join(loaded.withColumn("is_loaded", sf.lit(True)), "path", "left")
+            .withColumn("loaded", sf.coalesce(sf.col("is_loaded"), sf.lit(False)))
+            .drop("is_loaded")
+            .withColumn(
+                "subject",
+                sf.coalesce(sf.col("path"), sf.col("source_url"), sf.col("dataset")),
+            )
+        )
+
+    @staticmethod
+    def latest_downloads(manifest: DataFrame) -> DataFrame:
+        """The latest manifest row of each file the downloader tried: entity,
+        dataset and source URL."""
+        latest = Window.partitionBy(
+            "entity_id", "dataset", sf.coalesce(sf.col("source_url"), sf.lit(""))
+        ).orderBy(sf.col("fetched_at").desc(), sf.col("ingest_run_id").desc())
+        return (
+            manifest.withColumn("_n", sf.row_number().over(latest))
+            .where(sf.col("_n") == 1)
+            .drop("_n")
+            .withColumn(
+                "subject",
+                sf.coalesce(
+                    sf.col("source_url"),
+                    sf.concat_ws(" ", sf.col("entity_id"), sf.col("dataset")),
+                ),
+            )
+        )
+
+    @staticmethod
+    def checks(
+        edgar: DataFrame, manifest: DataFrame
+    ) -> list[tuple[DataFrame, Sequence[Rule]]]:
+        """Each row set with the rules that run on it."""
+        return [
+            (BronzeQualityChecker.landed_files(edgar, manifest), LANDED_FILE_RULES),
+            (BronzeQualityChecker.manifest_records(manifest, edgar), MANIFEST_RULES),
+            (BronzeQualityChecker.latest_downloads(manifest), DOWNLOAD_RULES),
+        ]
+
+    @staticmethod
+    def results(edgar: DataFrame, manifest: DataFrame) -> list[RuleResult]:
+        results: list[RuleResult] = []
+        for rows, rules in BronzeQualityChecker.checks(edgar, manifest):
+            results += QualityRunner.count(rows, rules)
+        return results
+
+    def run(self) -> list[RuleResult]:
+        """Check the Bronze tables, log each failing rule with a few examples,
+        and append the results to ops.dq_results."""
+        config = self._config
+        edgar = self._spark.table(config.companyfacts.table).unionByName(
+            self._spark.table(config.submissions.table)
+        )
+        manifest = self._spark.table(config.manifest.table)
+        results: list[RuleResult] = []
+        for rows, rules in self.checks(edgar, manifest):
+            counted = QualityRunner.count(rows, rules)
+            results += counted
+            for rule, result in zip(rules, counted, strict=True):
+                if result.failed_count:
+                    self._warn(rows, rule, result)
+        QualityRecorder(self._spark, config.dq_results).record(config.run_id, results)
+        return results
+
+    def _warn(self, rows: DataFrame, rule: Rule, result: RuleResult) -> None:
+        examples = [
+            f"{row['subject']} ({row['reason']})"
+            for row in rule.failing(rows)
+            .select("subject", "reason")
+            .limit(self.EXAMPLES)
+            .collect()
+        ]
+        logger.warning(
+            "%s: %d of %d rows fail. %s",
+            rule.spec.rule_id,
+            result.failed_count,
+            result.checked_count,
+            "; ".join(examples),
+        )
