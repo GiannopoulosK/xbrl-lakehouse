@@ -40,7 +40,11 @@ the changes.
     not mapped to cash.
 - **Resolution** (`MetricResolver`), per entity, metric, period and filing:
   1. Only 10-K, 10-K/A, 10-KT and 10-KT/A facts for a fiscal year: durations of
-     335 to 395 days, and instants on the end date of such a duration.
+     335 to 395 days, and instants on the end date of such a duration. Durations
+     that end before they start are kept too, so the hard rule
+     `period_end_before_start` quarantines them (before 2026-12-15 this filter
+     dropped them and the rule never fired). Other short durations (quarters,
+     half years) are left out without a count: a 10-K carries many of them.
   2. Candidates: facts of mapped concepts, honouring entity scope and valid years.
      A company-specific row replaces the global rows of its metric: where one
      applies to an entity and year, no global row of that metric does, even when

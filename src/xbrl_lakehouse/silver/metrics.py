@@ -90,20 +90,35 @@ class MetricResolver:
         return spark.createDataFrame(rows, MetricResolver.MAPPING_SCHEMA)
 
     @staticmethod
+    def reversed_period() -> Column:
+        """A duration that ends before it starts. False for instants."""
+        return sf.coalesce(sf.col("period_end") < sf.col("period_start"), sf.lit(False))
+
+    @staticmethod
     def annual_facts(*, facts: DataFrame) -> DataFrame:
         """Facts of annual reports for a whole fiscal year: durations of about a
         year, and instants on the last day of such a duration of the entity.
 
         A 10-K also carries quarterly figures and balance sheet dates that are
         not a year end; these are left out.
+
+        A duration that ends before it starts is kept, so the hard rule
+        period_end_before_start quarantines it instead of it vanishing here.
         """
         annual = facts.where(sf.col("form_type").isin(*MetricResolver.ANNUAL_FORMS))
         days = sf.datediff("period_end", "period_start") + 1
         durations = annual.where(
             (sf.col("period_type") == "duration")
-            & days.between(MetricResolver.MIN_DAYS, MetricResolver.MAX_DAYS)
+            & (
+                days.between(MetricResolver.MIN_DAYS, MetricResolver.MAX_DAYS)
+                | MetricResolver.reversed_period()
+            )
         )
-        year_ends = durations.select("entity_id", "period_end").distinct()
+        year_ends = (
+            durations.where(~MetricResolver.reversed_period())
+            .select("entity_id", "period_end")
+            .distinct()
+        )
         instants = annual.where(sf.col("period_type") == "instant").join(
             year_ends, ["entity_id", "period_end"], "left_semi"
         )
@@ -361,7 +376,8 @@ class MetricResolver:
             "left_semi",
         )
         own_year = (
-            annual.select(
+            annual.where(~MetricResolver.reversed_period())
+            .select(
                 "entity_id",
                 "accession_number",
                 sf.col("period_end").alias("report_date"),

@@ -431,6 +431,13 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
         fact_row(fact_key="ok", concept="OperatingIncomeLoss"),
         # A value the parser could not read: null, so not resolved as revenue.
         fact_row(fact_key="blank", value=None),
+        # Ends before it starts: quarantined, not dropped as "not annual".
+        fact_row(
+            fact_key="reversed",
+            concept="OperatingIncomeLoss",
+            period_start=date(2025, 1, 1),
+            period_end=date(2024, 12, 31),
+        ),
         spark=spark,
     )
 
@@ -445,6 +452,7 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
         ("shares", "non_currency_unit"),
         ("late", "implausible_period"),
         ("blank", "unreadable_value"),
+        ("reversed", "period_end_before_start"),
     }
     assert [r.canonical_metric for r in result.values.collect()] == ["operating_income"]
 
