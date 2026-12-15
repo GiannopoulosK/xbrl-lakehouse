@@ -47,7 +47,14 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
 
 ## Code style
 
-- Use Pydantic models for data containers, not dataclasses.
+- Use Pydantic models for data containers in Python (API payloads, settings, config,
+  run results), not dataclasses.
+- Tables are defined in SQL DDL files, not in Python: `<layer>/sql/<table>.sql` with
+  `CREATE TABLE IF NOT EXISTS {table}`, a type and a `COMMENT` on every column. The file
+  sits in the package whose code writes the table, whatever schema the table is in.
+  `<layer>/tables.py` lists the tables (`common.tables.TableDefinition`, or a subclass
+  with merge keys). A Spark test creates each table from its file and checks that the
+  transform writes exactly its columns.
 - No module-level functions in `src/`. Put behaviour in classes (for example
   `EdgarIngestionService`, `SecService`); `@staticmethod` and `@classmethod` are fine.
   Tests stay as plain pytest functions.

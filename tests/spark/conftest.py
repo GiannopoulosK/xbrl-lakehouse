@@ -3,9 +3,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from pyspark.sql import SparkSession
+from delta import configure_spark_with_delta_pip
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql.types import StructType
 
+from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.common.schemas import Universe
+from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.ingest.schemas import IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
@@ -24,6 +28,18 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if Path(item.path).is_relative_to(Path(__file__).parent):
             item.add_marker(pytest.mark.spark)
+
+
+def created_table(spark: SparkSession, table: TableDefinition) -> StructType:
+    """The table as its DDL file creates it, in a scratch schema."""
+    spark.sql("CREATE DATABASE IF NOT EXISTS ddl_check")
+    name = f"spark_catalog.ddl_check.{table.name}"
+    table.create(spark, name)
+    return spark.table(name).schema
+
+
+def column_types(schema: StructType) -> list[tuple[str, str]]:
+    return [(f.name, f.dataType.simpleString()) for f in schema.fields]
 
 
 class FixtureSec:
@@ -66,8 +82,9 @@ class Landing:
 
 @pytest.fixture(scope="session")
 def spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    # Matches serverless where it matters: ANSI mode on, UTC session time zone.
-    session = (
+    # Matches serverless where it matters: Delta tables by default, ANSI mode on,
+    # UTC session time zone. The Delta jars come from Maven on first use.
+    builder = (
         SparkSession.builder.master("local[1]")
         .appName("xbrl-lakehouse-tests")
         .config("spark.ui.enabled", "false")
@@ -75,8 +92,17 @@ def spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
         .config("spark.sql.ansi.enabled", "true")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.warehouse.dir", str(tmp_path_factory.mktemp("warehouse")))
-        .getOrCreate()
+        .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
+        .config(
+            "spark.sql.catalog.spark_catalog",
+            "org.apache.spark.sql.delta.catalog.DeltaCatalog",
+        )
+        .config("spark.sql.sources.default", "delta")
+        # Delta reads its log with 50 tasks by default. Tiny test tables need one.
+        .config("spark.databricks.delta.snapshotPartitions", "1")
+        .config("spark.default.parallelism", "1")
     )
+    session = configure_spark_with_delta_pip(builder).getOrCreate()
     session.sparkContext.setLogLevel("ERROR")
     yield session
     session.stop()
@@ -89,3 +115,12 @@ def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     landed = Landing(tmp_path_factory.mktemp("landing"))
     landed.ingest(RUN)
     return landed
+
+
+@pytest.fixture(scope="session")
+def bronze_submissions(spark: SparkSession, landing: Landing) -> DataFrame:
+    """Bronze rows for the landed submissions and history files."""
+    raw = spark.read.format("binaryFile").load(
+        str(landing.root / "edgar/*/*/submissions_*.json")
+    )
+    return BronzeLoader.edgar_files(raw).cache()

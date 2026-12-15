@@ -1,4 +1,4 @@
-# The pipeline job. Phase 1 adds a task per layer; for now it loads Bronze.
+# The pipeline job: one task per layer, each starting when the one before it succeeds.
 resources:
   jobs:
     pipeline:
@@ -19,6 +19,23 @@ resources:
               - ${resources.schemas.ops.name}
               - --landing-root
               - ${var.landing_root}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-silver
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 

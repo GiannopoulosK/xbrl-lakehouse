@@ -18,13 +18,15 @@ dependencies = [
 [project.scripts]
 xbrl-ingest = "xbrl_lakehouse.ingest.cli:IngestCli.main"
 xbrl-bronze = "xbrl_lakehouse.bronze.cli:BronzeCli.main"
+xbrl-silver = "xbrl_lakehouse.silver.cli:SilverCli.main"
 
 [dependency-groups]
 dev = [
+    "delta-spark==4.4.1",
     "ipython==9.19.1",
     "mypy==2.4.1",
     "pre-commit==4.7.0",
-    "pyspark==4.2.1",
+    "pyspark==4.2.0",
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]
