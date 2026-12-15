@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from functools import partial
 
 from xbrl_lakehouse.common.schemas import Company
+from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import EdgarSource, Storage
 from xbrl_lakehouse.ingest.schemas import (
     EdgarDataset,
@@ -32,7 +33,6 @@ class EdgarIngestionService:
     """
 
     SOURCE = "edgar"
-    MANIFEST_DIR = "manifests"
 
     def __init__(
         self,
@@ -45,40 +45,20 @@ class EdgarIngestionService:
         self._storage = storage
         self._run = run
         self._clock = clock
+        self._manifests = ManifestStore(storage)
         self._latest: dict[str, str] = {}
         self._result = IngestResult(run=run)
-
-    @staticmethod
-    def manifest_path(run: IngestRun) -> str:
-        return (
-            f"{EdgarIngestionService.MANIFEST_DIR}/{run.ingest_date}/{run.run_id}.jsonl"
-        )
 
     @staticmethod
     def file_path(run: IngestRun, dataset: str, filename: str) -> str:
         source = EdgarIngestionService.SOURCE
         return f"{source}/{run.ingest_date}/{run.run_id}/{dataset}_{filename}"
 
-    @staticmethod
-    def load_latest_hashes(storage: Storage) -> dict[str, str]:
-        """The SHA-256 of the most recent upload from each source URL, from all manifests."""
-        latest: dict[str, tuple[datetime, str]] = {}
-        for path in storage.list_files(EdgarIngestionService.MANIFEST_DIR):
-            if not path.endswith(".jsonl"):
-                continue
-            for line in storage.read(path).decode("utf-8").splitlines():
-                if not line.strip():
-                    continue
-                record = ManifestRecord.model_validate_json(line)
-                if record.status is not FileStatus.UPLOADED:
-                    continue
-                seen = latest.get(record.source_url)
-                if seen is None or record.fetched_at > seen[0]:
-                    latest[record.source_url] = (record.fetched_at, record.sha256)
-        return {url: sha256 for url, (_, sha256) in latest.items()}
-
     def ingest(self, companies: Iterable[Company]) -> IngestResult:
-        self._latest = self.load_latest_hashes(self._storage)
+        self._latest = {
+            url: record.sha256
+            for url, record in self._manifests.latest_uploads().items()
+        }
         try:
             for company in companies:
                 self._ingest_company(company)
@@ -179,7 +159,6 @@ class EdgarIngestionService:
     def _write_manifest(self) -> None:
         if not self._result.records:
             return
-        body = "".join(r.model_dump_json() + "\n" for r in self._result.records)
-        path = self.manifest_path(self._run)
-        self._storage.write(path, body.encode("utf-8"))
-        self._result.manifest_location = self._storage.location(path)
+        self._result.manifest_location = self._manifests.write(
+            self._run, self._result.records
+        )

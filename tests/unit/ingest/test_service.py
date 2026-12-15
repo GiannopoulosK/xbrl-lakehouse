@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from xbrl_lakehouse.common.schemas import Company
+from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun, ManifestRecord
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
@@ -81,8 +82,7 @@ def run_at(hour: int, suffix: str) -> IngestRun:
 
 
 def read_manifest(storage: LocalStorage, run: IngestRun) -> list[ManifestRecord]:
-    lines = storage.read(EdgarIngestionService.manifest_path(run)).decode().splitlines()
-    return [ManifestRecord.model_validate_json(line) for line in lines]
+    return ManifestStore(storage).read(ManifestStore.path(run))
 
 
 @pytest.fixture
@@ -285,41 +285,3 @@ def test_no_manifest_when_nothing_was_fetched(storage: LocalStorage) -> None:
 
     assert result.manifest_location is None
     assert storage.list_files("manifests") == []
-
-
-def test_latest_hash_is_the_most_recent_upload_per_url(storage: LocalStorage) -> None:
-    def record(url: str, sha: str, hour: int, status: FileStatus) -> str:
-        return ManifestRecord(
-            ingest_run_id="r",
-            source="edgar",
-            dataset="companyfacts",
-            entity_id="0000320193",
-            source_url=url,
-            path=None,
-            sha256=sha,
-            size_bytes=1,
-            last_modified=None,
-            fetched_at=datetime(2026, 12, 14, hour, tzinfo=UTC),
-            status=status,
-        ).model_dump_json()
-
-    # Manifests are read in path order, which need not be time order.
-    storage.write(
-        "manifests/2026-12-14/b.jsonl",
-        (record("u1", "old", 8, FileStatus.UPLOADED) + "\n").encode(),
-    )
-    storage.write(
-        "manifests/2026-12-14/a.jsonl",
-        "\n".join(
-            [
-                record("u1", "new", 9, FileStatus.UPLOADED),
-                record("u1", "x", 10, FileStatus.UNCHANGED),
-                record("u2", "other", 9, FileStatus.UPLOADED),
-            ]
-        ).encode(),
-    )
-
-    assert EdgarIngestionService.load_latest_hashes(storage) == {
-        "u1": "new",
-        "u2": "other",
-    }

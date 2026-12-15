@@ -7,8 +7,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import Storage
-from xbrl_lakehouse.ingest.schemas import EdgarDataset, FileStatus, ManifestRecord
+from xbrl_lakehouse.ingest.schemas import EdgarDataset, ManifestRecord
 from xbrl_lakehouse.ingest.settings import IngestSettings
 from xbrl_lakehouse.ingest.storage import LocalStorage, VolumeStorage
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
@@ -25,6 +26,9 @@ class EdgarFixtureFreezer:
     MIN_PERIOD_END, from every form. Submissions keep the filings those facts refer
     to plus a few unrelated filings; a history file is kept only if it holds some of
     them. Facts and filings are copied unchanged, only selected.
+
+    A file the run found unchanged is read from the earlier upload with the same
+    hash, so any run's manifest works, not only one that uploaded every file.
     """
 
     MIN_PERIOD_END = "2022-01-01"
@@ -55,12 +59,13 @@ class EdgarFixtureFreezer:
 
     def __init__(self, storage: Storage, out_dir: Path) -> None:
         self._storage = storage
+        self._manifests = ManifestStore(storage)
         self._out_dir = out_dir
         self._root = storage.location("").rstrip("/") + "/"
         self._provenance: list[str] = []
 
     def freeze(self, manifest_path: str) -> None:
-        records = self._uploaded_records(manifest_path)
+        records = self._manifests.landed_files(self._manifests.read(manifest_path))
         by_entity: dict[str, list[ManifestRecord]] = defaultdict(list)
         for record in records:
             by_entity[record.entity_id].append(record)
@@ -109,11 +114,6 @@ class EdgarFixtureFreezer:
         trimmed = {name: [values[i] for i in keep] for name, values in columns.items()}
         return trimmed, {columns["accessionNumber"][i] for i in keep}
 
-    def _uploaded_records(self, manifest_path: str) -> list[ManifestRecord]:
-        lines = self._storage.read(manifest_path).decode("utf-8").splitlines()
-        records = [ManifestRecord.model_validate_json(line) for line in lines if line]
-        return [r for r in records if r.status is FileStatus.UPLOADED]
-
     def _freeze_entity(self, records: list[ManifestRecord]) -> None:
         by_dataset = defaultdict(list)
         for record in records:
@@ -161,7 +161,7 @@ class EdgarFixtureFreezer:
 
     def _relative(self, record: ManifestRecord) -> str:
         if record.path is None:
-            raise ValueError(f"{record.source_url} was not uploaded in this run")
+            raise ValueError(f"{record.source_url} has no landed file")
         return record.path.removeprefix(self._root)
 
     def _write_provenance(self, manifest_path: str) -> None:

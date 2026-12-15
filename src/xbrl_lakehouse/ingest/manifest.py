@@ -1,0 +1,85 @@
+from collections.abc import Iterable
+
+from xbrl_lakehouse.ingest.protocols import Storage
+from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun, ManifestRecord
+
+
+class ManifestStore:
+    """The run manifests in storage: one JSONL file of ManifestRecords per run, at
+    manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3)."""
+
+    DIRECTORY = "manifests"
+
+    def __init__(self, storage: Storage) -> None:
+        self._storage = storage
+
+    @staticmethod
+    def path(run: IngestRun) -> str:
+        return f"{ManifestStore.DIRECTORY}/{run.ingest_date}/{run.run_id}.jsonl"
+
+    @staticmethod
+    def parse(content: bytes) -> list[ManifestRecord]:
+        """The records of one manifest file. Blank lines are skipped."""
+        return [
+            ManifestRecord.model_validate_json(line)
+            for line in content.decode("utf-8").splitlines()
+            if line.strip()
+        ]
+
+    def write(self, run: IngestRun, records: Iterable[ManifestRecord]) -> str:
+        """Write the run's manifest and return its full location."""
+        path = self.path(run)
+        body = "".join(r.model_dump_json() + "\n" for r in records)
+        self._storage.write(path, body.encode("utf-8"))
+        return self._storage.location(path)
+
+    def read(self, path: str) -> list[ManifestRecord]:
+        return self.parse(self._storage.read(path))
+
+    def read_all(self) -> list[ManifestRecord]:
+        """The records of every manifest, in path order (not necessarily time order)."""
+        return [
+            record
+            for path in self._storage.list_files(self.DIRECTORY)
+            if path.endswith(".jsonl")
+            for record in self.read(path)
+        ]
+
+    def latest_uploads(self) -> dict[str, ManifestRecord]:
+        """The most recent uploaded record of each source URL, across all manifests."""
+        latest: dict[str, ManifestRecord] = {}
+        for record in self.read_all():
+            if record.status is not FileStatus.UPLOADED:
+                continue
+            seen = latest.get(record.source_url)
+            if seen is None or record.fetched_at > seen.fetched_at:
+                latest[record.source_url] = record
+        return latest
+
+    def landed_files(self, records: Iterable[ManifestRecord]) -> list[ManifestRecord]:
+        """The uploaded record that holds each record's file: the record itself, or
+        for an unchanged file, the latest upload of the same URL with the same hash.
+
+        Raises ValueError if an unchanged file has no such upload.
+        """
+        uploads: dict[tuple[str, str], ManifestRecord] = {}
+        for upload in self.read_all():
+            if upload.status is not FileStatus.UPLOADED:
+                continue
+            key = (upload.source_url, upload.sha256)
+            seen = uploads.get(key)
+            if seen is None or upload.fetched_at > seen.fetched_at:
+                uploads[key] = upload
+
+        landed: list[ManifestRecord] = []
+        for record in records:
+            if record.status is FileStatus.UPLOADED:
+                landed.append(record)
+                continue
+            earlier = uploads.get((record.source_url, record.sha256))
+            if earlier is None:
+                raise ValueError(
+                    f"{record.source_url} ({record.sha256[:16]}) was never uploaded"
+                )
+            landed.append(earlier)
+        return landed
