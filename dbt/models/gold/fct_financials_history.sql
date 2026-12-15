@@ -48,9 +48,12 @@ versioned as (
             partition by entity_id, canonical_metric, period_end
             order by known_date, amendment, accession_number
         ) as version_seq,
-        lag(value) over (
+        -- The last earlier version that has a value: a null (not reported, or a
+        -- conflict) is not a value, so it neither changes nor resets the value.
+        last(value, true) over (
             partition by entity_id, canonical_metric, period_end
             order by known_date, amendment, accession_number
+            rows between unbounded preceding and 1 preceding
         ) as previous_value
     from joined
 )
@@ -78,7 +81,7 @@ select
     'edgar_filing_date' as filed_date_source,
     coalesce(period_end = report_date, false) as is_primary_period,
     version_seq,
-    version_seq > 1 and not (value <=> previous_value) as value_changed,
+    coalesce(value <> previous_value, false) as value_changed,
     mapping_id,
     taxonomy,
     concept,

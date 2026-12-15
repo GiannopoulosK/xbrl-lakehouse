@@ -69,7 +69,9 @@ models:
       - name: version_seq
         description: Order of the filings for this entity, metric and period, by filing date then accession number
       - name: value_changed
-        description: True when the value differs from the previous version
+        description: >
+          True when the value differs from the last earlier version that has a
+          value. A null version, and a value after only nulls, is never a change
       - name: mapping_id
         description: Mapping row that produced the value
       - name: taxonomy
@@ -181,6 +183,35 @@ unit_tests:
         - {history_key: a, version_seq: 1, value_changed: false, is_primary_period: true, fiscal_year_label: 2024}
         - {history_key: c, version_seq: 2, value_changed: true, is_primary_period: false, fiscal_year_label: 2024}
         - {history_key: b, version_seq: 3, value_changed: false, is_primary_period: false, fiscal_year_label: 2024}
+
+  - name: value_changed_ignores_nulls
+    description: >
+      A value after a null (not reported in its own 10-K, shown as a comparative
+      later) is not a change; a null is not a change; the same value after a null
+      is not a change; a different value after a null is one.
+    model: fct_financials_history
+    given:
+      - input: source('silver', 'metric_values')
+        rows:
+          - {metric_value_key: a, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-1", value: null, null_reason: not_reported, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: b, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-2", value: 100, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: c, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-3", value: null, null_reason: conflict, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: d, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-4", value: 100, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: e, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-5", value: 120, form_type: 10-K, is_derived: false, pipeline_version: 1}
+      - input: source('silver', 'filings')
+        rows:
+          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filing_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-3", is_amendment: false, filing_date: "2027-02-01", report_date: "2026-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-4", is_amendment: false, filing_date: "2028-02-01", report_date: "2027-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-5", is_amendment: false, filing_date: "2029-02-01", report_date: "2028-12-31", pipeline_version: 1}
+    expect:
+      rows:
+        - {history_key: a, version_seq: 1, value_changed: false}
+        - {history_key: b, version_seq: 2, value_changed: false}
+        - {history_key: c, version_seq: 3, value_changed: false}
+        - {history_key: d, version_seq: 4, value_changed: false}
+        - {history_key: e, version_seq: 5, value_changed: true}
 
   - name: latest_keeps_a_value_over_a_later_null_and_compares_with_the_original
     model: fct_financials

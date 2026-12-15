@@ -21,7 +21,9 @@ ADR 1 chose dbt on the SQL warehouse for Gold.
   identified by its end date, since Silver keeps only fiscal years.
   - `version_seq` orders the filings of a period by filing date; on the same day
     an amendment comes after its original, otherwise the higher accession number.
-  - `value_changed` compares with the previous version.
+  - `value_changed` compares with the last earlier version that has a value: a
+    null (not reported, or a conflict) is never a change, and neither is a value
+    after only nulls, so it agrees with `is_revised`.
   - `is_primary_period` is true when the period ends on the filing's report date.
   - `fiscal_year_label` is the calendar year the period ends in, minus one for a
     52/53-week year ending in the first seven days of January. EDGAR's `fy` is
