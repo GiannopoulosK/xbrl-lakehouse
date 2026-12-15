@@ -49,7 +49,9 @@ for more than one job.
   concept between years (warnings).
 - **`ops.dq_results`** gets one row per rule per run, from both: the metrics task
   appends the Silver rules with the job run ID, and a dbt `on-run-end` hook appends
-  every data test with its status and failure count.
+  every data test with its status and failure count. The hook runs before the one
+  that creates `financials_as_of`, and only logs the results on a target where
+  `ops.dq_results` does not exist yet (the metrics task creates it).
 - The Company Facts parser already drops a fact without key fields, so the spec's
   "fact key fields present" rule has nothing to catch after it. The parser's
   filter is the rule.

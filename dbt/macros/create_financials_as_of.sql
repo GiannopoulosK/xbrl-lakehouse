@@ -6,7 +6,17 @@
     SELECT * FROM xbrl_lakehouse.gold.financials_as_of(DATE'2025-06-30')
 #}
 {% macro create_financials_as_of() %}
-  {% set history = target.database ~ '.' ~ target.schema ~ '.fct_financials_history' %}
+  {% if not execute %}{{ return('') }}{% endif %}
+  {# Every invocation runs the hooks (seed, test, a partial run); the history
+     table may not exist yet, or its model may have failed. #}
+  {% set history = adapter.get_relation(
+      database=target.database, schema=target.schema,
+      identifier='fct_financials_history') %}
+  {% if history is none %}
+    {{ log("create_financials_as_of: " ~ target.schema
+        ~ ".fct_financials_history does not exist; function not created", info=True) }}
+    {{ return('select 1') }}
+  {% endif %}
   create or replace function {{ target.database }}.{{ target.schema }}.financials_as_of(as_of_date date)
   returns table (
       entity_id string,

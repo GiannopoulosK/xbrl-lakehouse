@@ -39,6 +39,7 @@ seeds:
       relation: true
       columns: true
 
+# The test results first: they are what a failed run most needs to keep.
 on-run-end:
-  - "{{ create_financials_as_of() }}"
   - "{{ record_dq_results(results) }}"
+  - "{{ create_financials_as_of() }}"
