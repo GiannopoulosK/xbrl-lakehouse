@@ -65,7 +65,8 @@ exit status:
         )
         target.add_argument(
             "--landing-root",
-            help="volume path (default: XBRL_LANDING_ROOT or its default)",
+            type=IngestSettings.parse_landing_root,
+            help="volume root (default: XBRL_LANDING_ROOT or its default)",
         )
         edgar.add_argument("-v", "--verbose", action="store_true", help="debug logging")
         return parser
@@ -80,6 +81,13 @@ exit status:
         if not args.verbose:
             logging.getLogger("httpx").setLevel(logging.WARNING)
 
+        if not args.config.is_file():
+            logger.error(
+                "Universe file %s not found. Run from the repository root, "
+                "or pass --config.",
+                args.config.resolve(),
+            )
+            return IngestCli.BAD_ARGUMENTS
         companies = Universe.load(args.config).companies_for(
             EdgarIngestionService.SOURCE
         )

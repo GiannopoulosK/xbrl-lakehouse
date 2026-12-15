@@ -138,3 +138,21 @@ def test_a_403_exits_3_with_a_summary(
     summary = caplog.records[-1].getMessage()
     assert "stopped: 1 uploaded, 0 unchanged, 1 failed. Manifest: " in summary
     assert "manifests/" in summary
+
+
+def test_a_landing_root_outside_a_volume_is_refused() -> None:
+    with pytest.raises(SystemExit):
+        IngestCli.build_parser().parse_args(["edgar", "--landing-root", "/tmp/x"])
+
+
+def test_a_missing_universe_file_is_a_clear_error(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    missing = tmp_path / "nowhere.toml"
+
+    code = IngestCli.main(
+        ["edgar", "--config", str(missing), "--local-dir", str(tmp_path)]
+    )
+
+    assert code == IngestCli.BAD_ARGUMENTS
+    assert "nowhere.toml not found" in caplog.text

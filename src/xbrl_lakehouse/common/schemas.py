@@ -21,6 +21,8 @@ class Company(BaseModel):
 class Universe(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    # The years the slice is validated on (hand checks, coverage). Declarative:
+    # downloads are per company and hold every year, so nothing filters on it.
     fiscal_years: tuple[int, ...] = Field(min_length=1)
     companies: tuple[Company, ...] = Field(min_length=1)
 

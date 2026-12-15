@@ -55,6 +55,7 @@ class WorkspaceBootstrapper:
         )
         parser.add_argument(
             "--landing-root",
+            type=IngestSettings.parse_landing_root,
             help="landing volume (default: XBRL_LANDING_ROOT or its default)",
         )
         args = parser.parse_args(argv)

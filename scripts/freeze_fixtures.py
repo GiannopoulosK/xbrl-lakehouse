@@ -120,7 +120,9 @@ class EdgarFixtureFreezer:
             by_dataset[record.dataset].append(record)
         facts_record = by_dataset[EdgarDataset.COMPANYFACTS][0]
         facts, accessions = self.trim_company_facts(self._load(facts_record))
-        self._write(facts_record, facts, "concepts and periods ending >= 2022-01-01")
+        self._write(
+            facts_record, facts, f"concepts and periods ending >= {self.MIN_PERIOD_END}"
+        )
 
         submissions_record = by_dataset[EdgarDataset.SUBMISSIONS][0]
         submissions = self._load(submissions_record)
@@ -203,8 +205,14 @@ class EdgarFixtureFreezer:
             "manifest", help="manifest path relative to the landing root"
         )
         parser.add_argument("--out", type=Path, default=Path("tests/fixtures/edgar"))
-        parser.add_argument(
+        source = parser.add_mutually_exclusive_group()
+        source.add_argument(
             "--local-dir", type=Path, help="local copy of the landing root"
+        )
+        source.add_argument(
+            "--landing-root",
+            type=IngestSettings.parse_landing_root,
+            help="landing volume (default: XBRL_LANDING_ROOT or its default)",
         )
         args = parser.parse_args(argv)
         storage: Storage
@@ -212,7 +220,8 @@ class EdgarFixtureFreezer:
             storage = LocalStorage(args.local_dir)
         else:
             client = DatabricksClient.from_settings(DatabricksSettings())
-            storage = VolumeStorage(client, IngestSettings().landing_root)
+            root = args.landing_root or IngestSettings().landing_root
+            storage = VolumeStorage(client, root)
         EdgarFixtureFreezer(storage, args.out).freeze(args.manifest)
         return 0
 
