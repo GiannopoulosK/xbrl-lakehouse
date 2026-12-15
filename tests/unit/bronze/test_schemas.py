@@ -60,3 +60,19 @@ def test_roots_must_be_volumes() -> None:
             checkpoint_root="/Volumes/c/o/checkpoints",
             run_id="123",
         )
+
+
+@pytest.mark.parametrize(
+    "landing_root",
+    ["/Volumes/c/landing", "/Volumes/c/landing/raw_files/edgar", "/tmp/landing"],
+)
+def test_the_landing_root_is_a_volume_root(landing_root: str) -> None:
+    with pytest.raises(ValidationError, match="not a volume root"):
+        BronzeConfig(
+            catalog="c",
+            bronze_schema="b",
+            ops_schema="o",
+            landing_root=landing_root,
+            checkpoint_root="/Volumes/c/o/checkpoints",
+            run_id="123",
+        )

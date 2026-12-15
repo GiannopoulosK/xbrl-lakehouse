@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
@@ -10,6 +10,7 @@ from xbrl_lakehouse.bronze.tables import (
 from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.common.schemas import EdgarDataset, Source
 from xbrl_lakehouse.common.tables import TableDefinition
+from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 
 
@@ -47,7 +48,8 @@ class BronzeConfig(BaseModel):
     catalog: str = Field(min_length=1)
     bronze_schema: str = Field(min_length=1)
     ops_schema: str = Field(min_length=1)
-    landing_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
+    # The volume the downloader writes to: a volume root, as XBRL_LANDING_ROOT.
+    landing_root: str
     checkpoint_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
     # Job run ID, recorded with the quality results in ops.dq_results.
     run_id: str = Field(min_length=1)
@@ -55,12 +57,17 @@ class BronzeConfig(BaseModel):
     def table(self, schema: str, definition: TableDefinition) -> str:
         return f"{self.catalog}.{schema}.{definition.name}"
 
+    @field_validator("landing_root")
+    @classmethod
+    def _volume_root(cls, value: str) -> str:
+        return VolumePath.parse(value).path
+
     @property
     def dq_results(self) -> str:
         return self.table(self.ops_schema, DQ_RESULTS)
 
     def source(self, glob: str) -> str:
-        return f"{self.landing_root.rstrip('/')}/{glob}"
+        return f"{self.landing_root}/{glob}"
 
     def checkpoint(self, stream: BronzeStream) -> str:
         return f"{self.checkpoint_root.rstrip('/')}/bronze/{stream.name}"
