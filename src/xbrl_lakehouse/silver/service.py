@@ -5,6 +5,7 @@ from functools import partial
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
 from xbrl_lakehouse.common.delta import DeltaHistory
+from xbrl_lakehouse.common.keys import KeyHash
 from xbrl_lakehouse.silver.schemas import (
     COMPANYFACTS_JSON,
     FILING_ARRAYS,
@@ -208,18 +209,17 @@ class FactsParser(BronzeParser):
         period_end: Column,
         accession_number: Column,
     ) -> Column:
-        """SHA-256 of the parts that identify a reported value. A missing start
-        (an instant) hashes as empty, never as a missing part."""
-        parts = [
+        """SHA-256 of the parts that identify a reported value (ADR 7). An
+        instant's missing start hashes as empty."""
+        return KeyHash.sha256(
             entity_id,
             taxonomy,
             concept,
             unit,
-            sf.coalesce(period_start.cast("string"), sf.lit("")),
-            period_end.cast("string"),
+            period_start,
+            period_end,
             accession_number,
-        ]
-        return sf.sha2(sf.concat_ws("|", *parts), 256)
+        )
 
     @staticmethod
     def facts(bronze: DataFrame, pipeline_version: int) -> DataFrame:

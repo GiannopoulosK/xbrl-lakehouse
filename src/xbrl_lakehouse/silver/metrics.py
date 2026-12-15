@@ -2,6 +2,7 @@ import logging
 
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
+from xbrl_lakehouse.common.keys import KeyHash
 from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.quality.rules import (
     CANDIDATE_FACT_RULES,
@@ -143,18 +144,17 @@ class MetricResolver:
         )
 
     @staticmethod
-    def metric_value_key(*parts: Column) -> Column:
-        entity, metric, start, end, accession = parts
-        return sf.sha2(
-            sf.concat_ws(
-                "|",
-                entity,
-                metric,
-                sf.coalesce(start.cast("string"), sf.lit("")),
-                end.cast("string"),
-                accession,
-            ),
-            256,
+    def metric_value_key(
+        entity_id: Column,
+        canonical_metric: Column,
+        period_start: Column,
+        period_end: Column,
+        accession_number: Column,
+    ) -> Column:
+        """SHA-256 of entity, metric, period and filing: one value per key. A
+        missing start hashes as empty."""
+        return KeyHash.sha256(
+            entity_id, canonical_metric, period_start, period_end, accession_number
         )
 
     @staticmethod
@@ -169,7 +169,11 @@ class MetricResolver:
         rows by name."""
         columns: dict[str, Column] = {
             "metric_value_key": MetricResolver.metric_value_key(
-                *(sf.col(c) for c in MetricResolver.VALUE_KEY)
+                sf.col("entity_id"),
+                sf.col("canonical_metric"),
+                sf.col("period_start"),
+                sf.col("period_end"),
+                sf.col("accession_number"),
             ),
             "entity_id": sf.col("entity_id"),
             "canonical_metric": sf.col("canonical_metric"),

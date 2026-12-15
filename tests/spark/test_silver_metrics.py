@@ -1,3 +1,4 @@
+import hashlib
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -117,6 +118,21 @@ def test_one_row_per_entity_metric_period_and_filing(values: list[Row]) -> None:
     keys = [r.metric_value_key for r in values]
 
     assert len(keys) == len(set(keys))
+
+
+def test_the_value_key_hashes_entity_metric_period_and_filing(
+    values: list[Row],
+) -> None:
+    accession = "0000320193-24-000123"
+    revenue = value_of(values, APPLE, "revenue", "2024-09-28", accession)
+    assets = value_of(values, APPLE, "total_assets", "2024-09-28", accession)
+
+    # Gold keeps this key as history_key: changing how it is built changes
+    # every history row's key.
+    duration = f"{APPLE}|revenue|2023-10-01|2024-09-28|{accession}"
+    instant = f"{APPLE}|total_assets||2024-09-28|{accession}"
+    assert revenue.metric_value_key == hashlib.sha256(duration.encode()).hexdigest()
+    assert assets.metric_value_key == hashlib.sha256(instant.encode()).hexdigest()
 
 
 def test_values_of_an_annual_report(values: list[Row]) -> None:

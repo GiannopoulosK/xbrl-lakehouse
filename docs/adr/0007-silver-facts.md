@@ -35,9 +35,10 @@ file has a different value.
   Each level is exploded in turn, carrying the levels above it. Values are read straight
   into `DECIMAL(38,10)`.
 - **Fact key.** SHA-256 of entity, taxonomy, concept, unit, period start (empty for an
-  instant), period end and accession number, as the spec defines it. Company Facts has
-  no dimensions, so the key leaves them out until a source that has them (ESEF) needs
-  them. The accession number in the key keeps every filing's version of a value as its
+  instant), period end and accession number, as the spec defines it, joined with `|`
+  (`common.keys.KeyHash`, which builds `metric_value_key` the same way). Company
+  Facts has no dimensions, so the key leaves them out until a source that has them
+  (ESEF) needs them. The accession number in the key keeps every filing's version of a value as its
   own row.
 - **Insert only.** A filing does not change once filed, so a key keeps its first row. A
   newer file with a different value for an existing key does not overwrite it. That
