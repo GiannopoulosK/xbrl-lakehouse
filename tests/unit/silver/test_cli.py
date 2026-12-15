@@ -1,7 +1,9 @@
 import pytest
 
-from xbrl_lakehouse.silver.cli import SilverCli
+from xbrl_lakehouse.quality.tables import DQ_RESULTS
+from xbrl_lakehouse.silver.cli import MetricsCli, SilverCli
 from xbrl_lakehouse.silver.schemas import SilverStream
+from xbrl_lakehouse.silver.tables import METRIC_VALUES
 
 ARGS = [
     "--stream",
@@ -33,3 +35,22 @@ def test_unknown_streams_are_refused() -> None:
 def test_every_location_is_required() -> None:
     with pytest.raises(SystemExit):
         SilverCli.parse_args(ARGS[:-2])
+
+
+def test_metrics_args() -> None:
+    config = MetricsCli.parse_args(
+        [
+            "--catalog",
+            "xbrl_lakehouse",
+            "--silver-schema",
+            "silver",
+            "--ops-schema",
+            "ops",
+            "--run-id",
+            "123",
+        ]
+    )
+
+    assert config.table(METRIC_VALUES) == "xbrl_lakehouse.silver.metric_values"
+    assert config.ops_table(DQ_RESULTS) == "xbrl_lakehouse.ops.dq_results"
+    assert config.run_id == "123"

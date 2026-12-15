@@ -104,3 +104,8 @@ FILINGS = SilverTable(
 )
 ENTITIES = SilverTable("entities", key=("pipeline_version", "entity_id"))
 FACTS = SilverTable("facts", key=("pipeline_version", "fact_key"), insert_only=True)
+
+# Rebuilt in full by the metrics task (ADR 8): no merge keys.
+METRIC_MAPPING = TableDefinition("xbrl_lakehouse.silver", "metric_mapping")
+METRIC_VALUES = TableDefinition("xbrl_lakehouse.silver", "metric_values")
+FACTS_QUARANTINE = TableDefinition("xbrl_lakehouse.silver", "facts_quarantine")

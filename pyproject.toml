@@ -19,6 +19,7 @@ dependencies = [
 xbrl-ingest = "xbrl_lakehouse.ingest.cli:IngestCli.main"
 xbrl-bronze = "xbrl_lakehouse.bronze.cli:BronzeCli.main"
 xbrl-silver = "xbrl_lakehouse.silver.cli:SilverCli.main"
+xbrl-metrics = "xbrl_lakehouse.silver.cli:MetricsCli.main"
 
 [dependency-groups]
 dev = [
@@ -57,7 +58,7 @@ ignore = ["E501", "B008", "B904"]
 max-complexity = 10
 
 [tool.ruff.lint.pep8-naming]
-classmethod-decorators = ["classmethod", "field_validator", "model_validator"]
+classmethod-decorators = ["classmethod", "field_validator"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["xbrl_lakehouse"]

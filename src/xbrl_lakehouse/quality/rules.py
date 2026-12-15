@@ -1,0 +1,148 @@
+from collections.abc import Callable
+
+from pyspark.sql import Column, DataFrame, functions as sf
+
+from xbrl_lakehouse.quality.schemas import Layer, RuleSpec, Severity
+
+# A rule's check: the condition a row fails, and why in words. Built on demand,
+# because classic PySpark needs a running session to build a Column.
+Check = Callable[[], tuple[Column, Column]]
+
+
+class Rule:
+    """A named row-level check (ADR 9). `failing` returns the rows of a DataFrame
+    that fail it, with a `reason` column. Rules are pure and tested locally;
+    QualityRunner applies several in one pass."""
+
+    def __init__(self, spec: RuleSpec, check: Check) -> None:
+        self.spec = spec
+        self.check = check
+
+    def __repr__(self) -> str:
+        return f"Rule({self.spec.rule_id!r})"
+
+    def fails(self) -> tuple[Column, Column]:
+        """The condition, true only for a failing row (null counts as passing),
+        and the reason."""
+        condition, reason = self.check()
+        return sf.coalesce(condition, sf.lit(False)), reason
+
+    def failing(self, rows: DataFrame) -> DataFrame:
+        condition, reason = self.fails()
+        return rows.where(condition).withColumn("reason", reason)
+
+
+class CandidateFactRules:
+    """Hard rules on candidate facts: facts of mapped concepts, joined to their
+    mapping row, before the metric resolution. A failing fact is quarantined and
+    takes no part in the resolution (ADR 9).
+
+    The fact key fields are not checked here: the Company Facts parser already
+    drops a fact without an entity, concept, unit, period end or accession.
+    """
+
+    # ISO 4217 codes are three capital letters. A unit such as USD/shares or
+    # shares fails; whether the letters name a real currency is not checked.
+    CURRENCY = r"^[A-Z]{3}$"
+    EARLIEST_YEAR = 1990
+
+    @staticmethod
+    def non_currency_unit() -> tuple[Column, Column]:
+        return (
+            (sf.col("unit_type") == "monetary")
+            & ~sf.col("unit").rlike(CandidateFactRules.CURRENCY),
+            sf.concat(sf.lit("unit "), sf.col("unit"), sf.lit(" is not a currency")),
+        )
+
+    @staticmethod
+    def wrong_period_type() -> tuple[Column, Column]:
+        return (
+            sf.col("period_type") != sf.col("mapping_period_type"),
+            sf.concat(
+                sf.lit("a "),
+                sf.col("period_type"),
+                sf.lit(" fact for a "),
+                sf.col("mapping_period_type"),
+                sf.lit(" metric"),
+            ),
+        )
+
+    @staticmethod
+    def period_end_before_start() -> tuple[Column, Column]:
+        return (
+            sf.col("period_start") > sf.col("period_end"),
+            sf.lit("period ends before it starts"),
+        )
+
+    @staticmethod
+    def implausible_period() -> tuple[Column, Column]:
+        """A period ending before 1990 or after the filing that reported it."""
+        return (
+            (sf.year("period_end") < CandidateFactRules.EARLIEST_YEAR)
+            | (sf.col("period_end") > sf.col("filed_date")),
+            sf.lit("period ends before 1990 or after its filing date"),
+        )
+
+
+# Applied to candidate facts before the resolution, in this order. A fact that
+# fails one rule is quarantined once, under the first rule it fails.
+CANDIDATE_FACT_RULES = (
+    Rule(
+        RuleSpec(
+            rule_id="non_currency_unit",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="A monetary metric's fact has an ISO 4217 currency unit",
+        ),
+        CandidateFactRules.non_currency_unit,
+    ),
+    Rule(
+        RuleSpec(
+            rule_id="wrong_period_type",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="The fact's period type (instant or duration) is the metric's",
+        ),
+        CandidateFactRules.wrong_period_type,
+    ),
+    Rule(
+        RuleSpec(
+            rule_id="period_end_before_start",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="The period ends on or after it starts",
+        ),
+        CandidateFactRules.period_end_before_start,
+    ),
+    Rule(
+        RuleSpec(
+            rule_id="implausible_period",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="The period ends after 1990 and on or before its filing date",
+        ),
+        CandidateFactRules.implausible_period,
+    ),
+)
+
+# Checked by the resolution itself, not by a row filter.
+CONFLICTING_VALUES = RuleSpec(
+    rule_id="conflicting_values",
+    layer=Layer.SILVER,
+    severity=Severity.HARD,
+    table_name="silver.metric_values",
+    description="One filing reports one value for a metric and period at the best"
+    " priority present; different values block the metric value",
+)
+METRIC_NOT_REPORTED = RuleSpec(
+    rule_id="metric_not_reported",
+    layer=Layer.SILVER,
+    severity=Severity.WARNING,
+    table_name="silver.metric_values",
+    description="An annual report has a value for each metric for its own fiscal"
+    " year; a missing one is an explicit null with reason not_reported",
+)

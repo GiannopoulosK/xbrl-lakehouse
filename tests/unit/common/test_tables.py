@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from xbrl_lakehouse.common.tables import TableDefinition
@@ -18,3 +21,25 @@ def test_ddl_is_read_from_the_package_sql_folder() -> None:
 
     assert table.ddl.count("CREATE TABLE IF NOT EXISTS {table} (") == 1
     assert repr(table) == "TableDefinition('filings')"
+
+
+DDL_FILES = sorted(
+    (Path(__file__).resolve().parents[3] / "src" / "xbrl_lakehouse").glob("*/sql/*.sql")
+)
+
+
+@pytest.mark.parametrize(
+    "path", DDL_FILES, ids=lambda p: f"{p.parent.parent.name}/{p.name}"
+)
+def test_every_ddl_file_comments_every_column(path: Path) -> None:
+    table = TableDefinition(f"xbrl_lakehouse.{path.parent.parent.name}", path.stem)
+    columns = [
+        line
+        for line in table.ddl.splitlines()
+        if re.match(r"\s+\w+\s+[A-Z]", line) and not line.strip().startswith("--")
+    ]
+
+    assert table.ddl.count("CREATE TABLE IF NOT EXISTS {table} (") == 1
+    assert "USING DELTA" in table.ddl
+    assert columns
+    assert all(" COMMENT '" in line for line in columns)

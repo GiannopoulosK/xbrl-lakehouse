@@ -5,7 +5,8 @@ from collections.abc import Sequence
 
 from pyspark.sql import SparkSession
 
-from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
+from xbrl_lakehouse.silver.metrics import MetricsBuilder
+from xbrl_lakehouse.silver.schemas import MetricsConfig, SilverConfig, SilverStream
 from xbrl_lakehouse.silver.service import SilverLoader
 
 logger = logging.getLogger("xbrl_lakehouse.silver")
@@ -67,6 +68,57 @@ class SilverCli:
             )
         if stream is SilverStream.SUBMISSIONS:
             logger.info("Amendment links changed: %d", result.amendments_linked)
+        return 0
+
+
+class MetricsCli:
+    """The xbrl-metrics command: the silver_metrics task of the pipeline job."""
+
+    @staticmethod
+    def build_parser() -> argparse.ArgumentParser:
+        parser = argparse.ArgumentParser(
+            prog="xbrl-metrics",
+            description="Rebuild silver.metric_values from silver.facts and the"
+            " metric mapping.",
+        )
+        parser.add_argument("--catalog", required=True)
+        parser.add_argument("--silver-schema", required=True)
+        parser.add_argument("--ops-schema", required=True)
+        parser.add_argument(
+            "--run-id", required=True, help="job run ID, recorded in ops.dq_results"
+        )
+        return parser
+
+    @staticmethod
+    def parse_args(argv: Sequence[str] | None = None) -> MetricsConfig:
+        args = MetricsCli.build_parser().parse_args(argv)
+        return MetricsConfig(
+            catalog=args.catalog,
+            silver_schema=args.silver_schema,
+            ops_schema=args.ops_schema,
+            run_id=args.run_id,
+        )
+
+    @staticmethod
+    def main(argv: Sequence[str] | None = None) -> int:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+        config = MetricsCli.parse_args(argv)
+        spark = SparkSession.builder.getOrCreate()
+        result = MetricsBuilder(spark, config).build()
+        logger.info(
+            "metric_values v%d, mapping v%d (%d rows): %d values (%d derived),"
+            " nulls %s, %d facts quarantined",
+            config.pipeline_version,
+            result.mapping_version,
+            result.mapping_rows,
+            result.values,
+            result.derived,
+            result.nulls,
+            result.quarantined,
+        )
         return 0
 
 
