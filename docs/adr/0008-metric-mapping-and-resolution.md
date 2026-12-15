@@ -1,0 +1,72 @@
+# ADR 8: Metric mapping and resolution
+
+**Status:** Accepted
+**Date:** 2026-12-15
+
+## Context
+
+`silver.facts` holds every reported value under its taxonomy concept. Gold compares
+eight canonical metrics (revenue, operating income, net income, total assets,
+total liabilities, cash, total equity, and the balance-sheet total), so a concept
+has to be chosen for each metric, company, period and filing, by a rule anyone can
+re-run and audit. The spec defines the mapping fields and the resolution rule.
+
+## Options
+
+| | Mapping CSV in the package, loaded by the metrics task | dbt seed | Table edited by hand |
+|---|---|---|---|
+| Versioned with the code | Yes | Yes | No |
+| Validated before use | Pydantic, in unit tests and at load | dbt tests, at build | No |
+| Used by Silver (where the spec resolves) | Directly | Gold would have to run first | Yes |
+
+For the resolution: rebuild `silver.metric_values` in full on every run, or merge
+the changes.
+
+## Decision
+
+- **Mapping v1** is `src/xbrl_lakehouse/silver/mapping/metric_mapping.csv`: 12
+  us-gaap rows covering the eight metrics. `MetricMappingRow` validates each row
+  (the ID is `metric:taxonomy:concept[:entity]`, the period type is the metric's, an
+  extension concept is company-specific) and `MetricMapping` the whole file (one
+  version, one row per metric, entity and priority). The task writes it to
+  `silver.metric_mapping`, replacing the rows of its version.
+- **Concepts were chosen from the data** (dev, 10-K facts, 5 companies):
+  - revenue: `Revenues` (1), `RevenueFromContractWithCustomerExcludingAssessedTax`
+    (2), the including-tax variant (3, medium), `SalesRevenueNet` (4, medium, up to
+    2018). Walmart reports both 1 and 2; Apple and Honeywell only 2.
+  - total equity: `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest`
+    (1), `StockholdersEquity` (2, medium). Apple and GoPro report only the second.
+  - `ProfitLoss` is not mapped to net income, and `Cash` (excluding equivalents) is
+    not mapped to cash.
+- **Resolution** (`MetricResolver`), per entity, metric, period and filing:
+  1. Only 10-K, 10-K/A, 10-KT and 10-KT/A facts for a fiscal year: durations of
+     335 to 395 days, and instants on the end date of such a duration.
+  2. Candidates: facts of mapped concepts, honouring entity scope and valid years.
+     Hard quality rules quarantine bad ones first (ADR 9).
+  3. The lowest priority present wins, with the mapping's sign applied.
+  4. One value at that priority: the metric value. Several (for example two
+     currencies): a conflict, a null with reason `conflict`, and the facts go to
+     `silver.facts_quarantine`. Without `decimals`, values are compared exactly.
+  5. `total_liabilities` is derived as `liabilities_and_equity - total_equity`
+     when a filing has no `total_liabilities` row, flagged `is_derived` with medium
+     confidence and `derived_from` naming the two mapping rows.
+  6. Every metric of every original 10-K, for its own fiscal year end, that is
+     still missing is an explicit null with reason `not_reported`. Amendments are
+     not expected to be complete: one may add only Part III. Never zero.
+- **A full rebuild per pipeline version**, in its own task `silver_metrics` after
+  both Silver streams. The inputs are small (about 125,000 facts), any mapping
+  change touches any value, and a replay writes the same rows. The tables are
+  overwritten with `replaceWhere pipeline_version = N`.
+- `unmapped_concept` (the spec's second null reason) needs the Financial Statement
+  Data Sets, which are step 10. Until then a missing metric is `not_reported`.
+
+## Consequences
+
+- A mapping change is a CSV edit, a version bump and a rerun; earlier versions stay
+  in `silver.metric_mapping`.
+- Exxon reports no operating income subtotal, so its `operating_income` is null.
+  Honeywell reports no total liabilities line, so its `total_liabilities` is derived.
+- Exxon's `Revenues` is its "total revenues and other income", which includes
+  income that is not revenue. A company-specific row (step 10) should replace it.
+- Plans stay small only because the inputs are tables: each step reads its input
+  more than once, and the rules run in one projection (ADR 9).

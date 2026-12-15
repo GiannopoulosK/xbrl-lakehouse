@@ -60,5 +60,27 @@ file has a different value.
 - A fact reported twice in one filing with different values would keep one of them
   arbitrarily. None of the five fixtures has such a fact; a quality rule should count
   them.
-- Step 7 (how a 10-K/A and comparatives appear in Company Facts, checked on the
-  fixtures) adds its findings to this ADR.
+
+## Findings (Phase 1 step 7)
+
+Checked on the fixtures (`tests/spark/test_silver_facts.py`) and on the dev tables.
+
+- **Per-fact fields.** A fact has a period, a value, a unit and its filing (`accn`,
+  `form`, `filed`, `fy`, `fp`, sometimes `frame`). Company Facts has no `decimals`
+  and no dimensions, and only standard taxonomies (us-gaap, dei, srt, ifrs-full):
+  extension concepts are not in it. So values are compared exactly, and a value
+  that a filer tags only with a custom concept needs the Financial Statement Data
+  Sets (step 10).
+- **A 10-K/A** appears as its own facts with `form` 10-K/A and its own accession
+  number, next to the original's. GoPro's 10-K/A of 2026-10-19 restates FY2025:
+  net income -93,487,000 in the 10-K and -92,645,000 in the 10-K/A. It also
+  carries restated quarterly durations.
+- **Comparatives** appear once per filing that shows them. Apple's FY2024 net
+  income is in three 10-Ks, labelled `fy` 2024, 2025 and 2026. A 10-K also holds
+  quarterly durations (Honeywell's has Q1 to Q4) and balance sheet dates of
+  earlier years (from the equity statement).
+- **Where revisions come from.** Of the 2,893 changes of value between
+  consecutive filings of one us-gaap period in dev: 1,433 by a 10-Q, 1,291 by a
+  10-K, 104 by a 10-K/A, 63 by a 10-Q/A and 2 by an 8-K. Only 154 of the 10-K
+  changes come within 13 months of the period end: most are restated or
+  reclassified comparatives in a later year's report, not amendments.
