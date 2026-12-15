@@ -48,10 +48,12 @@ The downloader writes one JSON Lines manifest per run, next to the data:
 - **Failures** (added 2026-12-15): a download that fails is recorded with status
   `failed`, the error, and no path, hash or size, so a company missing from a run
   shows in `ops.ingest_manifest` and not only in the run's log. The run moves on to the
-  next file. A 403 still stops the run, because every later request would be refused
-  too.
-- The manifest is written in a `finally` block, so a run that stops early still records
-  the files it uploaded.
+  next file. Two errors stop the run instead: a 403, because every later request would
+  be refused too, and a storage error, because the files could not be kept.
+  `xbrl-ingest` then exits with status 3 after logging the run's counts and manifest.
+- The manifest is written even when the run stops early, so the files it uploaded are
+  still recorded. If that write fails too, the error that stopped the run is the one
+  raised, with a note that the manifest is missing.
 - Uploads use `overwrite=False`, so the volume refuses to replace an existing file.
 - Bronze loads `manifests/` into `ops.ingest_manifest` (Phase 1 step 4).
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, Universe
 from xbrl_lakehouse.ingest.protocols import Storage
-from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun
+from xbrl_lakehouse.ingest.schemas import FileStatus, IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.settings import IngestSettings
 from xbrl_lakehouse.ingest.storage import LocalStorage, VolumeStorage
@@ -21,10 +21,22 @@ logger = logging.getLogger("xbrl_lakehouse.ingest")
 class IngestCli:
     """The xbrl-ingest command."""
 
+    # Exit codes. 2 is also what argparse returns for bad arguments.
+    OK = 0
+    SOME_FILES_FAILED = 1
+    BAD_ARGUMENTS = 2
+    RUN_STOPPED = 3
+
     EXAMPLES = """examples:
   xbrl-ingest edgar                    every EDGAR company in config/universe.toml
   xbrl-ingest edgar --cik 320193       one company
   xbrl-ingest edgar --local-dir out/   a local folder instead of the volume
+
+exit status:
+  0  every file was downloaded (or found unchanged)
+  1  some downloads failed; the rest of the run completed
+  2  bad arguments, or a CIK not in the universe file
+  3  the run stopped early: a 403 from the SEC, or a storage error
 """
 
     @staticmethod
@@ -75,7 +87,7 @@ class IngestCli:
             unknown = set(args.cik) - {c.cik for c in companies}
             if unknown:
                 logger.error("CIKs not in %s: %s", args.config, sorted(unknown))
-                return 2
+                return IngestCli.BAD_ARGUMENTS
             companies = tuple(c for c in companies if c.cik in args.cik)
 
         storage: Storage
@@ -95,17 +107,28 @@ class IngestCli:
             storage.location(""),
         )
         with SecClient(SecSettings()) as sec:
-            result = EdgarIngestionService(sec, storage, run).ingest(companies)
+            service = EdgarIngestionService(sec, storage, run)
+            try:
+                result = service.ingest(companies)
+            except Exception:
+                logger.exception("Run %s stopped early", run.run_id)
+                IngestCli.log_summary(service.result, "stopped")
+                return IngestCli.RUN_STOPPED
 
+        IngestCli.log_summary(result, "done")
+        return IngestCli.SOME_FILES_FAILED if result.failures else IngestCli.OK
+
+    @staticmethod
+    def log_summary(result: IngestResult, outcome: str) -> None:
         logger.info(
-            "Run %s done: %d uploaded, %d unchanged, %d failed. Manifest: %s",
-            run.run_id,
+            "Run %s %s: %d uploaded, %d unchanged, %d failed. Manifest: %s",
+            result.run.run_id,
+            outcome,
             result.count(FileStatus.UPLOADED),
             result.count(FileStatus.UNCHANGED),
             len(result.failures),
-            result.manifest_location,
+            result.manifest_location or "not written",
         )
-        return 1 if result.failures else 0
 
 
 if __name__ == "__main__":

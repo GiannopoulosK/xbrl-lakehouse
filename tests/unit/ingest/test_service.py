@@ -275,13 +275,15 @@ def test_access_denied_stops_the_run_but_keeps_the_manifest(
     )
     run = run_at(9, "a")
 
+    service = EdgarIngestionService(sec, storage, run)
     with pytest.raises(SecAccessDeniedError):
-        EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
+        service.ingest([APPLE, WALMART])
 
     assert [(r.dataset, r.status) for r in read_manifest(storage, run)] == [
         ("submissions", FileStatus.UPLOADED),
         ("companyfacts", FileStatus.FAILED),
     ]
+    assert service.result.manifest_location == storage.location(ManifestStore.path(run))
 
 
 def test_a_run_where_every_download_failed_still_writes_a_manifest(
@@ -306,3 +308,57 @@ def test_no_manifest_when_no_company_was_given(storage: LocalStorage) -> None:
 
     assert result.manifest_location is None
     assert storage.list_files("manifests") == []
+
+
+class FailingStorage(LocalStorage):
+    """LocalStorage whose writes fail for paths containing any of `fail_on`."""
+
+    def __init__(self, root: Path, *fail_on: str) -> None:
+        super().__init__(root)
+        self.fail_on = fail_on
+
+    def write(self, path: str, data: bytes) -> None:
+        if any(part in path for part in self.fail_on):
+            raise OSError(f"cannot write {path}")
+        super().write(path, data)
+
+
+def test_a_storage_error_stops_the_run_and_the_manifest_keeps_earlier_uploads(
+    tmp_path: Path,
+) -> None:
+    storage = FailingStorage(tmp_path, "companyfacts_CIK0000320193")
+    run = run_at(9, "a")
+    sec = apple_sec()
+    sec.documents[("submissions", 104169)] = submissions(104169)
+
+    with pytest.raises(OSError, match="cannot write"):
+        EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
+
+    records = read_manifest(storage, run)
+    assert [(r.dataset, r.status) for r in records] == [
+        ("submissions", FileStatus.UPLOADED)
+    ]
+    assert ("submissions", 104169) not in sec.requests
+
+
+def test_a_failing_manifest_write_does_not_hide_the_error_that_stopped_the_run(
+    tmp_path: Path,
+) -> None:
+    storage = FailingStorage(tmp_path, "companyfacts_", "manifests/")
+
+    with pytest.raises(OSError, match="companyfacts_") as raised:
+        EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([APPLE])
+
+    notes = getattr(raised.value, "__notes__", [])
+    assert len(notes) == 1
+    assert "manifest for run run-a could not be written" in notes[0]
+    assert "1 uploaded files have no manifest record" in notes[0]
+
+
+def test_a_failing_manifest_write_after_a_clean_run_is_raised(
+    tmp_path: Path,
+) -> None:
+    storage = FailingStorage(tmp_path, "manifests/")
+
+    with pytest.raises(OSError, match="manifests/"):
+        EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([APPLE])

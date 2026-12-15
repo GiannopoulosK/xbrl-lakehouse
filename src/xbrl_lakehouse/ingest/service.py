@@ -27,9 +27,11 @@ class EdgarIngestionService:
     Files land at edgar/{ingest_date}/{ingest_run_id}/{dataset}_{name}.json and the
     run's manifest at manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3).
     A failed download is recorded in the manifest with status failed, and the run
-    moves on to the next file. A 403 stops the run, because every later request
-    would be refused too. The manifest is written even when the run stops early,
-    so uploaded files are never left unrecorded.
+    moves on to the next file. Two kinds of error stop the run: a 403, because
+    every later request would be refused too, and any storage error, because the
+    files could not be kept. The manifest is written even then, so uploaded files
+    are never left unrecorded; if that write fails too, the original error is
+    raised with a note saying so.
     """
 
     SOURCE = "edgar"
@@ -54,6 +56,11 @@ class EdgarIngestionService:
         source = EdgarIngestionService.SOURCE
         return f"{source}/{run.ingest_date}/{run.run_id}/{dataset}_{filename}"
 
+    @property
+    def result(self) -> IngestResult:
+        """The run so far: complete after ingest returns, partial if it raised."""
+        return self._result
+
     def ingest(self, companies: Iterable[Company]) -> IngestResult:
         self._latest = {
             url: record.sha256
@@ -63,8 +70,18 @@ class EdgarIngestionService:
         try:
             for company in companies:
                 self._ingest_company(company)
-        finally:
-            self._write_manifest()
+        except BaseException as exc:
+            try:
+                self._write_manifest()
+            except Exception as manifest_exc:
+                # Keep the error that stopped the run; say what else went wrong.
+                exc.add_note(
+                    f"The manifest for run {self._run.run_id} could not be written "
+                    f"either ({manifest_exc!r}): {self._result.count(FileStatus.UPLOADED)}"
+                    " uploaded files have no manifest record."
+                )
+            raise
+        self._write_manifest()
         return self._result
 
     def _ingest_company(self, company: Company) -> None:
