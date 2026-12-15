@@ -109,10 +109,13 @@ class EdgarIngestionService:
         )
 
     def _history_files(self, company: Company, submissions: SecDocument) -> list[str]:
+        """The history files a submissions document lists. A document that cannot
+        be read is kept as uploaded, and also recorded as failed: its history files
+        are unknown. The next readable download of it clears the failure."""
         try:
             return SecService.submissions_history_files(submissions)
         except SecError as exc:
-            self._fail(company, EdgarDataset.SUBMISSIONS_HISTORY, exc)
+            self._fail(company, EdgarDataset.SUBMISSIONS, exc)
             return []
 
     def _fetch(
@@ -126,7 +129,6 @@ class EdgarIngestionService:
             document = fetch()
         except SecError as exc:
             self._fail(company, dataset, exc)
-            self._record_failure(company, dataset, exc)
             if isinstance(exc, SecAccessDeniedError):
                 raise
             return None
@@ -143,12 +145,9 @@ class EdgarIngestionService:
         return document
 
     def _fail(self, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
+        """Log the error, count it, and record it in the manifest as failed."""
         logger.error("%s %s: %s", company.ticker, dataset, exc)
         self._result.failures.append(f"{company.ticker} {dataset}: {exc}")
-
-    def _record_failure(
-        self, company: Company, dataset: EdgarDataset, exc: SecError
-    ) -> None:
         self._result.records.append(
             ManifestRecord(
                 ingest_run_id=self._run.run_id,

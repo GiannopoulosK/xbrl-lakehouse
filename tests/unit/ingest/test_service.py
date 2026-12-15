@@ -256,11 +256,26 @@ def test_unreadable_submissions_are_kept_and_reported(storage: LocalStorage) -> 
         }
     )
 
-    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
+    run = run_at(9, "a")
+
+    result = EdgarIngestionService(sec, storage, run).ingest([WALMART])
 
     assert result.count(FileStatus.UPLOADED) == 2
     assert len(result.failures) == 1
-    assert result.failures[0].startswith("WMT submissions_history: ")
+    assert result.failures[0].startswith("WMT submissions: ")
+    # The file is kept, and the manifest says it could not be read, so the
+    # failure shows in ops.ingest_manifest as well as in the exit status.
+    uploaded, failed, _ = read_manifest(storage, run)
+    assert uploaded.status is FileStatus.UPLOADED
+    assert failed.status is FileStatus.FAILED
+    assert (failed.dataset, failed.source_url) == (
+        uploaded.dataset,
+        uploaded.source_url,
+    )
+    assert failed.path is None
+    assert failed.error is not None
+    assert failed.error.startswith("SecResponseError: ")
+    assert failed.fetched_at >= uploaded.fetched_at
 
 
 def test_access_denied_stops_the_run_but_keeps_the_manifest(

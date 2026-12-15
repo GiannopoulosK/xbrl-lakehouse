@@ -20,6 +20,7 @@ from xbrl_lakehouse.bronze.rules import (
 )
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.quality.schemas import RuleResult
+from xbrl_lakehouse.quality.service import QualityRunner
 
 FILES = len(list(FIXTURES.glob("*.json")))
 
@@ -113,6 +114,38 @@ def test_each_rule_catches_its_case(
         "uploaded_file_not_loaded": 1,
         "latest_download_failed": len(unfrozen_history_files()) - 1,
     }
+
+
+def test_an_unreadable_download_fails_until_a_readable_one(
+    spark: SparkSession, landing: Landing
+) -> None:
+    manifest = manifest_rows(spark, landing.root)
+    url = manifest.where(sf.col("status") == "uploaded").take(1)[0]["source_url"]
+    one_url = manifest.where(sf.col("source_url") == url)
+    # The run that uploaded it could not read it: a failed row at the same time.
+    unreadable = one_url.withColumns(
+        {
+            "status": sf.lit("failed"),
+            "path": sf.lit(None).cast("string"),
+            "error": sf.lit("SecResponseError: not a submissions document"),
+        }
+    )
+    readable = one_url.withColumns(
+        {
+            "ingest_run_id": sf.lit("zz-later"),
+            "status": sf.lit("unchanged"),
+            "path": sf.lit(None).cast("string"),
+            "fetched_at": sf.lit(datetime(2026, 12, 16, tzinfo=UTC)),
+        }
+    )
+
+    def failing(rows: DataFrame) -> int:
+        latest = BronzeQualityChecker.latest_downloads(rows)
+        return QualityRunner.count(latest, DOWNLOAD_RULES)[0].failed_count
+
+    assert failing(one_url.unionByName(unreadable)) == 1
+    assert failing(unreadable.unionByName(one_url)) == 1
+    assert failing(one_url.unionByName(unreadable).unionByName(readable)) == 0
 
 
 def test_run_records_the_results_and_logs_failing_rules(

@@ -47,8 +47,10 @@ The downloader writes one JSON Lines manifest per run, next to the data:
   small files per day, which is fine for years at this scale.
 - **Failures** (added 2026-12-15): a download that fails is recorded with status
   `failed`, the error, and no path, hash or size, so a company missing from a run
-  shows in `ops.ingest_manifest` and not only in the run's log. The run moves on to the
-  next file. Two errors stop the run instead: a 403, because every later request would
+  shows in `ops.ingest_manifest` and not only in the run's log. A submissions document
+  that downloads but cannot be read (so its history files are unknown) is kept as
+  `uploaded` and also recorded as `failed` under the same URL; the next readable
+  download of that URL clears it. The run moves on to the next file. Two errors stop the run instead: a 403, because every later request would
   be refused too, and a storage error, because the files could not be kept.
   `xbrl-ingest` then exits with status 3 after logging the run's counts and manifest.
 - The manifest is written even when the run stops early, so the files it uploaded are

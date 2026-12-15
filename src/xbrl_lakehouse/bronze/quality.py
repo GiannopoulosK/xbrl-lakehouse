@@ -68,10 +68,16 @@ class BronzeQualityChecker:
     @staticmethod
     def latest_downloads(manifest: DataFrame) -> DataFrame:
         """The latest manifest row of each file the downloader tried: entity,
-        dataset and source URL."""
+        dataset and source URL. A submissions document that was uploaded but
+        could not be read has an uploaded and a failed row in one run; the failed
+        one is recorded after, and wins a tie."""
         latest = Window.partitionBy(
             "entity_id", "dataset", sf.coalesce(sf.col("source_url"), sf.lit(""))
-        ).orderBy(sf.col("fetched_at").desc(), sf.col("ingest_run_id").desc())
+        ).orderBy(
+            sf.col("fetched_at").desc(),
+            sf.col("ingest_run_id").desc(),
+            (sf.col("status") == FileStatus.FAILED.value).desc(),
+        )
         return (
             manifest.withColumn("_n", sf.row_number().over(latest))
             .where(sf.col("_n") == 1)
