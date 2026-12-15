@@ -37,3 +37,15 @@ def test_abbreviated_flags_are_refused() -> None:
 
     with pytest.raises(SystemExit):
         BronzeCli.parse_config(args)
+
+
+def test_a_value_the_config_refuses_is_a_usage_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    args = ["/tmp/landing" if a.endswith("raw_files") else a for a in ARGS]
+
+    with pytest.raises(SystemExit) as exit_info:
+        BronzeCli.parse_config(args)
+
+    assert exit_info.value.code == 2
+    assert "--landing-root: " in capsys.readouterr().err

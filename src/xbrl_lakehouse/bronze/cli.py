@@ -3,6 +3,7 @@ import logging
 import sys
 from collections.abc import Sequence
 
+from pydantic import ValidationError
 from pyspark.sql import SparkSession
 
 from xbrl_lakehouse.bronze.quality import BronzeQualityChecker
@@ -41,15 +42,25 @@ class BronzeCli:
 
     @staticmethod
     def parse_config(argv: Sequence[str] | None = None) -> BronzeConfig:
-        args = BronzeCli.build_parser().parse_args(argv)
-        return BronzeConfig(
-            catalog=args.catalog,
-            bronze_schema=args.bronze_schema,
-            ops_schema=args.ops_schema,
-            landing_root=args.landing_root,
-            checkpoint_root=args.checkpoint_root,
-            run_id=args.run_id,
-        )
+        """The config from the arguments. A value the config refuses ends the
+        program like a bad argument: a usage message and exit status 2."""
+        parser = BronzeCli.build_parser()
+        args = parser.parse_args(argv)
+        try:
+            return BronzeConfig(
+                catalog=args.catalog,
+                bronze_schema=args.bronze_schema,
+                ops_schema=args.ops_schema,
+                landing_root=args.landing_root,
+                checkpoint_root=args.checkpoint_root,
+                run_id=args.run_id,
+            )
+        except ValidationError as exc:
+            problems = "; ".join(
+                f"--{'-'.join(str(p) for p in e['loc']).replace('_', '-')}: {e['msg']}"
+                for e in exc.errors()
+            )
+            parser.error(problems)
 
     @staticmethod
     def main(argv: Sequence[str] | None = None) -> int:
