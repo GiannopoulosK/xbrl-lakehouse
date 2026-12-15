@@ -4,6 +4,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from xbrl_lakehouse.common.logs import Logs
 from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, Universe
 from xbrl_lakehouse.ingest.protocols import Storage
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestResult, IngestRun
@@ -15,7 +16,7 @@ from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.settings import SecSettings
 
-logger = logging.getLogger("xbrl_lakehouse.ingest")
+logger = logging.getLogger(__name__)
 
 
 class IngestCli:
@@ -74,12 +75,7 @@ exit status:
     @staticmethod
     def main(argv: Sequence[str] | None = None) -> int:
         args = IngestCli.build_parser().parse_args(argv)
-        logging.basicConfig(
-            level=logging.DEBUG if args.verbose else logging.INFO,
-            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        )
-        if not args.verbose:
-            logging.getLogger("httpx").setLevel(logging.WARNING)
+        Logs.configure(verbose=args.verbose)
 
         if not args.config.is_file():
             logger.error(

@@ -7,8 +7,9 @@ from pyspark.sql import SparkSession
 
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.common.logs import Logs
 
-logger = logging.getLogger("xbrl_lakehouse.bronze")
+logger = logging.getLogger(__name__)
 
 
 class BronzeCli:
@@ -44,10 +45,7 @@ class BronzeCli:
 
     @staticmethod
     def main(argv: Sequence[str] | None = None) -> int:
-        logging.basicConfig(
-            level=logging.INFO,
-            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        )
+        Logs.configure()
         config = BronzeCli.parse_config(argv)
         spark = SparkSession.builder.getOrCreate()
         result = BronzeLoader(spark, config).load()
