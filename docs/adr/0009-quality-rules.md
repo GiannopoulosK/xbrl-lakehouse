@@ -27,7 +27,9 @@ for more than one job.
   and the reason in words. `Rule.failing(df)` returns the failing rows, for tests;
   `QualityRunner.apply` applies a list of rules in one projection, quarantining a
   row once, under the first rule it fails. Rules on candidate facts:
-  `non_currency_unit`, `wrong_period_type`, `period_end_before_start`,
+  `unreadable_value` (added 2026-12-15: a value that was not a number or did not fit
+  `DECIMAL(38,10)`, which the parser now reads as null instead of failing the
+  document), `non_currency_unit`, `wrong_period_type`, `period_end_before_start`,
   `implausible_period`. The resolution adds `conflicting_values` (hard) and
   `metric_not_reported` (warning).
 - **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze

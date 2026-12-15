@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from pyspark.sql import DataFrame
 from pyspark.sql.types import (
     ArrayType,
-    DecimalType,
     IntegerType,
     MapType,
     StringType,
@@ -88,10 +87,13 @@ COMPANYFACTS_FACT = StructType(
     [
         StructField("start", StringType()),
         StructField("end", StringType()),
-        # Read straight into an exact decimal: never floating point for money.
-        StructField("val", DecimalType(38, 10)),
+        # val and fy are read as text and cast by the parser, each value on its own:
+        # a number that does not fit its type then nulls only itself, whatever
+        # spark.sql.json.enablePartialResults says. val becomes an exact decimal,
+        # never floating point, for money.
+        StructField("val", StringType()),
         StructField("accn", StringType()),
-        StructField("fy", IntegerType()),
+        StructField("fy", StringType()),
         StructField("fp", StringType()),
         StructField("form", StringType()),
         StructField("filed", StringType()),

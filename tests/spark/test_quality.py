@@ -9,17 +9,19 @@ def test_candidate_rules(spark: SparkSession) -> None:
     rows = spark.sql(
         "SELECT * FROM VALUES"
         " ('ok', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01'),"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
         " ('eps', 'USD/shares', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01'),"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
         " ('instant', 'USD', 'monetary', 'instant', 'duration',"
-        "  NULL, DATE'2024-12-31', DATE'2025-02-01'),"
+        "  NULL, DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
         " ('reversed', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2025-01-01', DATE'2024-12-31', DATE'2025-02-01'),"
+        "  DATE'2025-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
         " ('future', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2024-06-01')"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2024-06-01', 1.0BD),"
+        " ('blank', 'USD', 'monetary', 'duration', 'duration',"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', NULL)"
         " AS t(id, unit, unit_type, period_type, mapping_period_type,"
-        "      period_start, period_end, filed_date)"
+        "      period_start, period_end, filed_date, value)"
     )
 
     failed = {
@@ -28,12 +30,16 @@ def test_candidate_rules(spark: SparkSession) -> None:
     }
 
     assert failed == {
+        "unreadable_value": ["blank"],
         "non_currency_unit": ["eps"],
         "wrong_period_type": ["instant"],
         "period_end_before_start": ["reversed"],
         "implausible_period": ["future"],
     }
-    reason = CANDIDATE_FACT_RULES[0].failing(rows=rows).first()
+    non_currency = next(
+        r for r in CANDIDATE_FACT_RULES if r.spec.rule_id == "non_currency_unit"
+    )
+    reason = non_currency.failing(rows=rows).first()
     assert reason is not None
     assert reason.reason == "unit USD/shares is not a currency"
 

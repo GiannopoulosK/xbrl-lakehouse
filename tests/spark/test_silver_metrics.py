@@ -8,6 +8,7 @@ import pytest
 from pyspark.sql import DataFrame, Row, SparkSession, functions as sf
 
 from tests.spark.conftest import column_types, created_table
+from xbrl_lakehouse.quality.rules import CANDIDATE_FACT_RULES
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.metrics import MetricResolver, MetricsBuilder
 from xbrl_lakehouse.silver.schemas import (
@@ -369,6 +370,8 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
             filed_date=date(2024, 6, 1),
         ),
         fact_row(fact_key="ok", concept="OperatingIncomeLoss"),
+        # A value the parser could not read: null, so not resolved as revenue.
+        fact_row(fact_key="blank", value=None),
         spark=spark,
     )
 
@@ -382,6 +385,7 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
     assert {(r.fact_key, r.rule_id) for r in result.quarantine.collect()} == {
         ("shares", "non_currency_unit"),
         ("late", "implausible_period"),
+        ("blank", "unreadable_value"),
     }
     assert [r.canonical_metric for r in result.values.collect()] == ["operating_income"]
 
@@ -460,7 +464,10 @@ def test_builder_replaces_its_rows_and_records_quality_results(
     )
     assert spark.table(config.table(table=METRIC_MAPPING)).count() == 12
     results = spark.table(config.ops_table(table=DQ_RESULTS))
-    assert results.where(sf.col("run_id") == "run-2").count() == 6
+    # The candidate rules, conflicting_values and metric_not_reported.
+    assert results.where(sf.col("run_id") == "run-2").count() == (
+        len(CANDIDATE_FACT_RULES) + 2
+    )
     not_reported = results.where(
         (sf.col("run_id") == "run-1") & (sf.col("rule_id") == "metric_not_reported")
     ).first()

@@ -288,13 +288,15 @@ class FactsParser(BronzeParser):
             period_start.alias("period_start"),
             period_end.alias("period_end"),
             accession.alias("accession_number"),
-            sf.col("f.val").alias("value"),
+            # Null if it is not a number or does not fit (the unreadable_value
+            # rule quarantines it); more than 10 decimals are rounded.
+            sf.col("f.val").try_cast("decimal(38,10)").alias("value"),
             sf.when(period_start.isNull(), sf.lit("instant"))
             .otherwise(sf.lit("duration"))
             .alias("period_type"),
             text(column=sf.col("f.form")).alias("form_type"),
             sf.try_to_date(text(column=sf.col("f.filed"))).alias("filed_date"),
-            sf.col("f.fy").alias("fiscal_year"),
+            sf.col("f.fy").try_cast("int").alias("fiscal_year"),
             text(column=sf.col("f.fp")).alias("fiscal_period"),
             text(column=sf.col("f.frame")).alias("frame"),
             text(column=sf.col("concept_label")).alias("concept_label"),

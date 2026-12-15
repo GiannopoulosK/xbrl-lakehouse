@@ -47,6 +47,16 @@ class CandidateFactRules:
     EARLIEST_YEAR = 1990
 
     @staticmethod
+    def unreadable_value() -> tuple[Column, Column]:
+        """No value: the file's value was not a number, or did not fit
+        DECIMAL(38,10). Resolving it would give a metric a null value without a
+        null reason."""
+        return (
+            sf.col("value").isNull(),
+            sf.lit("the value is missing, not a number, or too large"),
+        )
+
+    @staticmethod
     def non_currency_unit() -> tuple[Column, Column]:
         return (
             (sf.col("unit_type") == "monetary")
@@ -87,6 +97,16 @@ class CandidateFactRules:
 # Applied to candidate facts before the resolution, in this order. A fact that
 # fails one rule is quarantined once, under the first rule it fails.
 CANDIDATE_FACT_RULES = (
+    Rule(
+        spec=RuleSpec(
+            rule_id="unreadable_value",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="The fact has a numeric value that fits DECIMAL(38,10)",
+        ),
+        check=CandidateFactRules.unreadable_value,
+    ),
     Rule(
         spec=RuleSpec(
             rule_id="non_currency_unit",
