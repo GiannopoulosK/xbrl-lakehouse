@@ -2,7 +2,6 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-import pytest
 from pyspark.sql import DataFrame, SparkSession, functions as sf
 from pyspark.sql.types import (
     BinaryType,
@@ -29,7 +28,6 @@ from xbrl_lakehouse.bronze.tables import (
     EDGAR_SUBMISSIONS,
     INGEST_MANIFEST,
 )
-from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.ingest.schemas import IngestRun
 
 # Every fixture lands, except the history files the fixtures do not include.
@@ -44,15 +42,6 @@ def edgar_rows(spark: SparkSession, root: Path) -> DataFrame:
 def manifest_rows(spark: SparkSession, root: Path) -> DataFrame:
     raw = spark.read.schema(MANIFEST_SCHEMA).json(str(root / "manifests/*/*.jsonl"))
     return BronzeLoader.manifest(raw)
-
-
-@pytest.mark.parametrize(
-    "table", [EDGAR_COMPANYFACTS, EDGAR_SUBMISSIONS, INGEST_MANIFEST]
-)
-def test_ddl_comments_every_column(spark: SparkSession, table: TableDefinition) -> None:
-    schema = created_table(spark, table)
-
-    assert all(f.metadata.get("comment") for f in schema.fields)
 
 
 def test_transforms_write_exactly_the_table_columns(

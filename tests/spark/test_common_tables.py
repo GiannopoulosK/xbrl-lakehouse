@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pytest
 from pyspark.sql import SparkSession
 
+from tests.spark.conftest import created_table
 from xbrl_lakehouse.common.tables import TableDefinition
 
 OLD = """CREATE TABLE IF NOT EXISTS {table} (
@@ -9,6 +12,27 @@ OLD = """CREATE TABLE IF NOT EXISTS {table} (
 )
 USING DELTA
 """
+
+
+DDL_FILES = sorted(
+    (Path(__file__).resolve().parents[2] / "src" / "xbrl_lakehouse").glob("*/sql/*.sql")
+)
+
+
+@pytest.mark.parametrize(
+    "path", DDL_FILES, ids=lambda p: f"{p.parent.parent.name}/{p.name}"
+)
+def test_every_ddl_file_creates_its_columns_with_comments(
+    spark: SparkSession, path: Path
+) -> None:
+    """Spark reads each DDL file as written: the parsed columns, in order, each
+    with its comment (tests/unit/common/test_tables.py checks the text)."""
+    table = TableDefinition(f"xbrl_lakehouse.{path.parent.parent.name}", path.stem)
+
+    schema = created_table(spark, table)
+
+    assert schema.fieldNames() == [name for name, _ in table.columns]
+    assert all(f.metadata.get("comment") for f in schema.fields)
 
 
 class InlineTable(TableDefinition):
