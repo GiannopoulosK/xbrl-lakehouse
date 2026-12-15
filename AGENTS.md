@@ -53,6 +53,24 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
 
 ## Code style
 
+- Keyword arguments. Every function and method in `src/`, `scripts/` and `tests/` takes
+  its parameters keyword-only (a `*` after `self`/`cls`), and every call names its
+  arguments: `client.ensure_schema(catalog=c, schema=s)`, not `ensure_schema(c, s)`.
+  mypy rejects a positional call, and `tests/unit/test_code_style.py` rejects a
+  positional parameter. The exceptions are functions that something else calls
+  with arguments in a fixed order:
+  - Pydantic validators, dunder methods other than `__init__`, and pytest tests and
+    fixtures are left alone.
+  - A callback that a library calls positionally takes those parameters
+    positional-only, with a `/` and a docstring saying why. Examples: an argparse
+    `type`, foreachBatch's batch and batch ID, an httpx handler.
+  - `*args` stays positional. Make the other parameters keyword-only.
+  - For a table of functions called later, use a Protocol with a keyword-only
+    `__call__` (as in `silver/protocols.py`), not `Callable`.
+  - Library calls: name any argument whose meaning the value doesn't show (flags,
+    numbers, a second string). Leave positional-only parameters, `*args` and the
+    obvious single argument alone (`sf.col("x")`, `len(rows)`). Ruff's FBT rules
+    reject a bare `True`/`False` passed by position.
 - Use Pydantic models for data containers in Python (API payloads, settings, config,
   run results), not dataclasses.
 - Tables are defined in SQL DDL files, not in Python: `<layer>/sql/<table>.sql` with
