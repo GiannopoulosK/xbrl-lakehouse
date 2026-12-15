@@ -20,13 +20,17 @@ in `docs/adr/`.
 
 ```sh
 make install     # uv sync + pre-commit hooks
-make check       # ruff, mypy, pytest; run this before saying something works
+make check       # lint, typecheck and test; run this before saying something works
+make lint        # ruff check and format check (make typecheck: mypy; make test: pytest)
 make format      # apply ruff fixes and formatting
+make validate    # validate the bundle (TARGET=dev|demo, default dev)
+make deploy      # deploy the bundle to TARGET
+make run         # run a deployed job on TARGET (JOB=pipeline by default)
 make ingest      # download EDGAR files for config/universe.toml to the volume
 make shell       # IPython with the clients and config preloaded (scripts/shell.py)
 make bootstrap   # create the catalog and landing volume if missing (once per workspace)
 make dbt-parse   # check the dbt project (Gold) without a warehouse
-make dbt-build   # build and test Gold locally: SCHEMA_PREFIX=dev_<user>_ and DBT_HTTP_PATH
+make dbt-build   # build and test Gold on the warehouse, in TARGET's schemas (from the bundle)
 ```
 
 Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.

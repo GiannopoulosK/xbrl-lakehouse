@@ -1,5 +1,6 @@
 # Local runs only (make dbt-build). The job's dbt_task builds its own profile from
-# the task's warehouse, catalog and schema.
+# the task's warehouse, catalog and schema. make dbt-build sets DBT_SCHEMA and
+# DBT_HTTP_PATH from the bundle target; the defaults only let dbt parse.
 xbrl_lakehouse:
   target: local
   outputs:

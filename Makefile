@@ -4,13 +4,21 @@ export DATABRICKS_HOST DATABRICKS_TOKEN
 
 TARGET ?= dev
 
+JOB ?= pipeline
+
 # dbt runs outside the project environment: dbt-databricks pins an older
 # databricks-sdk than the project uses. Same versions as the job's dbt task.
 DBT := uvx --python 3.12 --from dbt-core==1.12.7 --with dbt-databricks==1.13.1 dbt
-# Schema prefix of the target: dev_<user>_ for dev (development mode), empty for demo.
-SCHEMA_PREFIX ?=
-DBT_FLAGS = --project-dir dbt --profiles-dir dbt/profiles \
-	--vars '{silver_schema: $(SCHEMA_PREFIX)silver, ops_schema: $(SCHEMA_PREFIX)ops}'
+DBT_PROJECT := --project-dir dbt --profiles-dir dbt/profiles
+
+# The target's Silver, ops and Gold schema names and its SQL warehouse ID, as the
+# bundle resolves them: dev_<user>_silver in dev, silver in demo. Evaluated only
+# by the recipes that use it.
+BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/null \
+	| uv run --quiet python -c "import json, sys; d = json.load(sys.stdin); \
+	s = d['resources']['schemas']; \
+	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
+	d['variables']['warehouse_id']['value'])" 2>/dev/null)
 
 .PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build
 
@@ -24,12 +32,12 @@ help:
 	@echo "validate   validate the bundle (TARGET=dev|demo, default dev)"
 	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
-	@echo "run        run a deployed job (JOB=name)"
+	@echo "run        run a deployed job (JOB=name, default pipeline; TARGET=dev|demo)"
 	@echo "ingest     download EDGAR files to the volume (ARGS=\"--cik 320193\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 	@echo "dbt-parse  check the dbt project without a warehouse"
-	@echo "dbt-build  build and test Gold on the warehouse (SCHEMA_PREFIX=dev_<user>_, DBT_HTTP_PATH)"
+	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
 
 install:
 	uv sync
@@ -74,7 +82,13 @@ bootstrap:
 	uv run python scripts/bootstrap_workspace.py
 
 dbt-parse:
-	$(DBT) parse $(DBT_FLAGS)
+	$(DBT) parse $(DBT_PROJECT)
 
+# Reads the schemas and warehouse from the bundle, so a dev build never touches
+# demo. Stops if the bundle cannot be read (no credentials, invalid bundle).
 dbt-build:
-	DBT_SCHEMA=$(SCHEMA_PREFIX)gold $(DBT) build $(DBT_FLAGS)
+	$(eval VALUES := $(BUNDLE_VALUES))
+	$(if $(word 4,$(VALUES)),,$(error Could not read the $(TARGET) schemas and warehouse from the bundle; see make validate TARGET=$(TARGET)))
+	DBT_SCHEMA=$(word 3,$(VALUES)) DBT_HTTP_PATH=/sql/1.0/warehouses/$(word 4,$(VALUES)) \
+		$(DBT) build $(DBT_PROJECT) \
+		--vars '{silver_schema: $(word 1,$(VALUES)), ops_schema: $(word 2,$(VALUES))}'
