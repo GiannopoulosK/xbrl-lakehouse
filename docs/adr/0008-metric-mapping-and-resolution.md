@@ -42,7 +42,12 @@ the changes.
   1. Only 10-K, 10-K/A, 10-KT and 10-KT/A facts for a fiscal year: durations of
      335 to 395 days, and instants on the end date of such a duration.
   2. Candidates: facts of mapped concepts, honouring entity scope and valid years.
-     Hard quality rules quarantine bad ones first (ADR 9).
+     A company-specific row replaces the global rows of its metric: where one
+     applies to an entity and year, no global row of that metric does, even when
+     the company's concept is not reported that year (then the metric is
+     `not_reported`, not the global concept's value). Priorities are compared
+     only within the rows that apply. Hard quality rules quarantine bad
+     candidates first (ADR 9).
   3. The lowest priority present wins, with the mapping's sign applied.
   4. One value at that priority: the metric value. Several (for example two
      currencies): a conflict, a null with reason `conflict`, and the facts go to
@@ -67,6 +72,7 @@ the changes.
 - Exxon reports no operating income subtotal, so its `operating_income` is null.
   Honeywell reports no total liabilities line, so its `total_liabilities` is derived.
 - Exxon's `Revenues` is its "total revenues and other income", which includes
-  income that is not revenue. A company-specific row (step 10) should replace it.
+  income that is not revenue. A company-specific row (step 10) should replace it;
+  since 2026-12-15 such a row does (it used to give a `conflict` null instead).
 - Plans stay small only because the inputs are tables: each step reads its input
   more than once, and the rules run in one projection (ADR 9).

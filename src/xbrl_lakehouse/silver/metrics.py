@@ -109,9 +109,25 @@ class MetricResolver:
         return durations.unionByName(instants)
 
     @staticmethod
+    def valid_in(*, year: Column, mapping: str) -> Column:
+        """Whether the mapping row aliased `mapping` applies to `year`."""
+        valid_from = sf.col(f"{mapping}.valid_from_year")
+        valid_to = sf.col(f"{mapping}.valid_to_year")
+        return (valid_from.isNull() | (year >= valid_from)) & (
+            valid_to.isNull() | (year <= valid_to)
+        )
+
+    @staticmethod
     def candidates(*, annual: DataFrame, mapping: DataFrame) -> DataFrame:
         """Annual facts of mapped concepts, one row per fact and mapping row that
-        applies to it: to its entity, and to the year of its period end."""
+        applies to it: to its entity, and to the year of its period end.
+
+        A company-specific row replaces the global rows of its metric: where one
+        applies to an entity and year, no global row of that metric does, even
+        if the company-specific concept is not reported that year. A wrong
+        global concept (Exxon's Revenues, ADR 8) is then never used as a
+        fallback; the metric is not_reported instead.
+        """
         f, m = annual.alias("f"), mapping.alias("m")
         year = sf.year(sf.col("f.period_end"))
         joined = f.join(
@@ -122,15 +138,18 @@ class MetricResolver:
                 sf.col("m.entity_scope").isNull()
                 | (sf.col("m.entity_scope") == sf.col("f.entity_id"))
             )
-            & (
-                sf.col("m.valid_from_year").isNull()
-                | (year >= sf.col("m.valid_from_year"))
-            )
-            & (
-                sf.col("m.valid_to_year").isNull() | (year <= sf.col("m.valid_to_year"))
-            ),
+            & MetricResolver.valid_in(year=year, mapping="m"),
         )
-        return joined.select(
+        scoped = mapping.where(sf.col("entity_scope").isNotNull()).alias("s")
+        overridden = joined.join(
+            scoped,
+            sf.col("m.entity_scope").isNull()
+            & (sf.col("s.entity_scope") == sf.col("f.entity_id"))
+            & (sf.col("s.canonical_metric") == sf.col("m.canonical_metric"))
+            & MetricResolver.valid_in(year=year, mapping="s"),
+            "left_anti",
+        )
+        return overridden.select(
             *(sf.col(f"f.{c}") for c in MetricResolver.FACT_COLUMNS),
             sf.col("f.period_type"),
             sf.col("m.mapping_id"),

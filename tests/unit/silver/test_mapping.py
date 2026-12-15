@@ -97,3 +97,18 @@ def test_two_rows_at_one_priority_or_two_versions_are_refused() -> None:
         MetricMapping.model_validate(
             {"rows": [row(), {**other, "priority": "2", "mapping_version": "2"}]}
         )
+
+
+def test_a_company_specific_row_may_share_a_priority_with_a_global_row() -> None:
+    """The company's rows replace the global ones of their metric (ADR 8), so
+    their priorities are only compared with each other."""
+    exxon = "0000034088"
+    scoped = row(
+        mapping_id=f"revenue:us-gaap:RevenueFromContractWithCustomer:{exxon}",
+        concept="RevenueFromContractWithCustomer",
+        entity_scope=exxon,
+    )
+
+    mapping = MetricMapping.model_validate({"rows": [row(), scoped]})
+
+    assert [r.priority for r in mapping.rows] == [1, 1]

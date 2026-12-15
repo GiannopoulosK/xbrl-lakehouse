@@ -434,6 +434,87 @@ def test_sign_multiplier_and_entity_scope(
     ]
 
 
+def test_a_company_specific_row_replaces_the_global_rows_of_its_metric(
+    spark: SparkSession, filings: DataFrame
+) -> None:
+    """The planned Exxon fix: its Revenues is not revenue, so a company row maps
+    another concept. Before, both rows applied at priority 1: a conflict."""
+    exxon, other = "0000034088", "0000000002"
+    common = {
+        "taxonomy": "us-gaap",
+        "canonical_metric": "revenue",
+        "period_type": "duration",
+        "unit_type": "monetary",
+        "sign_multiplier": 1,
+        "priority": 1,
+        "mapping_rationale": "Test row for the company override.",
+        "mapping_version": 1,
+    }
+    rows = (
+        MetricMappingRow(
+            mapping_id="revenue:us-gaap:Revenues",
+            concept="Revenues",
+            mapping_confidence="high",
+            **common,
+        ),
+        MetricMappingRow(
+            mapping_id=f"revenue:us-gaap:SalesRevenueNet:{exxon}",
+            concept="SalesRevenueNet",
+            entity_scope=exxon,
+            valid_from_year=2020,
+            mapping_confidence="medium",
+            **common,
+        ),
+    )
+    mapping = MetricResolver.mapping_frame(
+        spark=spark, mapping=MetricMapping(rows=rows)
+    )
+
+    def year(*, entity: str, end: int, concept: str, value: str) -> dict[str, Any]:
+        return fact_row(
+            fact_key=f"{entity}-{end}-{concept}",
+            entity_id=entity,
+            concept=concept,
+            value=Decimal(value),
+            period_start=date(end, 1, 1),
+            period_end=date(end, 12, 31),
+            filed_date=date(end + 1, 2, 1),
+            accession_number=f"{entity}-{end + 1 - 2000}-000001",
+        )
+
+    facts = synthetic(
+        # From 2020 the company row applies: SalesRevenueNet, not Revenues.
+        year(entity=exxon, end=2024, concept="Revenues", value="500"),
+        year(entity=exxon, end=2024, concept="SalesRevenueNet", value="400"),
+        # No SalesRevenueNet in 2023: no fallback to Revenues.
+        year(entity=exxon, end=2023, concept="Revenues", value="450"),
+        # Before 2020 the global row still applies.
+        year(entity=exxon, end=2019, concept="Revenues", value="300"),
+        # Other companies keep the global row.
+        year(entity=other, end=2024, concept="Revenues", value="700"),
+        year(entity=other, end=2024, concept="SalesRevenueNet", value="650"),
+        spark=spark,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
+
+    values = {
+        (r.entity_id, r.period_end.year): (r.value, r.null_reason, r.mapping_id)
+        for r in result.values.collect()
+    }
+    assert values == {
+        (exxon, 2024): (Decimal("400"), None, rows[1].mapping_id),
+        (exxon, 2019): (Decimal("300"), None, rows[0].mapping_id),
+        (other, 2024): (Decimal("700"), None, rows[0].mapping_id),
+    }
+    assert result.quarantine.count() == 0
+
+
 def test_builder_replaces_its_rows_and_records_quality_results(
     spark: SparkSession, tmp_path: Path, facts: DataFrame, filings: DataFrame
 ) -> None:
