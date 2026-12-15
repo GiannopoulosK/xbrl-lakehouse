@@ -4,11 +4,11 @@ from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from functools import partial
 
-from xbrl_lakehouse.common.schemas import Company
+from xbrl_lakehouse.common.landing import LandingLayout
+from xbrl_lakehouse.common.schemas import Company, EdgarDataset, Source
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import EdgarSource, Storage
 from xbrl_lakehouse.ingest.schemas import (
-    EdgarDataset,
     FileStatus,
     IngestResult,
     IngestRun,
@@ -34,7 +34,7 @@ class EdgarIngestionService:
     raised with a note saying so.
     """
 
-    SOURCE = "edgar"
+    SOURCE = Source.EDGAR.value
 
     def __init__(
         self,
@@ -53,8 +53,9 @@ class EdgarIngestionService:
 
     @staticmethod
     def file_path(run: IngestRun, dataset: str, filename: str) -> str:
-        source = EdgarIngestionService.SOURCE
-        return f"{source}/{run.ingest_date}/{run.run_id}/{dataset}_{filename}"
+        return LandingLayout.file_path(
+            EdgarIngestionService.SOURCE, run.ingest_date, run.run_id, dataset, filename
+        )
 
     @property
     def result(self) -> IngestResult:

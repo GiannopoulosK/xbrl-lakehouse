@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 
+from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.ingest.protocols import Storage
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun, ManifestRecord
 
@@ -8,14 +9,14 @@ class ManifestStore:
     """The run manifests in storage: one JSONL file of ManifestRecords per run, at
     manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3)."""
 
-    DIRECTORY = "manifests"
+    DIRECTORY = LandingLayout.MANIFEST_DIR
 
     def __init__(self, storage: Storage) -> None:
         self._storage = storage
 
     @staticmethod
     def path(run: IngestRun) -> str:
-        return f"{ManifestStore.DIRECTORY}/{run.ingest_date}/{run.run_id}.jsonl"
+        return LandingLayout.manifest_path(run.ingest_date, run.run_id)
 
     @staticmethod
     def parse(content: bytes) -> list[ManifestRecord]:

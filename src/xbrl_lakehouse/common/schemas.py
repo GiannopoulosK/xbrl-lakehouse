@@ -1,10 +1,27 @@
 import tomllib
+from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
 
 DEFAULT_UNIVERSE_PATH = Path("config/universe.toml")
+
+
+class Source(StrEnum):
+    """A filing source: the first part of a landed file's path (ADR 3)."""
+
+    EDGAR = "edgar"
+
+
+class EdgarDataset(StrEnum):
+    """The EDGAR documents the downloader fetches, as named in landed file names
+    and the manifest's dataset column."""
+
+    SUBMISSIONS = "submissions"
+    # Older filings that do not fit in the submissions document.
+    SUBMISSIONS_HISTORY = "submissions_history"
+    COMPANYFACTS = "companyfacts"
 
 
 class Company(BaseModel):

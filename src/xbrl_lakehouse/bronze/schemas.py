@@ -1,15 +1,40 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict, Field
+
+from xbrl_lakehouse.bronze.tables import (
+    EDGAR_COMPANYFACTS,
+    EDGAR_SUBMISSIONS,
+    INGEST_MANIFEST,
+)
+from xbrl_lakehouse.common.landing import LandingLayout
+from xbrl_lakehouse.common.schemas import EdgarDataset, Source
+from xbrl_lakehouse.common.tables import TableDefinition
+
+
+class FileKind(StrEnum):
+    """How a stream reads its files."""
+
+    # JSON Lines with an explicit schema and a rescue column.
+    MANIFEST = "manifest"
+    # Whole files, unparsed (binaryFile).
+    EDGAR_FILE = "edgar_file"
 
 
 class BronzeStream(BaseModel):
     """One Auto Loader stream: files matching a glob under the landing root, into
-    one table."""
+    one table, named like the stream."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
 
-    name: str
+    definition: TableDefinition
     glob: str
     table: str
+    kind: FileKind
+
+    @property
+    def name(self) -> str:
+        return self.definition.name
 
 
 class BronzeConfig(BaseModel):
@@ -24,8 +49,8 @@ class BronzeConfig(BaseModel):
     landing_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
     checkpoint_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
 
-    def table(self, schema: str, name: str) -> str:
-        return f"{self.catalog}.{schema}.{name}"
+    def table(self, schema: str, definition: TableDefinition) -> str:
+        return f"{self.catalog}.{schema}.{definition.name}"
 
     def source(self, glob: str) -> str:
         return f"{self.landing_root.rstrip('/')}/{glob}"
@@ -36,9 +61,10 @@ class BronzeConfig(BaseModel):
     @property
     def companyfacts(self) -> BronzeStream:
         return BronzeStream(
-            name="edgar_companyfacts",
-            glob="edgar/*/*/companyfacts_*.json",
-            table=self.table(self.bronze_schema, "edgar_companyfacts"),
+            definition=EDGAR_COMPANYFACTS,
+            glob=LandingLayout.file_glob(Source.EDGAR, EdgarDataset.COMPANYFACTS),
+            table=self.table(self.bronze_schema, EDGAR_COMPANYFACTS),
+            kind=FileKind.EDGAR_FILE,
         )
 
     @property
@@ -46,18 +72,26 @@ class BronzeConfig(BaseModel):
         # Matches submissions_ and submissions_history_ files: one table, told
         # apart by the dataset column.
         return BronzeStream(
-            name="edgar_submissions",
-            glob="edgar/*/*/submissions_*.json",
-            table=self.table(self.bronze_schema, "edgar_submissions"),
+            definition=EDGAR_SUBMISSIONS,
+            glob=LandingLayout.file_glob(Source.EDGAR, EdgarDataset.SUBMISSIONS),
+            table=self.table(self.bronze_schema, EDGAR_SUBMISSIONS),
+            kind=FileKind.EDGAR_FILE,
         )
 
     @property
     def manifest(self) -> BronzeStream:
         return BronzeStream(
-            name="ingest_manifest",
-            glob="manifests/*/*.jsonl",
-            table=self.table(self.ops_schema, "ingest_manifest"),
+            definition=INGEST_MANIFEST,
+            glob=LandingLayout.MANIFEST_GLOB,
+            table=self.table(self.ops_schema, INGEST_MANIFEST),
+            kind=FileKind.MANIFEST,
         )
+
+    @property
+    def streams(self) -> tuple[BronzeStream, ...]:
+        """Every stream, in load order: the manifest first, so the files a run
+        lands are never in Bronze before the manifest that lists them."""
+        return (self.manifest, self.companyfacts, self.submissions)
 
 
 class BronzeResult(BaseModel):

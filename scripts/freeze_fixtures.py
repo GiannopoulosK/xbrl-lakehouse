@@ -7,9 +7,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from xbrl_lakehouse.common.schemas import EdgarDataset
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import Storage
-from xbrl_lakehouse.ingest.schemas import EdgarDataset, ManifestRecord
+from xbrl_lakehouse.ingest.schemas import ManifestRecord
 from xbrl_lakehouse.ingest.settings import IngestSettings
 from xbrl_lakehouse.ingest.storage import LocalStorage, VolumeStorage
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient

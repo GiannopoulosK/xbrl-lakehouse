@@ -6,13 +6,6 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class EdgarDataset(StrEnum):
-    SUBMISSIONS = "submissions"
-    # Older filings that do not fit in the submissions document.
-    SUBMISSIONS_HISTORY = "submissions_history"
-    COMPANYFACTS = "companyfacts"
-
-
 class FileStatus(StrEnum):
     UPLOADED = "uploaded"
     # Same SHA-256 as the last upload of this file, so it was not uploaded again.
