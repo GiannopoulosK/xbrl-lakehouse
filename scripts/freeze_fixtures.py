@@ -134,7 +134,7 @@ class EdgarFixtureFreezer:
 
         missing = accessions - found
         for record in sorted(
-            by_dataset[EdgarDataset.SUBMISSIONS_HISTORY], key=lambda r: r.source_url
+            by_dataset[EdgarDataset.SUBMISSIONS_HISTORY], key=lambda r: r.path or ""
         ):
             history = self._load(record)
             if not missing & set(history["accessionNumber"]):
@@ -158,7 +158,7 @@ class EdgarFixtureFreezer:
         (self._out_dir / name).write_bytes(body)
         self._provenance.append(
             f"| `{name}` | {len(body):,} | {record.size_bytes:,} "
-            f"| `{record.sha256[:16]}` | {rule} |"
+            f"| `{(record.sha256 or '')[:16]}` | {rule} |"
         )
 
     def _relative(self, record: ManifestRecord) -> str:
