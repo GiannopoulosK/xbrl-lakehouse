@@ -30,6 +30,10 @@ The downloader runs outside Databricks: as a CLI locally, and on a schedule in G
 Actions. At the end of a scheduled run, the workflow triggers the Databricks processing
 job, so ingestion and processing run as one chain.
 
+**Not built yet** (2026-12-15): the scheduled workflow is planned for Phase 3
+(scheduled incremental runs). Until then the downloader runs by hand (`make ingest`),
+and the Databricks job is started separately (`make run`).
+
 Reasons:
 
 - Free Edition documents outbound access as limited to trusted domains. That both
