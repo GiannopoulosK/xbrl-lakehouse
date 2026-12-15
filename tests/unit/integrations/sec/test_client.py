@@ -105,10 +105,55 @@ def test_network_failure_becomes_a_request_error() -> None:
         client.get_submissions(320193)
 
 
+@pytest.mark.parametrize(
+    "error", [httpx.DecodingError("bad gzip"), httpx.TooManyRedirects("loop")]
+)
+def test_an_unreadable_response_becomes_a_request_error(
+    error: httpx.RequestError,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise error
+
+    client, _ = make_client(handler)
+
+    with pytest.raises(SecRequestError):
+        client.get_company_facts(320193)
+
+
+def test_a_corrupt_gzip_body_becomes_a_request_error() -> None:
+    client, _ = make_client(
+        lambda request: httpx.Response(
+            200, headers={"Content-Encoding": "gzip"}, content=b"not gzip"
+        )
+    )
+
+    with pytest.raises(SecRequestError, match="DecodingError"):
+        client.get_company_facts(320193)
+
+
 @pytest.mark.parametrize("user_agent", ["", "xbrl-lakehouse", "jane@example.com"])
 def test_settings_require_a_name_and_an_email(user_agent: str) -> None:
     with pytest.raises(ValidationError, match="SEC_USER_AGENT"):
         make_settings(user_agent=user_agent)
+
+
+@pytest.mark.parametrize("base_url", ["data.sec.gov", "ftp://data.sec.gov", ""])
+def test_settings_require_an_http_base_url(base_url: str) -> None:
+    with pytest.raises(ValidationError, match="base_url"):
+        make_settings(base_url=base_url)
+
+
+def test_a_trailing_slash_in_the_base_url_is_ignored() -> None:
+    settings = make_settings(base_url="https://sec.test/")
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=b"{}")
+
+    SecClient(settings, transport=httpx.MockTransport(handler)).get_submissions(1)
+
+    assert str(seen[0].url) == "https://sec.test/submissions/CIK0000000001.json"
 
 
 def test_settings_cap_the_request_rate_at_the_sec_limit() -> None:

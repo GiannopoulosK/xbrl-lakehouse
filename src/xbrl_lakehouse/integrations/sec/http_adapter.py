@@ -8,6 +8,14 @@ import httpx
 logger = logging.getLogger(__name__)
 
 RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+# Failures that may pass on their own. Others, such as a URL without a scheme
+# (UnsupportedProtocol) or a proxy refusing the connection, fail the same way
+# every time, so they are raised at once.
+RETRYABLE_ERRORS: tuple[type[httpx.TransportError], ...] = (
+    httpx.TimeoutException,
+    httpx.NetworkError,
+    httpx.RemoteProtocolError,
+)
 
 
 class RateLimiter:
@@ -72,8 +80,8 @@ class HttpAdapter:
     """Sends GET requests through the rate limiter, retrying transient failures.
 
     Returns the final response, whatever its status: mapping statuses to errors is
-    the client's job. Raises httpx.TransportError if the network still fails after
-    the last retry.
+    the client's job. Raises the httpx error if the network still fails after the
+    last retry, and at once for an error that retrying would not fix.
     """
 
     def __init__(
@@ -94,7 +102,7 @@ class HttpAdapter:
             self._limiter.wait()
             try:
                 response = self._client.get(url)
-            except httpx.TransportError as exc:
+            except RETRYABLE_ERRORS as exc:
                 if attempt >= self._retry.max_retries:
                     raise
                 attempt += 1

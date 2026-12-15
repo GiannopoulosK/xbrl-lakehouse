@@ -1,4 +1,4 @@
-from pydantic import Field, field_validator
+from pydantic import Field, HttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,7 +12,7 @@ class SecSettings(BaseSettings):
     # SEC fair-access rules require a User-Agent that names the requester and
     # gives a contact email, for example "xbrl-lakehouse jane@example.com".
     user_agent: str
-    base_url: str = "https://data.sec.gov"
+    base_url: HttpUrl = HttpUrl("https://data.sec.gov")
     # The SEC allows at most 10 requests per second.
     max_requests_per_second: float = Field(default=5.0, gt=0, le=10)
     timeout_seconds: float = Field(default=60.0, gt=0)

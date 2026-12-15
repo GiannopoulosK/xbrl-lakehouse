@@ -34,7 +34,7 @@ class SecClient:
         settings: SecSettings,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._base_url = settings.base_url.rstrip("/")
+        self._base_url = str(settings.base_url).rstrip("/")
         self._adapter = HttpAdapter(
             client=httpx.Client(
                 headers={"User-Agent": settings.user_agent},
@@ -67,8 +67,10 @@ class SecClient:
     def _get(self, url: str) -> SecDocument:
         try:
             response = self._adapter.get(url)
-        except httpx.TransportError as exc:
-            raise SecRequestError(f"GET {url} failed: {exc}") from exc
+        except httpx.RequestError as exc:
+            # Transport errors, and also a body that does not decode or too many
+            # redirects: anything that leaves no usable response.
+            raise SecRequestError(f"GET {url} failed: {exc!r}") from exc
 
         status = response.status_code
         if status == 200:

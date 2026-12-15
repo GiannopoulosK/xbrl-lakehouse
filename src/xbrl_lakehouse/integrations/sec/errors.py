@@ -11,7 +11,8 @@ class SecNotFoundError(SecError):
 
 
 class SecRequestError(SecError):
-    """Any other failure once retries are used up: a 5xx, a 429 or a network error."""
+    """Any other failure: a 5xx or a 429 once retries are used up, a network error,
+    or a response that could not be read (bad encoding, too many redirects)."""
 
 
 class SecResponseError(SecError):

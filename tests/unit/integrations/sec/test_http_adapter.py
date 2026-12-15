@@ -147,3 +147,24 @@ def test_retries_network_errors_then_raises() -> None:
         adapter.get(URL)
     assert len(calls) == 3
     assert len(sleeps) == 2
+
+
+@pytest.mark.parametrize(
+    "error",
+    [httpx.UnsupportedProtocol, httpx.LocalProtocolError, httpx.ProxyError],
+)
+def test_does_not_retry_errors_that_would_repeat(
+    error: type[httpx.TransportError],
+) -> None:
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        raise error("permanent", request=request)
+
+    adapter, sleeps = make_adapter(handler)
+
+    with pytest.raises(error):
+        adapter.get(URL)
+    assert len(calls) == 1
+    assert sleeps == []
