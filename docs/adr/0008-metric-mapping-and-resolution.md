@@ -57,7 +57,12 @@ the changes.
      confidence and `derived_from` naming the two mapping rows.
   6. Every metric of every original 10-K, for its own fiscal year end, that is
      still missing is an explicit null with reason `not_reported`. Amendments are
-     not expected to be complete: one may add only Part III. Never zero.
+     not expected to be complete: one may add only Part III. Never zero. Only
+     reports with annual facts ending on their report date count (added
+     2026-12-15): a short transition-period 10-KT has only prior-year comparatives
+     and got false nulls at a date that is no year end. A 10-K without such facts
+     (its report date is not its facts' period end) is counted by the warning
+     `report_without_own_year` instead.
 - **A full rebuild per pipeline version**, in its own task `silver_metrics` after
   both Silver streams. The inputs are small (about 125,000 facts), any mapping
   change touches any value, and a replay writes the same rows. The tables are

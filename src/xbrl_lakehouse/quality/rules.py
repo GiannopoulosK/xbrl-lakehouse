@@ -166,3 +166,11 @@ METRIC_NOT_REPORTED = RuleSpec(
     description="An annual report has a value for each metric for its own fiscal"
     " year; a missing one is an explicit null with reason not_reported",
 )
+REPORT_WITHOUT_OWN_YEAR = RuleSpec(
+    rule_id="report_without_own_year",
+    layer=Layer.SILVER,
+    severity=Severity.WARNING,
+    table_name="silver.filings",
+    description="An original 10-K with annual facts has facts ending on its report"
+    " date; if not, none of its metrics is expected, so none is reported missing",
+)

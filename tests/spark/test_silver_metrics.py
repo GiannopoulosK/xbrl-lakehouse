@@ -12,6 +12,7 @@ from xbrl_lakehouse.quality.rules import CANDIDATE_FACT_RULES
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.metrics import MetricResolver, MetricsBuilder
 from xbrl_lakehouse.silver.schemas import (
+    CanonicalMetric,
     MetricMapping,
     MetricMappingRow,
     MetricResolution,
@@ -322,6 +323,64 @@ def no_filings(*, filings: DataFrame) -> DataFrame:
     return filings.limit(0)
 
 
+def test_only_reports_with_facts_for_their_own_year_expect_every_metric(
+    spark: SparkSession, filings: DataFrame, mapping: DataFrame
+) -> None:
+    """A short transition-period 10-KT has only prior-year comparatives, and a
+    10-K whose report date is not its facts' period end has none at that date.
+    Neither may get not_reported rows at a date that is not a year end."""
+    complete, transition, off_date = "0000000001", "0000000002", "0000000003"
+    reports = {
+        # entity: (accession, form, report date)
+        complete: ("0000000001-25-000001", "10-K", date(2024, 12, 31)),
+        transition: ("0000000002-25-000001", "10-KT", date(2025, 3, 31)),
+        off_date: ("0000000003-25-000001", "10-K", date(2024, 12, 30)),
+    }
+    facts = synthetic(
+        *(
+            fact_row(
+                fact_key=entity,
+                entity_id=entity,
+                accession_number=accession,
+                form_type=form,
+                filed_date=date(2025, 5, 1),
+            )
+            for entity, (accession, form, _) in reports.items()
+        ),
+        spark=spark,
+    )
+    filing_rows = [
+        {
+            "entity_id": entity,
+            "accession_number": accession,
+            "form_type": form,
+            "base_form": form,
+            "is_amendment": False,
+            "report_date": report_date,
+            "filing_date": date(2025, 5, 1),
+            "pipeline_version": 1,
+        }
+        for entity, (accession, form, report_date) in reports.items()
+    ]
+    report_filings = spark.createDataFrame(
+        [tuple(r.get(f.name) for f in filings.schema.fields) for r in filing_rows],
+        filings.schema,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts, filings=report_filings, mapping=mapping, mapping_version=1
+    )
+
+    assert {r.entity_id: r.own_year for r in result.reports.collect()} == {
+        complete: True,
+        transition: False,
+        off_date: False,
+    }
+    not_reported = result.values.where(sf.col("null_reason") == "not_reported")
+    assert {r.entity_id for r in not_reported.collect()} == {complete}
+    assert not_reported.count() == len(CanonicalMetric) - 1  # revenue is reported
+
+
 def test_different_values_at_one_priority_are_a_conflict(
     spark: SparkSession, filings: DataFrame, mapping: DataFrame
 ) -> None:
@@ -545,10 +604,18 @@ def test_builder_replaces_its_rows_and_records_quality_results(
     )
     assert spark.table(config.table(table=METRIC_MAPPING)).count() == 12
     results = spark.table(config.ops_table(table=DQ_RESULTS))
-    # The candidate rules, conflicting_values and metric_not_reported.
+    # The candidate rules, conflicting_values, metric_not_reported and
+    # report_without_own_year.
     assert results.where(sf.col("run_id") == "run-2").count() == (
-        len(CANDIDATE_FACT_RULES) + 2
+        len(CANDIDATE_FACT_RULES) + 3
     )
+    own_year = results.where(
+        (sf.col("run_id") == "run-1") & (sf.col("rule_id") == "report_without_own_year")
+    ).first()
+    assert own_year is not None
+    # Every 10-K of the five fixture companies covers its own year end.
+    assert (own_year.failed_count, own_year.severity) == (0, "warning")
+    assert own_year.checked_count > 0
     not_reported = results.where(
         (sf.col("run_id") == "run-1") & (sf.col("rule_id") == "metric_not_reported")
     ).first()

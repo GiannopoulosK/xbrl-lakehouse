@@ -346,3 +346,6 @@ class MetricResolution(BaseModel):
     values: DataFrame
     quarantine: DataFrame
     expected: DataFrame
+    # Original annual reports with annual facts, and whether they cover their
+    # own fiscal year end (MetricResolver.annual_reports).
+    reports: DataFrame

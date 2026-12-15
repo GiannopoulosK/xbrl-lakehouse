@@ -31,7 +31,7 @@ for more than one job.
   `DECIMAL(38,10)`, which the parser now reads as null instead of failing the
   document), `non_currency_unit`, `wrong_period_type`, `period_end_before_start`,
   `implausible_period`. The resolution adds `conflicting_values` (hard) and
-  `metric_not_reported` (warning).
+  `metric_not_reported` and `report_without_own_year` (warnings).
 - **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze
   never blocks a file (ADR 5). After each load the Bronze task runs them over the whole
   Bronze and manifest tables, counts failures with `QualityRunner.count`, logs a few

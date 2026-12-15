@@ -8,6 +8,7 @@ from xbrl_lakehouse.quality.rules import (
     CANDIDATE_FACT_RULES,
     CONFLICTING_VALUES,
     METRIC_NOT_REPORTED,
+    REPORT_WITHOUT_OWN_YEAR,
 )
 from xbrl_lakehouse.quality.schemas import RuleResult
 from xbrl_lakehouse.quality.service import QualityRecorder, QualityRunner
@@ -341,11 +342,15 @@ class MetricResolver:
         )
 
     @staticmethod
-    def expected(*, annual: DataFrame, filings: DataFrame) -> DataFrame:
-        """Every metric of every original annual report, for its own fiscal year
-        end: the values a complete report has. Only reports with annual facts
-        count; filings from before XBRL have none."""
-        spark = annual.sparkSession
+    def annual_reports(*, annual: DataFrame, filings: DataFrame) -> DataFrame:
+        """Original annual reports (10-K, 10-KT) that have annual facts, with
+        `own_year`: whether any of those facts ends on the report date, the
+        fiscal year end. Filings from before XBRL have no facts and are left out.
+
+        A short transition-period 10-KT has no annual facts for its own period,
+        only the prior years it compares with. A 10-K without them would mean
+        EDGAR's report date is not the period end its facts use.
+        """
         reports = filings.where(
             sf.col("base_form").isin(*MetricResolver.ANNUAL_REPORTS)
             & ~sf.col("is_amendment")
@@ -355,20 +360,46 @@ class MetricResolver:
             ["entity_id", "accession_number"],
             "left_semi",
         )
+        own_year = (
+            annual.select(
+                "entity_id",
+                "accession_number",
+                sf.col("period_end").alias("report_date"),
+            )
+            .distinct()
+            .withColumn("_own_year", sf.lit(True))
+        )
+        return (
+            reports.join(
+                own_year, ["entity_id", "accession_number", "report_date"], "left"
+            )
+            .withColumn("own_year", sf.coalesce(sf.col("_own_year"), sf.lit(False)))
+            .drop("_own_year")
+        )
+
+    @staticmethod
+    def expected(*, reports: DataFrame) -> DataFrame:
+        """Every metric of every annual report with facts for its own fiscal year
+        end (`annual_reports`): the values a complete report has."""
+        spark = reports.sparkSession
         metrics = spark.createDataFrame(
             [(m.value, m.period_type.value) for m in CanonicalMetric],
             "canonical_metric string, period_type string",
         )
-        return reports.crossJoin(metrics).select(
-            "entity_id",
-            "canonical_metric",
-            "period_type",
-            sf.lit(None).cast("date").alias("period_start"),
-            sf.col("report_date").alias("period_end"),
-            "accession_number",
-            "form_type",
-            sf.col("filing_date").alias("filed_date"),
-            "pipeline_version",
+        return (
+            reports.where(sf.col("own_year"))
+            .crossJoin(metrics)
+            .select(
+                "entity_id",
+                "canonical_metric",
+                "period_type",
+                sf.lit(None).cast("date").alias("period_start"),
+                sf.col("report_date").alias("period_end"),
+                "accession_number",
+                "form_type",
+                sf.col("filing_date").alias("filed_date"),
+                "pipeline_version",
+            )
         )
 
     @staticmethod
@@ -416,7 +447,8 @@ class MetricResolver:
             values=resolved, mapping_version=mapping_version
         )
         values = resolved.unionByName(derived)
-        expected = MetricResolver.expected(annual=annual, filings=filings)
+        reports = MetricResolver.annual_reports(annual=annual, filings=filings)
+        expected = MetricResolver.expected(reports=reports)
         values = values.unionByName(
             MetricResolver.not_reported(
                 expected=expected, values=values, mapping_version=mapping_version
@@ -441,6 +473,7 @@ class MetricResolver:
             values=values,
             quarantine=quarantine,
             expected=expected,
+            reports=reports,
         )
 
 
@@ -556,6 +589,14 @@ class MetricsBuilder:
                 rule=METRIC_NOT_REPORTED,
                 failed=result.nulls.get(NullReason.NOT_REPORTED.value, 0),
                 checked=resolution.expected.count(),
+            )
+        )
+        ten_ks = resolution.reports.where(sf.col("base_form") == "10-K")
+        results.append(
+            QualityRecorder.result(
+                rule=REPORT_WITHOUT_OWN_YEAR,
+                failed=ten_ks.where(~sf.col("own_year")).count(),
+                checked=ten_ks.count(),
             )
         )
         return results
