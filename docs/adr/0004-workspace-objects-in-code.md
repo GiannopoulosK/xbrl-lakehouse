@@ -40,7 +40,10 @@ This also tests creating them from code, which binding never would.
 - **Script** (`scripts/bootstrap_workspace.py`, `make bootstrap`): the catalog
   `xbrl_lakehouse`, the schema `landing` and the volume `landing.raw_files`. The
   script creates what is missing and never deletes anything. The landing path comes from
-  `XBRL_LANDING_ROOT`, the same setting the downloader uses.
+  `XBRL_LANDING_ROOT`, the same setting the downloader uses. The jobs read it from the
+  bundle variable `landing_root`, whose default, `/Volumes/${var.catalog}/landing/raw_files`,
+  is the same path; a different landing volume needs `BUNDLE_VAR_landing_root` set to
+  match (`tests/unit/test_bundle.py` checks the defaults agree).
 - The demo schemas have `lifecycle.prevent_destroy`, so a `bundle destroy -t demo`
   fails instead of dropping the demo tables. Dev schemas can be destroyed and rebuilt
   freely.

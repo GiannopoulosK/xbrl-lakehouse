@@ -18,9 +18,13 @@ variables:
   catalog:
     description: Unity Catalog catalog that holds every schema
     default: xbrl_lakehouse
+  # Must be the volume the downloader writes to (XBRL_LANDING_ROOT, whose default
+  # is the same path). To use another one, set BUNDLE_VAR_landing_root to
+  # XBRL_LANDING_ROOT's value when deploying. tests/unit/test_bundle.py checks the
+  # two defaults match.
   landing_root:
     description: The shared landing volume the downloader writes to. Read only here.
-    default: /Volumes/xbrl_lakehouse/landing/raw_files
+    default: /Volumes/${var.catalog}/landing/raw_files
   warehouse_id:
     description: SQL warehouse that runs dbt (Free Edition has one)
     lookup:
