@@ -5,7 +5,6 @@ from databricks.sdk.errors import NotFound, ResourceConflict
 from databricks.sdk.service.catalog import VolumeType
 
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksResponseError
-from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 
 
@@ -69,19 +68,15 @@ class DatabricksClient:
             self._workspace.schemas.create(name, catalog, comment=comment)
             return True
 
-    def ensure_volume(self, volume: VolumePath, comment: str | None = None) -> bool:
+    def ensure_volume(
+        self, catalog: str, schema: str, name: str, comment: str | None = None
+    ) -> bool:
         """Create a managed volume unless it exists. True if it was created."""
         try:
-            self._workspace.volumes.read(
-                f"{volume.catalog}.{volume.schema_name}.{volume.volume}"
-            )
+            self._workspace.volumes.read(f"{catalog}.{schema}.{name}")
             return False
         except NotFound:
             self._workspace.volumes.create(
-                volume.catalog,
-                volume.schema_name,
-                volume.volume,
-                VolumeType.MANAGED,
-                comment=comment,
+                catalog, schema, name, VolumeType.MANAGED, comment=comment
             )
             return True

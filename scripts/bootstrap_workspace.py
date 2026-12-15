@@ -41,7 +41,12 @@ class WorkspaceBootstrapper:
         )
         self._report(
             f"volume {landing.path}",
-            self._client.ensure_volume(landing, self.VOLUME_COMMENT),
+            self._client.ensure_volume(
+                landing.catalog,
+                landing.schema_name,
+                landing.volume,
+                self.VOLUME_COMMENT,
+            ),
         )
 
     @staticmethod

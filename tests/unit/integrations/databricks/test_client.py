@@ -8,9 +8,6 @@ from databricks.sdk.service.files import DirectoryEntry, DownloadResponse
 
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksResponseError
-from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
-
-LANDING = VolumePath(catalog="cat", schema_name="landing", volume="raw_files")
 
 
 def missing(workspace: MagicMock) -> MagicMock:
@@ -26,7 +23,7 @@ def test_ensure_creates_what_is_missing() -> None:
 
     assert client.ensure_catalog("cat", "c") is True
     assert client.ensure_schema("cat", "landing", "s") is True
-    assert client.ensure_volume(LANDING, "v") is True
+    assert client.ensure_volume("cat", "landing", "raw_files", "v") is True
 
     workspace.catalogs.create.assert_called_once_with("cat", comment="c")
     workspace.schemas.create.assert_called_once_with("landing", "cat", comment="s")
@@ -41,7 +38,7 @@ def test_ensure_leaves_existing_objects_alone() -> None:
 
     assert client.ensure_catalog("cat") is False
     assert client.ensure_schema("cat", "landing") is False
-    assert client.ensure_volume(LANDING) is False
+    assert client.ensure_volume("cat", "landing", "raw_files") is False
 
     workspace.schemas.get.assert_called_once_with("cat.landing")
     workspace.volumes.read.assert_called_once_with("cat.landing.raw_files")
