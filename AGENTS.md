@@ -65,7 +65,8 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
   `EdgarIngestionService`, `SecService`); `@staticmethod` and `@classmethod` are fine.
   Tests stay as plain pytest functions.
 - Models (Pydantic models and the enums they use) go in the package's `schemas.py`, even
-  if there is only one. Settings go in `settings.py`, errors in `errors.py`, and
+  if there is only one. Spark `StructType`s (read schemas for JSON) go in the package's
+  `spark_schemas.py`. Settings go in `settings.py`, errors in `errors.py`, and
   Protocols in `protocols.py` of the package that uses them (not the one that
   implements them).
 - No docstring at the top of a module. Class and function docstrings are fine.

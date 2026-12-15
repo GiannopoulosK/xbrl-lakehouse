@@ -21,8 +21,9 @@ from tests.spark.conftest import (
     created_table,
     unfrozen_history_files,
 )
-from xbrl_lakehouse.bronze.schemas import MANIFEST_SCHEMA, BronzeConfig
+from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
     EDGAR_SUBMISSIONS,

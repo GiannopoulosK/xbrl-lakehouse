@@ -1,7 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from xbrl_lakehouse.bronze.schemas import MANIFEST_SCHEMA, BronzeConfig
+from xbrl_lakehouse.bronze.schemas import BronzeConfig
+from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.ingest.schemas import ManifestRecord
 
 

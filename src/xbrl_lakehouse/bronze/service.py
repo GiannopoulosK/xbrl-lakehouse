@@ -4,12 +4,8 @@ from collections.abc import Callable
 from pyspark.sql import Column, DataFrame, SparkSession, functions as sf
 from pyspark.sql.types import StructType
 
-from xbrl_lakehouse.bronze.schemas import (
-    MANIFEST_SCHEMA,
-    BronzeConfig,
-    BronzeResult,
-    BronzeStream,
-)
+from xbrl_lakehouse.bronze.schemas import BronzeConfig, BronzeResult, BronzeStream
+from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
     EDGAR_SUBMISSIONS,
