@@ -1,9 +1,10 @@
 import io
 
 from databricks.sdk import WorkspaceClient
-from databricks.sdk.errors import NotFound
+from databricks.sdk.errors import NotFound, ResourceConflict
 from databricks.sdk.service.catalog import VolumeType
 
+from xbrl_lakehouse.integrations.databricks.errors import DatabricksResponseError
 from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 
@@ -21,13 +22,19 @@ class DatabricksClient:
         )
 
     def upload_file(self, path: str, data: bytes) -> None:
-        """Write a new file. Fails if the path already exists: nothing is overwritten."""
-        self._workspace.files.upload(path, io.BytesIO(data), overwrite=False)
+        """Write a new file. Raises FileExistsError if the path already exists:
+        nothing is overwritten."""
+        try:
+            self._workspace.files.upload(path, io.BytesIO(data), overwrite=False)
+        except ResourceConflict as exc:
+            raise FileExistsError(f"{path} already exists") from exc
 
     def download_file(self, path: str) -> bytes:
         response = self._workspace.files.download(path)
         if response.contents is None:
-            return b""
+            # Returning b"" would hide the failure: a manifest read would look like
+            # a manifest with no records, and the next run would upload everything.
+            raise DatabricksResponseError(f"download of {path} returned no contents")
         with response.contents as contents:
             return contents.read()
 

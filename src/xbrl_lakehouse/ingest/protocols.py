@@ -25,7 +25,7 @@ class Storage(Protocol):
         ...
 
     def write(self, path: str, data: bytes) -> None:
-        """Create a new file. Raises if it already exists."""
+        """Create a new file. Raises FileExistsError if it already exists."""
         ...
 
     def read(self, path: str) -> bytes: ...
@@ -38,7 +38,9 @@ class Storage(Protocol):
 class VolumeFiles(Protocol):
     """The file operations VolumeStorage needs. DatabricksClient provides them."""
 
-    def upload_file(self, path: str, data: bytes) -> None: ...
+    def upload_file(self, path: str, data: bytes) -> None:
+        """Create a new file. Raises FileExistsError if it already exists."""
+        ...
 
     def download_file(self, path: str) -> bytes: ...
 
