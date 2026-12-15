@@ -186,9 +186,16 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     failed = len(unfrozen_history_files())
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
 
+    streams = (config.manifest, config.companyfacts, config.submissions)
+
+    def table_rows() -> dict[str, int]:
+        return {s.name: spark.table(s.table).count() for s in streams}
+
     landing.ingest(RUN)
     first = loader.load().rows
+    after_first = table_rows()
     second = loader.load().rows
+    after_second = table_rows()
     # Same content again: the downloader writes only a manifest of unchanged files.
     later = IngestRun(
         run_id="20261215T090000Z-fixture2",
@@ -196,18 +203,31 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     )
     landing.ingest(later)
     third = loader.load().rows
+    after_third = table_rows()
 
     assert first == {
         "ingest_manifest": files + failed,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
     }
+    # The counts the loader reports are the rows the tables gained.
+    assert after_first == first
     assert second == dict.fromkeys(first, 0)
+    assert after_second == after_first
     assert third == {
         "ingest_manifest": files + failed,
         "edgar_companyfacts": 0,
         "edgar_submissions": 0,
     }
+    assert after_third == {
+        "ingest_manifest": 2 * (files + failed),
+        "edgar_companyfacts": companyfacts,
+        "edgar_submissions": files - companyfacts,
+    }
+    edgar = spark.table(config.companyfacts.table).union(
+        spark.table(config.submissions.table)
+    )
+    assert edgar.select("file_path").distinct().count() == files
     statuses = spark.table(config.manifest.table).groupBy("status").count().collect()
     assert {r["status"]: r["count"] for r in statuses} == {
         "uploaded": files,
