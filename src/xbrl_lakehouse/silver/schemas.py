@@ -10,7 +10,6 @@ from pyspark.sql.types import (
     ArrayType,
     DecimalType,
     IntegerType,
-    LongType,
     MapType,
     StringType,
     StructField,
@@ -21,21 +20,27 @@ from xbrl_lakehouse.common.tables import TableDefinition
 
 # The filing list is columnar: one array per field, all the same length. It sits
 # under filings.recent in a submissions file, and at the top of a history file.
+# Every array is read as text, numbers too (size, isXBRL, isInlineXBRL): one element
+# of an unexpected type would make a typed array null, and with it every filing of
+# the file. The parser casts each value on its own.
 FILING_ARRAYS = StructType(
     [
-        StructField("accessionNumber", ArrayType(StringType())),
-        StructField("filingDate", ArrayType(StringType())),
-        StructField("reportDate", ArrayType(StringType())),
-        StructField("acceptanceDateTime", ArrayType(StringType())),
-        StructField("act", ArrayType(StringType())),
-        StructField("form", ArrayType(StringType())),
-        StructField("fileNumber", ArrayType(StringType())),
-        StructField("items", ArrayType(StringType())),
-        StructField("size", ArrayType(LongType())),
-        StructField("isXBRL", ArrayType(IntegerType())),
-        StructField("isInlineXBRL", ArrayType(IntegerType())),
-        StructField("primaryDocument", ArrayType(StringType())),
-        StructField("primaryDocDescription", ArrayType(StringType())),
+        StructField(name, ArrayType(StringType()))
+        for name in (
+            "accessionNumber",
+            "filingDate",
+            "reportDate",
+            "acceptanceDateTime",
+            "act",
+            "form",
+            "fileNumber",
+            "items",
+            "size",
+            "isXBRL",
+            "isInlineXBRL",
+            "primaryDocument",
+            "primaryDocDescription",
+        )
     ]
 )
 

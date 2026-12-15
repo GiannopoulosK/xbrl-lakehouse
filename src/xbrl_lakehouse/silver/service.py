@@ -61,8 +61,14 @@ class SubmissionsParser(BronzeParser):
             sf.col("dataset") == SubmissionsParser.MAIN,
             sf.from_json("content", SUBMISSIONS_JSON)["filings"]["recent"],
         ).otherwise(sf.from_json("content", FILING_ARRAYS))
+        # A missing array counts as empty, so arrays_zip pads its values with
+        # nulls; one null array would make the whole zip null.
+        no_values = sf.array().cast("array<string>")
         zipped = sf.arrays_zip(
-            *(arrays[f.name].alias(f.name) for f in FILING_ARRAYS.fields)
+            *(
+                sf.coalesce(arrays[f.name], no_values).alias(f.name)
+                for f in FILING_ARRAYS.fields
+            )
         )
         exploded = bronze.where(
             sf.col("dataset").isin(SubmissionsParser.MAIN, SubmissionsParser.HISTORY)
@@ -99,11 +105,13 @@ class SubmissionsParser(BronzeParser):
             text(column=field(name="act")).alias("act"),
             text(column=field(name="fileNumber")).alias("file_number"),
             text(column=field(name="items")).alias("items"),
-            field(name="size").alias("size_bytes"),
-            sf.coalesce(field(name="isXBRL") == 1, sf.lit(False)).alias("is_xbrl"),
-            sf.coalesce(field(name="isInlineXBRL") == 1, sf.lit(False)).alias(
-                "is_inline_xbrl"
+            field(name="size").try_cast("bigint").alias("size_bytes"),
+            sf.coalesce(field(name="isXBRL").try_cast("int") == 1, sf.lit(False)).alias(
+                "is_xbrl"
             ),
+            sf.coalesce(
+                field(name="isInlineXBRL").try_cast("int") == 1, sf.lit(False)
+            ).alias("is_inline_xbrl"),
             text(column=field(name="primaryDocument")).alias("primary_document"),
             text(column=field(name="primaryDocDescription")).alias(
                 "primary_doc_description"

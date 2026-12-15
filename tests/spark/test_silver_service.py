@@ -11,6 +11,7 @@ from tests.spark.conftest import (
     RUN,
     column_types,
     created_table,
+    edgar_rows,
     silver_config,
 )
 from xbrl_lakehouse.bronze.service import BronzeLoader
@@ -102,6 +103,34 @@ def test_filing_fields_are_typed_and_cleaned(bronze_submissions: DataFrame) -> N
     )
     assert row.ingest_run_id == RUN.run_id
     assert row.pipeline_version == 1
+
+
+def test_a_missing_or_mistyped_field_loses_only_that_value(
+    spark: SparkSession, tmp_path: Path
+) -> None:
+    document = load(name=f"submissions_CIK{GOPRO}.json")
+    recent = document["filings"]["recent"]
+    del recent["act"]
+    index = recent["accessionNumber"].index(GOPRO_10KA)
+    recent["size"][index] = "x"
+    recent["isXBRL"][index] = "yes"
+    path = tmp_path / "edgar/2026-12-20/20261220T090000Z-later/"
+    path.mkdir(parents=True)
+    (path / f"submissions_CIK{GOPRO}.json").write_text(json.dumps(document))
+
+    filings = SubmissionsParser.filings(
+        bronze=edgar_rows(spark=spark, root=tmp_path), pipeline_version=1
+    ).collect()
+
+    # Before, one null array (a missing field, or one element of the wrong type)
+    # made arrays_zip null and dropped every filing of the file.
+    assert len(filings) == len(recent["accessionNumber"])
+    assert all(r.act is None for r in filings)
+    damaged = next(r for r in filings if r.accession_number == GOPRO_10KA)
+    assert (damaged.size_bytes, damaged.is_xbrl) == (None, False)
+    assert damaged.form_type == "10-K/A"
+    others = [r for r in filings if r.accession_number != GOPRO_10KA]
+    assert all(isinstance(r.size_bytes, int) for r in others)
 
 
 def test_entities_come_from_main_files_only(bronze_submissions: DataFrame) -> None:
