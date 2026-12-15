@@ -126,7 +126,9 @@ class SilverConfig(BaseModel):
 
     # Bump when a change to the Silver logic should rebuild Silver from Bronze.
     # Rows of each version sit side by side, and each version has its own
-    # checkpoints, so a new version reloads every Bronze row.
+    # checkpoints, so a new version reloads every Bronze row. Bump the
+    # pipeline_version var in dbt/dbt_project.yml with it, so Gold reads the new
+    # rows (a unit test checks they are equal).
     PIPELINE_VERSION: ClassVar[int] = 1
 
     catalog: str = Field(min_length=1)
