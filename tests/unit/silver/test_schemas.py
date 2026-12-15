@@ -17,15 +17,15 @@ def config() -> SilverConfig:
 def test_locations_follow_the_target_schemas() -> None:
     c = config()
 
-    assert c.bronze_table(SilverStream.SUBMISSIONS) == (
+    assert c.bronze_table(stream=SilverStream.SUBMISSIONS) == (
         "xbrl_lakehouse.dev_me_bronze.edgar_submissions"
     )
-    assert c.bronze_table(SilverStream.COMPANYFACTS) == (
+    assert c.bronze_table(stream=SilverStream.COMPANYFACTS) == (
         "xbrl_lakehouse.dev_me_bronze.edgar_companyfacts"
     )
-    assert c.table(FILINGS) == "xbrl_lakehouse.dev_me_silver.filings"
-    assert c.table(ENTITIES) == "xbrl_lakehouse.dev_me_silver.entities"
-    assert c.table(FACTS) == "xbrl_lakehouse.dev_me_silver.facts"
+    assert c.table(table=FILINGS) == "xbrl_lakehouse.dev_me_silver.filings"
+    assert c.table(table=ENTITIES) == "xbrl_lakehouse.dev_me_silver.entities"
+    assert c.table(table=FACTS) == "xbrl_lakehouse.dev_me_silver.facts"
 
 
 def test_each_pipeline_version_has_its_own_checkpoints() -> None:
@@ -33,11 +33,11 @@ def test_each_pipeline_version_has_its_own_checkpoints() -> None:
     v2 = v1.model_copy(update={"pipeline_version": 2})
 
     assert v1.pipeline_version == SilverConfig.PIPELINE_VERSION == 1
-    assert v1.checkpoint(SilverStream.SUBMISSIONS) == (
+    assert v1.checkpoint(stream=SilverStream.SUBMISSIONS) == (
         "/Volumes/xbrl_lakehouse/dev_me_ops/checkpoints/silver/v1/submissions"
     )
-    assert v2.checkpoint(SilverStream.SUBMISSIONS) != v1.checkpoint(
-        SilverStream.SUBMISSIONS
+    assert v2.checkpoint(stream=SilverStream.SUBMISSIONS) != v1.checkpoint(
+        stream=SilverStream.SUBMISSIONS
     )
 
 

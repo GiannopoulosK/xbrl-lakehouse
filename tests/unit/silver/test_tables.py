@@ -39,7 +39,9 @@ def test_ddl_declares_provenance_and_non_null_keys(table: SilverTable) -> None:
 
 
 def test_merge_updates_only_newer_changed_rows_and_keeps_derived_columns() -> None:
-    sql = FILINGS.merge_statement("cat.silver.filings", "batch", COLUMNS)
+    sql = FILINGS.merge_statement(
+        full_name="cat.silver.filings", source="batch", columns=COLUMNS
+    )
 
     assert "ON t.`pipeline_version` = s.`pipeline_version` AND t.`entity_id`" in sql
     assert "WHEN MATCHED AND s.ingest_run_id > t.ingest_run_id AND NOT (" in sql
@@ -54,12 +56,14 @@ def test_merge_updates_only_newer_changed_rows_and_keeps_derived_columns() -> No
 
 
 def test_data_columns_leave_out_keys_provenance_and_derived() -> None:
-    assert FILINGS.data_columns(COLUMNS) == ["form_type"]
-    assert "amends_accession" not in FILINGS.written_columns(COLUMNS)
+    assert FILINGS.data_columns(columns=COLUMNS) == ["form_type"]
+    assert "amends_accession" not in FILINGS.written_columns(columns=COLUMNS)
 
 
 def test_insert_only_merge_never_updates() -> None:
-    sql = FACTS.merge_statement("cat.silver.facts", "batch", ["fact_key", "value"])
+    sql = FACTS.merge_statement(
+        full_name="cat.silver.facts", source="batch", columns=["fact_key", "value"]
+    )
 
     assert "WHEN MATCHED" not in sql
     assert "WHEN NOT MATCHED\n  THEN INSERT (`fact_key`, `value`)" in sql

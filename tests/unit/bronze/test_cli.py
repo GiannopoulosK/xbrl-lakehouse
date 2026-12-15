@@ -19,7 +19,7 @@ ARGS = [
 
 
 def test_parse_config() -> None:
-    config = BronzeCli.parse_config(ARGS)
+    config = BronzeCli.parse_config(argv=ARGS)
 
     assert config.companyfacts.table == "xbrl_lakehouse.bronze.edgar_companyfacts"
     assert config.landing_root == "/Volumes/xbrl_lakehouse/landing/raw_files"
@@ -29,14 +29,14 @@ def test_parse_config() -> None:
 
 def test_every_location_is_required() -> None:
     with pytest.raises(SystemExit):
-        BronzeCli.parse_config(ARGS[:-2])
+        BronzeCli.parse_config(argv=ARGS[:-2])
 
 
 def test_abbreviated_flags_are_refused() -> None:
     args = ["--ops" if a == "--ops-schema" else a for a in ARGS]
 
     with pytest.raises(SystemExit):
-        BronzeCli.parse_config(args)
+        BronzeCli.parse_config(argv=args)
 
 
 def test_a_value_the_config_refuses_is_a_usage_error(
@@ -45,7 +45,7 @@ def test_a_value_the_config_refuses_is_a_usage_error(
     args = ["/tmp/landing" if a.endswith("raw_files") else a for a in ARGS]
 
     with pytest.raises(SystemExit) as exit_info:
-        BronzeCli.parse_config(args)
+        BronzeCli.parse_config(argv=args)
 
     assert exit_info.value.code == 2
     assert "--landing-root: " in capsys.readouterr().err

@@ -60,9 +60,9 @@ class Universe(BaseModel):
         return companies
 
     @classmethod
-    def load(cls, path: Path = DEFAULT_UNIVERSE_PATH) -> "Universe":
+    def load(cls, *, path: Path = DEFAULT_UNIVERSE_PATH) -> "Universe":
         with path.open("rb") as f:
             return cls.model_validate(tomllib.load(f))
 
-    def companies_for(self, source: str) -> tuple[Company, ...]:
+    def companies_for(self, *, source: str) -> tuple[Company, ...]:
         return tuple(c for c in self.companies if c.source == source)

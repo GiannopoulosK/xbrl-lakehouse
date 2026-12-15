@@ -47,39 +47,41 @@ def fixture_tables(
         catalog="spark_catalog", silver_schema=SCHEMA, ops_schema=SCHEMA, run_id="r"
     )
     parsed = {
-        FACTS: FactsParser.facts(bronze_companyfacts, 1),
-        FILINGS: SubmissionsParser.filings(bronze_submissions, 1).withColumn(
-            "amends_accession", sf.lit(None).cast("string")
-        ),
+        FACTS: FactsParser.facts(bronze=bronze_companyfacts, pipeline_version=1),
+        FILINGS: SubmissionsParser.filings(
+            bronze=bronze_submissions, pipeline_version=1
+        ).withColumn("amends_accession", sf.lit(None).cast("string")),
     }
     for table, rows in parsed.items():
-        name = config.table(table)
+        name = config.table(table=table)
         spark.sql(f"DROP TABLE IF EXISTS {name}")
-        table.create(spark, name)
+        table.create(spark=spark, full_name=name)
         rows.select(*spark.table(name).columns).write.mode("append").saveAsTable(name)
     return config
 
 
 @pytest.fixture(scope="module")
 def facts(spark: SparkSession, fixture_tables: MetricsConfig) -> DataFrame:
-    return spark.table(fixture_tables.table(FACTS))
+    return spark.table(fixture_tables.table(table=FACTS))
 
 
 @pytest.fixture(scope="module")
 def filings(spark: SparkSession, fixture_tables: MetricsConfig) -> DataFrame:
-    return spark.table(fixture_tables.table(FILINGS))
+    return spark.table(fixture_tables.table(table=FILINGS))
 
 
 @pytest.fixture(scope="module")
 def mapping(spark: SparkSession) -> DataFrame:
-    return MetricResolver.mapping_frame(spark, MetricMapping.load())
+    return MetricResolver.mapping_frame(spark=spark, mapping=MetricMapping.load())
 
 
 @pytest.fixture(scope="module")
 def resolution(
     facts: DataFrame, filings: DataFrame, mapping: DataFrame
 ) -> MetricResolution:
-    return MetricResolver.resolve(facts, filings, mapping, 1)
+    return MetricResolver.resolve(
+        facts=facts, filings=filings, mapping=mapping, mapping_version=1
+    )
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +90,7 @@ def values(resolution: MetricResolution) -> list[Row]:
 
 
 def value_of(
-    rows: list[Row], entity: str, metric: str, end: str, accession: str
+    *, rows: list[Row], entity: str, metric: str, end: str, accession: str
 ) -> Row:
     found = [
         r
@@ -103,14 +105,14 @@ def value_of(
 def test_outputs_have_exactly_the_table_columns(
     spark: SparkSession, mapping: DataFrame, resolution: MetricResolution
 ) -> None:
-    assert column_types(mapping.schema) == column_types(
-        created_table(spark, METRIC_MAPPING)
+    assert column_types(schema=mapping.schema) == column_types(
+        schema=created_table(spark=spark, table=METRIC_MAPPING)
     )
-    assert column_types(resolution.values.schema) == column_types(
-        created_table(spark, METRIC_VALUES)
+    assert column_types(schema=resolution.values.schema) == column_types(
+        schema=created_table(spark=spark, table=METRIC_VALUES)
     )
-    assert column_types(resolution.quarantine.schema) == column_types(
-        created_table(spark, FACTS_QUARANTINE)
+    assert column_types(schema=resolution.quarantine.schema) == column_types(
+        schema=created_table(spark=spark, table=FACTS_QUARANTINE)
     )
 
 
@@ -124,8 +126,20 @@ def test_the_value_key_hashes_entity_metric_period_and_filing(
     values: list[Row],
 ) -> None:
     accession = "0000320193-24-000123"
-    revenue = value_of(values, APPLE, "revenue", "2024-09-28", accession)
-    assets = value_of(values, APPLE, "total_assets", "2024-09-28", accession)
+    revenue = value_of(
+        rows=values,
+        entity=APPLE,
+        metric="revenue",
+        end="2024-09-28",
+        accession=accession,
+    )
+    assets = value_of(
+        rows=values,
+        entity=APPLE,
+        metric="total_assets",
+        end="2024-09-28",
+        accession=accession,
+    )
 
     # Gold keeps this key as history_key: changing how it is built changes
     # every history row's key.
@@ -137,8 +151,20 @@ def test_the_value_key_hashes_entity_metric_period_and_filing(
 
 def test_values_of_an_annual_report(values: list[Row]) -> None:
     accession = "0000320193-24-000123"
-    revenue = value_of(values, APPLE, "revenue", "2024-09-28", accession)
-    equity = value_of(values, APPLE, "total_equity", "2024-09-28", accession)
+    revenue = value_of(
+        rows=values,
+        entity=APPLE,
+        metric="revenue",
+        end="2024-09-28",
+        accession=accession,
+    )
+    equity = value_of(
+        rows=values,
+        entity=APPLE,
+        metric="total_equity",
+        end="2024-09-28",
+        accession=accession,
+    )
 
     assert revenue.value == Decimal("391035000000")
     assert revenue.period_start == date(2023, 10, 1)
@@ -150,12 +176,24 @@ def test_values_of_an_annual_report(values: list[Row]) -> None:
     assert equity.mapping_id == "total_equity:us-gaap:StockholdersEquity"
     assert equity.mapping_confidence == "medium"
     # The comparative year in the same filing is a row of its own.
-    prior = value_of(values, APPLE, "revenue", "2023-09-30", accession)
+    prior = value_of(
+        rows=values,
+        entity=APPLE,
+        metric="revenue",
+        end="2023-09-30",
+        accession=accession,
+    )
     assert prior.value == Decimal("383285000000")
 
 
 def test_the_lowest_priority_present_wins(values: list[Row]) -> None:
-    revenue = value_of(values, WALMART, "revenue", "2026-01-31", "0000104169-26-000055")
+    revenue = value_of(
+        rows=values,
+        entity=WALMART,
+        metric="revenue",
+        end="2026-01-31",
+        accession="0000104169-26-000055",
+    )
 
     assert revenue.mapping_id == "revenue:us-gaap:Revenues"
     assert revenue.value == Decimal("713163000000")
@@ -173,7 +211,11 @@ def test_only_fiscal_years_are_resolved(values: list[Row]) -> None:
 
 def test_total_liabilities_is_derived_when_not_reported(values: list[Row]) -> None:
     liabilities = value_of(
-        values, HONEYWELL, "total_liabilities", "2025-12-31", "0000773840-26-000013"
+        rows=values,
+        entity=HONEYWELL,
+        metric="total_liabilities",
+        end="2025-12-31",
+        accession="0000773840-26-000013",
     )
 
     assert liabilities.is_derived
@@ -186,7 +228,11 @@ def test_total_liabilities_is_derived_when_not_reported(values: list[Row]) -> No
     assert liabilities.mapping_id is None
     assert liabilities.mapping_confidence == "medium"
     reported = value_of(
-        values, APPLE, "total_liabilities", "2024-09-28", "0000320193-24-000123"
+        rows=values,
+        entity=APPLE,
+        metric="total_liabilities",
+        end="2024-09-28",
+        accession="0000320193-24-000123",
     )
     assert not reported.is_derived
 
@@ -195,7 +241,11 @@ def test_a_metric_missing_from_an_annual_report_is_an_explicit_null(
     values: list[Row],
 ) -> None:
     operating = value_of(
-        values, EXXON, "operating_income", "2025-12-31", "0000034088-26-000045"
+        rows=values,
+        entity=EXXON,
+        metric="operating_income",
+        end="2025-12-31",
+        accession="0000034088-26-000045",
     )
 
     assert operating.value is None
@@ -211,10 +261,18 @@ def test_a_metric_missing_from_an_annual_report_is_an_explicit_null(
 
 def test_an_amendment_adds_its_own_row(values: list[Row]) -> None:
     original = value_of(
-        values, GOPRO, "net_income", "2025-12-31", "0001500435-26-000006"
+        rows=values,
+        entity=GOPRO,
+        metric="net_income",
+        end="2025-12-31",
+        accession="0001500435-26-000006",
     )
     amended = value_of(
-        values, GOPRO, "net_income", "2025-12-31", "0001500435-26-000068"
+        rows=values,
+        entity=GOPRO,
+        metric="net_income",
+        end="2025-12-31",
+        accession="0001500435-26-000068",
     )
 
     assert (original.value, amended.value) == (
@@ -252,14 +310,14 @@ def fact_row(**overrides: Any) -> dict[str, Any]:
     return row
 
 
-def synthetic(spark: SparkSession, *rows: dict[str, Any]) -> DataFrame:
-    schema = created_table(spark, FACTS)
+def synthetic(*rows: dict[str, Any], spark: SparkSession) -> DataFrame:
+    schema = created_table(spark=spark, table=FACTS)
     return spark.createDataFrame(
         [tuple(r[f.name] for f in schema.fields) for r in rows], schema
     )
 
 
-def no_filings(filings: DataFrame) -> DataFrame:
+def no_filings(*, filings: DataFrame) -> DataFrame:
     return filings.limit(0)
 
 
@@ -267,7 +325,6 @@ def test_different_values_at_one_priority_are_a_conflict(
     spark: SparkSession, filings: DataFrame, mapping: DataFrame
 ) -> None:
     facts = synthetic(
-        spark,
         fact_row(fact_key="a", unit="USD", value=Decimal("100")),
         fact_row(fact_key="b", unit="EUR", value=Decimal("90")),
         # Same value twice is not a conflict.
@@ -278,9 +335,15 @@ def test_different_values_at_one_priority_are_a_conflict(
             period_start=None,
             unit="USD",
         ),
+        spark=spark,
     )
 
-    result = MetricResolver.resolve(facts, no_filings(filings), mapping, 1)
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
     values = {r.canonical_metric: r for r in result.values.collect()}
     quarantine = result.quarantine.collect()
 
@@ -298,7 +361,6 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
     spark: SparkSession, filings: DataFrame, mapping: DataFrame
 ) -> None:
     facts = synthetic(
-        spark,
         fact_row(fact_key="shares", unit="shares"),
         fact_row(
             fact_key="late",
@@ -307,9 +369,15 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
             filed_date=date(2024, 6, 1),
         ),
         fact_row(fact_key="ok", concept="OperatingIncomeLoss"),
+        spark=spark,
     )
 
-    result = MetricResolver.resolve(facts, no_filings(filings), mapping, 1)
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
 
     assert {(r.fact_key, r.rule_id) for r in result.quarantine.collect()} == {
         ("shares", "non_currency_unit"),
@@ -336,9 +404,10 @@ def test_sign_multiplier_and_entity_scope(
         mapping_rationale="Test row with the opposite sign convention.",
         mapping_version=1,
     )
-    mapping = MetricResolver.mapping_frame(spark, MetricMapping(rows=(row,)))
+    mapping = MetricResolver.mapping_frame(
+        spark=spark, mapping=MetricMapping(rows=(row,))
+    )
     facts = synthetic(
-        spark,
         fact_row(fact_key="x", taxonomy="ext", concept="OperatingLossGain"),
         fact_row(
             fact_key="y",
@@ -346,9 +415,15 @@ def test_sign_multiplier_and_entity_scope(
             concept="OperatingLossGain",
             entity_id="0000000002",
         ),
+        spark=spark,
     )
 
-    result = MetricResolver.resolve(facts, no_filings(filings), mapping, 1)
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
 
     assert [(r.entity_id, r.value) for r in result.values.collect()] == [
         (entity, Decimal("-100"))
@@ -368,11 +443,11 @@ def test_builder_replaces_its_rows_and_records_quality_results(
         run_id="run-1",
     )
     for table, rows in ((FACTS, facts), (FILINGS, filings)):
-        rows.write.saveAsTable(config.table(table))
+        rows.write.saveAsTable(config.table(table=table))
 
-    first = MetricsBuilder(spark, config).build()
+    first = MetricsBuilder(spark=spark, config=config).build()
     second = MetricsBuilder(
-        spark, config.model_copy(update={"run_id": "run-2"})
+        spark=spark, config=config.model_copy(update={"run_id": "run-2"})
     ).build()
 
     assert first == second
@@ -380,11 +455,11 @@ def test_builder_replaces_its_rows_and_records_quality_results(
     assert first.values > 0
     assert first.derived > 0
     assert first.nulls["not_reported"] > 0
-    assert spark.table(config.table(METRIC_VALUES)).count() == (
+    assert spark.table(config.table(table=METRIC_VALUES)).count() == (
         first.values + sum(first.nulls.values())
     )
-    assert spark.table(config.table(METRIC_MAPPING)).count() == 12
-    results = spark.table(config.ops_table(DQ_RESULTS))
+    assert spark.table(config.table(table=METRIC_MAPPING)).count() == 12
+    results = spark.table(config.ops_table(table=DQ_RESULTS))
     assert results.where(sf.col("run_id") == "run-2").count() == 6
     not_reported = results.where(
         (sf.col("run_id") == "run-1") & (sf.col("rule_id") == "metric_not_reported")

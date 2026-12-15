@@ -9,7 +9,7 @@ from xbrl_lakehouse.ingest.storage import LocalStorage
 
 
 def record(
-    url: str, sha: str, hour: int, status: FileStatus = FileStatus.UPLOADED
+    *, url: str, sha: str, hour: int, status: FileStatus = FileStatus.UPLOADED
 ) -> ManifestRecord:
     uploaded = status is FileStatus.UPLOADED
     return ManifestRecord(
@@ -33,41 +33,52 @@ def jsonl(*records: ManifestRecord) -> bytes:
 
 @pytest.fixture
 def storage(tmp_path: Path) -> LocalStorage:
-    return LocalStorage(tmp_path)
+    return LocalStorage(root=tmp_path)
 
 
 def test_write_then_read_round_trips(storage: LocalStorage) -> None:
     run = IngestRun(run_id="r1", started_at=datetime(2026, 12, 14, 9, tzinfo=UTC))
-    records = [record("u1", "a", 9), record("u2", "b", 9, FileStatus.UNCHANGED)]
+    records = [
+        record(url="u1", sha="a", hour=9),
+        record(url="u2", sha="b", hour=9, status=FileStatus.UNCHANGED),
+    ]
 
-    location = ManifestStore(storage).write(run, records)
+    location = ManifestStore(storage=storage).write(run=run, records=records)
 
-    assert location == storage.location("manifests/2026-12-14/r1.jsonl")
-    assert ManifestStore(storage).read(ManifestStore.path(run)) == records
+    assert location == storage.location(path="manifests/2026-12-14/r1.jsonl")
+    assert (
+        ManifestStore(storage=storage).read(path=ManifestStore.path(run=run)) == records
+    )
 
 
 def test_parse_skips_blank_and_whitespace_lines() -> None:
     content = (
-        b"\n" + jsonl(record("u1", "a", 9)) + b"   \n" + jsonl(record("u2", "b", 9))
+        b"\n"
+        + jsonl(record(url="u1", sha="a", hour=9))
+        + b"   \n"
+        + jsonl(record(url="u2", sha="b", hour=9))
     )
 
-    assert [r.source_url for r in ManifestStore.parse(content)] == ["u1", "u2"]
+    assert [r.source_url for r in ManifestStore.parse(content=content)] == ["u1", "u2"]
 
 
 def test_latest_upload_is_the_most_recent_per_url(storage: LocalStorage) -> None:
     # Manifests are read in path order, which need not be time order.
-    storage.write("manifests/2026-12-14/b.jsonl", jsonl(record("u1", "old", 8)))
     storage.write(
-        "manifests/2026-12-14/a.jsonl",
-        jsonl(
-            record("u1", "new", 9),
-            record("u1", "x", 10, FileStatus.UNCHANGED),
-            record("u2", "other", 9),
+        path="manifests/2026-12-14/b.jsonl",
+        data=jsonl(record(url="u1", sha="old", hour=8)),
+    )
+    storage.write(
+        path="manifests/2026-12-14/a.jsonl",
+        data=jsonl(
+            record(url="u1", sha="new", hour=9),
+            record(url="u1", sha="x", hour=10, status=FileStatus.UNCHANGED),
+            record(url="u2", sha="other", hour=9),
         ),
     )
-    storage.write("manifests/2026-12-14/notes.txt", b"not a manifest")
+    storage.write(path="manifests/2026-12-14/notes.txt", data=b"not a manifest")
 
-    latest = ManifestStore(storage).latest_uploads()
+    latest = ManifestStore(storage=storage).latest_uploads()
 
     assert {url: r.sha256 for url, r in latest.items()} == {"u1": "new", "u2": "other"}
 
@@ -75,15 +86,18 @@ def test_latest_upload_is_the_most_recent_per_url(storage: LocalStorage) -> None
 def test_landed_files_resolve_unchanged_records_to_the_upload_with_their_hash(
     storage: LocalStorage,
 ) -> None:
-    first = record("u1", "a", 8)
-    changed = record("u1", "b", 9)
-    storage.write("manifests/2026-12-14/run-8.jsonl", jsonl(first))
-    storage.write("manifests/2026-12-14/run-9.jsonl", jsonl(changed))
+    first = record(url="u1", sha="a", hour=8)
+    changed = record(url="u1", sha="b", hour=9)
+    storage.write(path="manifests/2026-12-14/run-8.jsonl", data=jsonl(first))
+    storage.write(path="manifests/2026-12-14/run-9.jsonl", data=jsonl(changed))
     # A later run saw u1 back at hash "a", and u2 uploaded for the first time.
-    later = [record("u1", "a", 10, FileStatus.UNCHANGED), record("u2", "c", 10)]
-    storage.write("manifests/2026-12-14/run-10.jsonl", jsonl(*later))
+    later = [
+        record(url="u1", sha="a", hour=10, status=FileStatus.UNCHANGED),
+        record(url="u2", sha="c", hour=10),
+    ]
+    storage.write(path="manifests/2026-12-14/run-10.jsonl", data=jsonl(*later))
 
-    landed = ManifestStore(storage).landed_files(later)
+    landed = ManifestStore(storage=storage).landed_files(records=later)
 
     assert landed == [first, later[1]]
 
@@ -91,7 +105,7 @@ def test_landed_files_resolve_unchanged_records_to_the_upload_with_their_hash(
 def test_landed_files_reject_an_unchanged_record_with_no_upload(
     storage: LocalStorage,
 ) -> None:
-    orphan = record("u1", "a", 10, FileStatus.UNCHANGED)
+    orphan = record(url="u1", sha="a", hour=10, status=FileStatus.UNCHANGED)
 
     with pytest.raises(ValueError, match="never uploaded"):
-        ManifestStore(storage).landed_files([orphan])
+        ManifestStore(storage=storage).landed_files(records=[orphan])

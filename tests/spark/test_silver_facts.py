@@ -25,22 +25,24 @@ def fixture_fact_count() -> int:
     return count
 
 
-def facts_of(bronze: DataFrame) -> DataFrame:
-    return FactsParser.facts(bronze, 1)
+def facts_of(*, bronze: DataFrame) -> DataFrame:
+    return FactsParser.facts(bronze=bronze, pipeline_version=1)
 
 
 def test_transform_writes_exactly_the_table_columns(
     spark: SparkSession, bronze_companyfacts: DataFrame
 ) -> None:
-    schema = created_table(spark, FACTS)
+    schema = created_table(spark=spark, table=FACTS)
 
-    assert column_types(facts_of(bronze_companyfacts).schema) == column_types(schema)
+    assert column_types(
+        schema=facts_of(bronze=bronze_companyfacts).schema
+    ) == column_types(schema=schema)
 
 
 def test_every_fact_becomes_one_row_with_a_unique_key(
     bronze_companyfacts: DataFrame,
 ) -> None:
-    facts = facts_of(bronze_companyfacts)
+    facts = facts_of(bronze=bronze_companyfacts)
 
     assert facts.count() == fixture_fact_count()
     assert facts.select("fact_key").distinct().count() == fixture_fact_count()
@@ -50,7 +52,7 @@ def test_a_value_repeated_in_later_filings_is_one_row_per_filing(
     bronze_companyfacts: DataFrame,
 ) -> None:
     rows = (
-        facts_of(bronze_companyfacts)
+        facts_of(bronze=bronze_companyfacts)
         .where(
             (sf.col("entity_id") == APPLE)
             & (sf.col("concept") == "NetIncomeLoss")
@@ -77,7 +79,7 @@ def test_a_value_repeated_in_later_filings_is_one_row_per_filing(
 
 
 def test_instants_have_no_start(bronze_companyfacts: DataFrame) -> None:
-    assets = facts_of(bronze_companyfacts).where(sf.col("concept") == "Assets")
+    assets = facts_of(bronze=bronze_companyfacts).where(sf.col("concept") == "Assets")
 
     assert {(r.period_start, r.period_type) for r in assets.collect()} == {
         (None, "instant")
@@ -89,7 +91,7 @@ def test_fact_key_hashes_the_identifying_parts(
 ) -> None:
     keys = {
         (r.concept, r.period_end, r.accession_number): r.fact_key
-        for r in facts_of(bronze_companyfacts)
+        for r in facts_of(bronze=bronze_companyfacts)
         .where(sf.col("entity_id") == APPLE)
         .collect()
     }
@@ -113,7 +115,7 @@ def test_an_amendment_is_its_own_row_next_to_the_original(
     bronze_companyfacts: DataFrame,
 ) -> None:
     rows = (
-        facts_of(bronze_companyfacts)
+        facts_of(bronze=bronze_companyfacts)
         .where(
             (sf.col("entity_id") == GOPRO)
             & (sf.col("concept") == "NetIncomeLoss")
@@ -142,10 +144,10 @@ def test_insert_only_tables_keep_the_oldest_row_of_a_key(
         " source_file_path string, concept string",
     )
 
-    assert [r.concept for r in FACTS.one_per_key(rows).collect()] == ["old"]
+    assert [r.concept for r in FACTS.one_per_key(rows=rows).collect()] == ["old"]
 
 
-def later_apple_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
+def later_apple_file(*, spark: SparkSession, tmp_path: Path) -> DataFrame:
     """A later download of Apple's Company Facts: one new fact, and an existing
     fact whose value is different."""
     document = json.loads((FIXTURES / f"companyfacts_CIK{APPLE}.json").read_text())
@@ -163,23 +165,25 @@ def later_apple_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
     path.mkdir(parents=True)
     (path / f"companyfacts_CIK{APPLE}.json").write_text(json.dumps(document))
     raw = spark.read.format("binaryFile").load(str(path / "*.json"))
-    return BronzeLoader.edgar_files(raw)
+    return BronzeLoader.edgar_files(raw=raw)
 
 
 def test_loader_inserts_new_facts_once_and_never_changes_one(
     spark: SparkSession, tmp_path: Path, bronze_companyfacts: DataFrame
 ) -> None:
     stream = SilverStream.COMPANYFACTS
-    config = silver_config(spark, tmp_path, stream, bronze_companyfacts)
-    loader = SilverLoader(spark, config)
+    config = silver_config(
+        spark=spark, tmp_path=tmp_path, stream=stream, bronze=bronze_companyfacts
+    )
+    loader = SilverLoader(spark=spark, config=config)
     total = fixture_fact_count()
 
-    first = loader.load(stream)
-    second = loader.load(stream)
-    later_apple_file(spark, tmp_path).write.mode("append").saveAsTable(
-        config.bronze_table(stream)
+    first = loader.load(stream=stream)
+    second = loader.load(stream=stream)
+    later_apple_file(spark=spark, tmp_path=tmp_path).write.mode("append").saveAsTable(
+        config.bronze_table(stream=stream)
     )
-    third = loader.load(stream)
+    third = loader.load(stream=stream)
 
     assert first.inserted == {"facts": total}
     assert second.inserted == second.updated == {"facts": 0}
@@ -188,7 +192,7 @@ def test_loader_inserts_new_facts_once_and_never_changes_one(
     assert third.rows == {"facts": total + 1}
     values = {
         r.accession_number: r.value
-        for r in spark.table(config.table(FACTS))
+        for r in spark.table(config.table(table=FACTS))
         .where(
             (sf.col("concept") == "NetIncomeLoss")
             & (sf.col("entity_id") == APPLE)

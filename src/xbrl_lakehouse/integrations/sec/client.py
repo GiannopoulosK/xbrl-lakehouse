@@ -31,6 +31,7 @@ class SecClient:
 
     def __init__(
         self,
+        *,
         settings: SecSettings,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
@@ -42,35 +43,37 @@ class SecClient:
                 follow_redirects=True,
                 transport=transport,
             ),
-            limiter=RateLimiter(settings.max_requests_per_second),
-            retry=RetryPolicy(settings.max_retries),
+            limiter=RateLimiter(max_per_second=settings.max_requests_per_second),
+            retry=RetryPolicy(max_retries=settings.max_retries),
         )
 
-    def get_submissions(self, cik: int) -> SecDocument:
+    def get_submissions(self, *, cik: int) -> SecDocument:
         """The company's filing list: accession numbers, forms, dates, documents."""
         return self._get(
-            f"{self._base_url}/submissions/CIK{SecService.format_cik(cik)}.json"
+            url=f"{self._base_url}/submissions/CIK{SecService.format_cik(cik=cik)}.json"
         )
 
-    def get_submissions_history_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, *, name: str) -> SecDocument:
         """One of the files holding older filings, as named in a submissions document."""
         if not re.fullmatch(SUBMISSIONS_HISTORY_FILE_PATTERN, name):
             raise ValueError(f"not a submissions file name: {name}")
-        return self._get(f"{self._base_url}/submissions/{name}")
+        return self._get(url=f"{self._base_url}/submissions/{name}")
 
-    def get_company_facts(self, cik: int) -> SecDocument:
+    def get_company_facts(self, *, cik: int) -> SecDocument:
         """Every standard-taxonomy XBRL fact the company has reported."""
         return self._get(
-            f"{self._base_url}/api/xbrl/companyfacts/CIK{SecService.format_cik(cik)}.json"
+            url=f"{self._base_url}/api/xbrl/companyfacts/CIK{SecService.format_cik(cik=cik)}.json"
         )
 
-    def _get(self, url: str) -> SecDocument:
+    def _get(self, *, url: str) -> SecDocument:
         try:
-            response = self._adapter.get(url)
+            response = self._adapter.get(url=url)
         except httpx.RequestError as exc:
             # Transport errors, and also a body that does not decode or too many
             # redirects: anything that leaves no usable response.
-            raise SecRequestError(f"GET {url} failed: {exc!r}", url) from exc
+            raise SecRequestError(
+                message=f"GET {url} failed: {exc!r}", url=url
+            ) from exc
 
         status = response.status_code
         if status == 200:
@@ -81,12 +84,12 @@ class SecClient:
             )
         if status == 403:
             raise SecAccessDeniedError(
-                f"GET {url} returned 403. Check SEC_USER_AGENT and the request rate.",
-                url,
+                message=f"GET {url} returned 403. Check SEC_USER_AGENT and the request rate.",
+                url=url,
             )
         if status == 404:
-            raise SecNotFoundError(f"GET {url} returned 404", url)
-        raise SecRequestError(f"GET {url} returned {status}", url)
+            raise SecNotFoundError(message=f"GET {url} returned 404", url=url)
+        raise SecRequestError(message=f"GET {url} returned {status}", url=url)
 
     def close(self) -> None:
         self._adapter.close()

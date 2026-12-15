@@ -32,20 +32,22 @@ def test_streams_write_to_the_target_schemas() -> None:
 def test_streams_read_the_landing_layout() -> None:
     c = config()
 
-    assert c.source(c.companyfacts.glob) == (
+    assert c.source(glob=c.companyfacts.glob) == (
         "/Volumes/xbrl_lakehouse/landing/raw_files/edgar/*/*/companyfacts_*.json"
     )
-    assert c.source(c.manifest.glob) == (
+    assert c.source(glob=c.manifest.glob) == (
         "/Volumes/xbrl_lakehouse/landing/raw_files/manifests/*/*.jsonl"
     )
 
 
 def test_each_stream_has_its_own_checkpoint() -> None:
     c = config()
-    checkpoints = {c.checkpoint(s) for s in (c.companyfacts, c.submissions, c.manifest)}
+    checkpoints = {
+        c.checkpoint(stream=s) for s in (c.companyfacts, c.submissions, c.manifest)
+    }
 
     assert len(checkpoints) == 3
-    assert c.checkpoint(c.manifest) == (
+    assert c.checkpoint(stream=c.manifest) == (
         "/Volumes/xbrl_lakehouse/dev_me_ops/checkpoints/bronze/ingest_manifest"
     )
 

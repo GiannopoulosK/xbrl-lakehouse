@@ -6,7 +6,7 @@ from pyspark.sql import SparkSession, functions as sf
 from xbrl_lakehouse.common.keys import KeyHash
 
 
-def sha256(text: str) -> str:
+def sha256(*, text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -21,7 +21,7 @@ def test_the_key_is_the_sha256_of_the_parts_joined_with_bars(
         KeyHash.sha256(sf.col("entity"), sf.col("end"), sf.col("n")).alias("key")
     ).take(1)[0]["key"]
 
-    assert key == sha256("0000320193|2024-09-28|7")
+    assert key == sha256(text="0000320193|2024-09-28|7")
 
 
 def test_a_null_part_hashes_as_empty_and_keeps_its_place(
@@ -38,4 +38,4 @@ def test_a_null_part_hashes_as_empty_and_keeps_its_place(
         ).collect()
     ]
 
-    assert keys == [sha256("a||b"), sha256("a|b|")]
+    assert keys == [sha256(text="a||b"), sha256(text="a|b|")]

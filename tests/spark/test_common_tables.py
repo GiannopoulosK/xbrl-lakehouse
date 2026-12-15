@@ -27,17 +27,19 @@ def test_every_ddl_file_creates_its_columns_with_comments(
 ) -> None:
     """Spark reads each DDL file as written: the parsed columns, in order, each
     with its comment (tests/unit/common/test_tables.py checks the text)."""
-    table = TableDefinition(f"xbrl_lakehouse.{path.parent.parent.name}", path.stem)
+    table = TableDefinition(
+        package=f"xbrl_lakehouse.{path.parent.parent.name}", name=path.stem
+    )
 
-    schema = created_table(spark, table)
+    schema = created_table(spark=spark, table=table)
 
     assert schema.fieldNames() == [name for name, _ in table.columns]
     assert all(f.metadata.get("comment") for f in schema.fields)
 
 
 class InlineTable(TableDefinition):
-    def __init__(self, ddl: str) -> None:
-        super().__init__("xbrl_lakehouse.common", "inline")
+    def __init__(self, *, ddl: str) -> None:
+        super().__init__(package="xbrl_lakehouse.common", name="inline")
         self._ddl = ddl
 
     @property
@@ -55,7 +57,7 @@ def name(spark: SparkSession) -> str:
 def test_create_adds_new_columns_at_their_ddl_position(
     spark: SparkSession, name: str
 ) -> None:
-    InlineTable(OLD).create(spark, name)
+    InlineTable(ddl=OLD).create(spark=spark, full_name=name)
     spark.sql(f"INSERT INTO {name} VALUES ('a', 'uploaded')")
     new = OLD.replace(
         "  status  STRING COMMENT 'Status'\n",
@@ -64,8 +66,10 @@ def test_create_adds_new_columns_at_their_ddl_position(
         "  extra   BIGINT COMMENT 'Added last'\n",
     )
 
-    InlineTable(new).create(spark, name)
-    InlineTable(new).create(spark, name)  # a second run changes nothing
+    InlineTable(ddl=new).create(spark=spark, full_name=name)
+    InlineTable(ddl=new).create(
+        spark=spark, full_name=name
+    )  # a second run changes nothing
 
     fields = spark.table(name).schema.fields
     assert [(f.name, f.dataType.simpleString()) for f in fields] == [
@@ -86,11 +90,11 @@ def test_create_adds_new_columns_at_their_ddl_position(
 def test_create_refuses_to_add_a_not_null_column(
     spark: SparkSession, name: str
 ) -> None:
-    InlineTable(OLD).create(spark, name)
+    InlineTable(ddl=OLD).create(spark=spark, full_name=name)
     new = OLD.replace(
         "  status  STRING COMMENT 'Status'\n",
         "  status  STRING COMMENT 'Status',\n  n  INT NOT NULL COMMENT 'N'\n",
     )
 
     with pytest.raises(ValueError, match="NOT NULL column n"):
-        InlineTable(new).create(spark, name)
+        InlineTable(ddl=new).create(spark=spark, full_name=name)

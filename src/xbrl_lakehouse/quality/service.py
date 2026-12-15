@@ -11,7 +11,7 @@ class QualityRunner:
     """Applies hard rules to a DataFrame (ADR 9)."""
 
     @staticmethod
-    def apply(rows: DataFrame, rules: Sequence[Rule]) -> tuple[DataFrame, DataFrame]:
+    def apply(*, rows: DataFrame, rules: Sequence[Rule]) -> tuple[DataFrame, DataFrame]:
         """Split rows into those that pass every rule and those that fail one.
 
         The failing rows carry `rule_id` and `reason` of the first rule each
@@ -31,7 +31,7 @@ class QualityRunner:
         return passing, flagged.where(sf.col("rule_id").isNotNull())
 
     @staticmethod
-    def count(rows: DataFrame, rules: Sequence[Rule]) -> list[RuleResult]:
+    def count(*, rows: DataFrame, rules: Sequence[Rule]) -> list[RuleResult]:
         """Each rule's failing rows, for rules that only flag. One aggregation
         for all the rules; checked_count is every row. A row may fail several
         rules and counts for each."""
@@ -54,17 +54,18 @@ class QualityRunner:
 class QualityRecorder:
     """Appends rule outcomes to ops.dq_results."""
 
-    def __init__(self, spark: SparkSession, table: str) -> None:
+    def __init__(self, *, spark: SparkSession, table: str) -> None:
         self._spark = spark
         self._table = table
 
     def record(
         self,
+        *,
         run_id: str,
         results: Sequence[RuleResult],
         pipeline_version: int | None = None,
     ) -> None:
-        DQ_RESULTS.create(self._spark, self._table)
+        DQ_RESULTS.create(spark=self._spark, full_name=self._table)
         if not results:
             return
         rows = [
@@ -91,5 +92,7 @@ class QualityRecorder:
         frame.select(*columns).write.mode("append").saveAsTable(self._table)
 
     @staticmethod
-    def result(rule: RuleSpec, failed: int, checked: int | None = None) -> RuleResult:
+    def result(
+        *, rule: RuleSpec, failed: int, checked: int | None = None
+    ) -> RuleResult:
         return RuleResult(rule=rule, failed_count=failed, checked_count=checked)

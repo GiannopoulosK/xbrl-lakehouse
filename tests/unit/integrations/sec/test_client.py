@@ -22,28 +22,31 @@ def make_settings(**overrides: object) -> SecSettings:
 
 
 def make_client(
+    *,
     handler: Callable[[httpx.Request], httpx.Response],
 ) -> tuple[SecClient, list[httpx.Request]]:
     seen: list[httpx.Request] = []
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx.Request, /) -> httpx.Response:
         seen.append(request)
         return handler(request)
 
-    return SecClient(make_settings(), transport=httpx.MockTransport(recording)), seen
+    return SecClient(
+        settings=make_settings(), transport=httpx.MockTransport(recording)
+    ), seen
 
 
 def test_company_facts_url_user_agent_and_raw_bytes() -> None:
     body = b'{"cik": 320193, "facts": {}}'
     client, seen = make_client(
-        lambda request: httpx.Response(
+        handler=lambda request: httpx.Response(
             200,
             content=body,
             headers={"Last-Modified": "Sat, 12 Dec 2026 10:00:00 GMT"},
         )
     )
 
-    document = client.get_company_facts(320193)
+    document = client.get_company_facts(cik=320193)
 
     assert (
         seen[0].url == "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
@@ -55,17 +58,21 @@ def test_company_facts_url_user_agent_and_raw_bytes() -> None:
 
 
 def test_submissions_url() -> None:
-    client, seen = make_client(lambda request: httpx.Response(200, content=b"{}"))
+    client, seen = make_client(
+        handler=lambda request: httpx.Response(200, content=b"{}")
+    )
 
-    client.get_submissions(104169)
+    client.get_submissions(cik=104169)
 
     assert seen[0].url == "https://data.sec.gov/submissions/CIK0000104169.json"
 
 
 def test_submissions_history_file_url() -> None:
-    client, seen = make_client(lambda request: httpx.Response(200, content=b"{}"))
+    client, seen = make_client(
+        handler=lambda request: httpx.Response(200, content=b"{}")
+    )
 
-    client.get_submissions_history_file("CIK0000104169-submissions-001.json")
+    client.get_submissions_history_file(name="CIK0000104169-submissions-001.json")
 
     assert (
         seen[0].url
@@ -77,10 +84,10 @@ def test_submissions_history_file_url() -> None:
     "name", ["../companyfacts/CIK0000320193.json", "CIK104169-submissions-001.json"]
 )
 def test_submissions_history_file_rejects_other_names(name: str) -> None:
-    client, seen = make_client(lambda request: httpx.Response(200))
+    client, seen = make_client(handler=lambda request: httpx.Response(200))
 
     with pytest.raises(ValueError):
-        client.get_submissions_history_file(name)
+        client.get_submissions_history_file(name=name)
     assert seen == []
 
 
@@ -89,20 +96,20 @@ def test_submissions_history_file_rejects_other_names(name: str) -> None:
     [(403, SecAccessDeniedError), (404, SecNotFoundError), (500, SecRequestError)],
 )
 def test_maps_statuses_to_errors(status: int, error: type[Exception]) -> None:
-    client, _ = make_client(lambda request: httpx.Response(status))
+    client, _ = make_client(handler=lambda request: httpx.Response(status))
 
     with pytest.raises(error):
-        client.get_company_facts(320193)
+        client.get_company_facts(cik=320193)
 
 
 def test_network_failure_becomes_a_request_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx.Request, /) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=request)
 
-    client, _ = make_client(handler)
+    client, _ = make_client(handler=handler)
 
     with pytest.raises(SecRequestError, match="slow"):
-        client.get_submissions(320193)
+        client.get_submissions(cik=320193)
 
 
 @pytest.mark.parametrize(
@@ -111,24 +118,24 @@ def test_network_failure_becomes_a_request_error() -> None:
 def test_an_unreadable_response_becomes_a_request_error(
     error: httpx.RequestError,
 ) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx.Request, /) -> httpx.Response:
         raise error
 
-    client, _ = make_client(handler)
+    client, _ = make_client(handler=handler)
 
     with pytest.raises(SecRequestError):
-        client.get_company_facts(320193)
+        client.get_company_facts(cik=320193)
 
 
 def test_a_corrupt_gzip_body_becomes_a_request_error() -> None:
     client, _ = make_client(
-        lambda request: httpx.Response(
+        handler=lambda request: httpx.Response(
             200, headers={"Content-Encoding": "gzip"}, content=b"not gzip"
         )
     )
 
     with pytest.raises(SecRequestError, match="DecodingError"):
-        client.get_company_facts(320193)
+        client.get_company_facts(cik=320193)
 
 
 @pytest.mark.parametrize("user_agent", ["", "xbrl-lakehouse", "jane@example.com"])
@@ -147,11 +154,13 @@ def test_a_trailing_slash_in_the_base_url_is_ignored() -> None:
     settings = make_settings(base_url="https://sec.test/")
     seen: list[httpx.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx.Request, /) -> httpx.Response:
         seen.append(request)
         return httpx.Response(200, content=b"{}")
 
-    SecClient(settings, transport=httpx.MockTransport(handler)).get_submissions(1)
+    SecClient(
+        settings=settings, transport=httpx.MockTransport(handler)
+    ).get_submissions(cik=1)
 
     assert str(seen[0].url) == "https://sec.test/submissions/CIK0000000001.json"
 

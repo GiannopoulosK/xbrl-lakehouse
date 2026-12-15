@@ -14,7 +14,7 @@ class Rule:
     that fail it, with a `reason` column. Rules are pure and tested locally;
     QualityRunner applies several in one pass."""
 
-    def __init__(self, spec: RuleSpec, check: Check) -> None:
+    def __init__(self, *, spec: RuleSpec, check: Check) -> None:
         self.spec = spec
         self.check = check
 
@@ -27,7 +27,7 @@ class Rule:
         condition, reason = self.check()
         return sf.coalesce(condition, sf.lit(False)), reason
 
-    def failing(self, rows: DataFrame) -> DataFrame:
+    def failing(self, *, rows: DataFrame) -> DataFrame:
         condition, reason = self.fails()
         return rows.where(condition).withColumn("reason", reason)
 
@@ -88,44 +88,44 @@ class CandidateFactRules:
 # fails one rule is quarantined once, under the first rule it fails.
 CANDIDATE_FACT_RULES = (
     Rule(
-        RuleSpec(
+        spec=RuleSpec(
             rule_id="non_currency_unit",
             layer=Layer.SILVER,
             severity=Severity.HARD,
             table_name="silver.facts",
             description="A monetary metric's fact has an ISO 4217 currency unit",
         ),
-        CandidateFactRules.non_currency_unit,
+        check=CandidateFactRules.non_currency_unit,
     ),
     Rule(
-        RuleSpec(
+        spec=RuleSpec(
             rule_id="wrong_period_type",
             layer=Layer.SILVER,
             severity=Severity.HARD,
             table_name="silver.facts",
             description="The fact's period type (instant or duration) is the metric's",
         ),
-        CandidateFactRules.wrong_period_type,
+        check=CandidateFactRules.wrong_period_type,
     ),
     Rule(
-        RuleSpec(
+        spec=RuleSpec(
             rule_id="period_end_before_start",
             layer=Layer.SILVER,
             severity=Severity.HARD,
             table_name="silver.facts",
             description="The period ends on or after it starts",
         ),
-        CandidateFactRules.period_end_before_start,
+        check=CandidateFactRules.period_end_before_start,
     ),
     Rule(
-        RuleSpec(
+        spec=RuleSpec(
             rule_id="implausible_period",
             layer=Layer.SILVER,
             severity=Severity.HARD,
             table_name="silver.facts",
             description="The period ends after 1990 and on or before its filing date",
         ),
-        CandidateFactRules.implausible_period,
+        check=CandidateFactRules.implausible_period,
     ),
 )
 

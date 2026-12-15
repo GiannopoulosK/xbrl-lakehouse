@@ -24,7 +24,7 @@ GOPRO_10K = "0001500435-26-000006"
 WMT_HISTORY = "submissions_history_CIK0000104169-submissions-001.json"
 
 
-def load(name: str) -> Any:
+def load(*, name: str) -> Any:
     return json.loads((FIXTURES / name).read_text())
 
 
@@ -41,7 +41,7 @@ def fixture_filing_count() -> int:
 def test_ddl_comments_every_column_and_keeps_keys_non_null(
     spark: SparkSession, table: SilverTable
 ) -> None:
-    schema = created_table(spark, table)
+    schema = created_table(spark=spark, table=table)
 
     assert all(f.metadata.get("comment") for f in schema.fields)
     assert all(not schema[c].nullable for c in table.key)
@@ -51,27 +51,33 @@ def test_transforms_write_exactly_the_table_columns(
     spark: SparkSession, bronze_submissions: DataFrame
 ) -> None:
     for table, rows in (
-        (FILINGS, SubmissionsParser.filings(bronze_submissions, 1)),
-        (ENTITIES, SubmissionsParser.entities(bronze_submissions, 1)),
+        (
+            FILINGS,
+            SubmissionsParser.filings(bronze=bronze_submissions, pipeline_version=1),
+        ),
+        (
+            ENTITIES,
+            SubmissionsParser.entities(bronze=bronze_submissions, pipeline_version=1),
+        ),
     ):
-        schema = created_table(spark, table)
-        written = table.written_columns(schema.fieldNames())
+        schema = created_table(spark=spark, table=table)
+        written = table.written_columns(columns=schema.fieldNames())
 
-        expected = [(n, t) for n, t in column_types(schema) if n in written]
-        assert column_types(rows.schema) == expected
+        expected = [(n, t) for n, t in column_types(schema=schema) if n in written]
+        assert column_types(schema=rows.schema) == expected
 
 
 def test_every_listed_filing_becomes_a_row(bronze_submissions: DataFrame) -> None:
-    filings = SubmissionsParser.filings(bronze_submissions, 1)
+    filings = SubmissionsParser.filings(bronze=bronze_submissions, pipeline_version=1)
 
     assert filings.count() == fixture_filing_count()
-    history = load(WMT_HISTORY)["accessionNumber"]
+    history = load(name=WMT_HISTORY)["accessionNumber"]
     from_history = filings.where(sf.col("source_file_path").endswith(WMT_HISTORY))
     assert sorted(r.accession_number for r in from_history.collect()) == sorted(history)
 
 
 def test_filing_fields_are_typed_and_cleaned(bronze_submissions: DataFrame) -> None:
-    filings = SubmissionsParser.filings(bronze_submissions, 1)
+    filings = SubmissionsParser.filings(bronze=bronze_submissions, pipeline_version=1)
 
     row = filings.where(sf.col("accession_number") == GOPRO_10KA).first()
 
@@ -101,7 +107,9 @@ def test_filing_fields_are_typed_and_cleaned(bronze_submissions: DataFrame) -> N
 def test_entities_come_from_main_files_only(bronze_submissions: DataFrame) -> None:
     rows = {
         r.entity_id: r
-        for r in SubmissionsParser.entities(bronze_submissions, 1).collect()
+        for r in SubmissionsParser.entities(
+            bronze=bronze_submissions, pipeline_version=1
+        ).collect()
     }
 
     assert sorted(rows) == [
@@ -135,7 +143,7 @@ def test_latest_keeps_the_row_from_the_newest_run(spark: SparkSession) -> None:
         " ingest_run_id string, source_file_path string, form_type string",
     )
 
-    kept = FILINGS.one_per_key(rows).collect()
+    kept = FILINGS.one_per_key(rows=rows).collect()
 
     assert sorted((r.accession_number, r.form_type) for r in kept) == [
         ("a", "new"),
@@ -143,7 +151,7 @@ def test_latest_keeps_the_row_from_the_newest_run(spark: SparkSession) -> None:
     ]
 
 
-def amendment_rows(spark: SparkSession, rows: list[tuple[Any, ...]]) -> DataFrame:
+def amendment_rows(*, spark: SparkSession, rows: list[tuple[Any, ...]]) -> DataFrame:
     return spark.createDataFrame(
         [(1, "1", *row) for row in rows],
         "pipeline_version int, entity_id string, accession_number string,"
@@ -155,8 +163,8 @@ def amendment_rows(spark: SparkSession, rows: list[tuple[Any, ...]]) -> DataFram
 def test_amendment_links_the_latest_earlier_original(spark: SparkSession) -> None:
     fy = date(2025, 12, 31)
     filings = amendment_rows(
-        spark,
-        [
+        spark=spark,
+        rows=[
             ("k1", "10-K", "10-K", False, fy, date(2026, 2, 1)),
             ("k2", "10-K", "10-K", False, fy, date(2026, 3, 1)),
             ("ka", "10-K/A", "10-K", True, fy, date(2026, 4, 1)),
@@ -170,7 +178,7 @@ def test_amendment_links_the_latest_earlier_original(spark: SparkSession) -> Non
 
     links = {
         r.accession_number: r.amends_accession
-        for r in SubmissionsParser.amendment_links(filings).collect()
+        for r in SubmissionsParser.amendment_links(filings=filings).collect()
     }
 
     assert links == {
@@ -185,10 +193,10 @@ def test_amendment_links_the_latest_earlier_original(spark: SparkSession) -> Non
     }
 
 
-def changed_gopro_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
+def changed_gopro_file(*, spark: SparkSession, tmp_path: Path) -> DataFrame:
     """A later download of GoPro's submissions: one new filing, and one
     filing whose description changed."""
-    document = load(f"submissions_CIK{GOPRO}.json")
+    document = load(name=f"submissions_CIK{GOPRO}.json")
     recent = document["filings"]["recent"]
     index = recent["accessionNumber"].index(GOPRO_10KA)
     recent["primaryDocDescription"][index] = "10-K/A, revised"
@@ -200,24 +208,27 @@ def changed_gopro_file(spark: SparkSession, tmp_path: Path) -> DataFrame:
     path.mkdir(parents=True)
     (path / f"submissions_CIK{GOPRO}.json").write_text(json.dumps(document))
     raw = spark.read.format("binaryFile").load(str(path / "*.json"))
-    return BronzeLoader.edgar_files(raw)
+    return BronzeLoader.edgar_files(raw=raw)
 
 
 def test_loader_merges_new_rows_once_and_newer_changes(
     spark: SparkSession, tmp_path: Path, bronze_submissions: DataFrame
 ) -> None:
     config = silver_config(
-        spark, tmp_path, SilverStream.SUBMISSIONS, bronze_submissions
+        spark=spark,
+        tmp_path=tmp_path,
+        stream=SilverStream.SUBMISSIONS,
+        bronze=bronze_submissions,
     )
-    loader = SilverLoader(spark, config)
+    loader = SilverLoader(spark=spark, config=config)
     filings = fixture_filing_count()
 
-    first = loader.load(SilverStream.SUBMISSIONS)
-    second = loader.load(SilverStream.SUBMISSIONS)
-    changed_gopro_file(spark, tmp_path).write.mode("append").saveAsTable(
-        config.bronze_table(SilverStream.SUBMISSIONS)
+    first = loader.load(stream=SilverStream.SUBMISSIONS)
+    second = loader.load(stream=SilverStream.SUBMISSIONS)
+    changed_gopro_file(spark=spark, tmp_path=tmp_path).write.mode("append").saveAsTable(
+        config.bronze_table(stream=SilverStream.SUBMISSIONS)
     )
-    third = loader.load(SilverStream.SUBMISSIONS)
+    third = loader.load(stream=SilverStream.SUBMISSIONS)
 
     assert first.inserted == {"filings": filings, "entities": 5}
     assert first.updated == {"filings": 0, "entities": 0}
@@ -228,7 +239,7 @@ def test_loader_merges_new_rows_once_and_newer_changes(
     assert third.updated == {"filings": 1, "entities": 0}
     assert third.rows == {"filings": filings + 1, "entities": 5}
 
-    table = spark.table(config.table(FILINGS))
+    table = spark.table(config.table(table=FILINGS))
     amendment = table.where(sf.col("accession_number") == GOPRO_10KA).first()
     assert amendment is not None
     assert amendment.amends_accession == GOPRO_10K
@@ -244,13 +255,25 @@ def test_replaying_a_batch_changes_nothing(
 ) -> None:
     """A batch that runs again after a failure, as the stream may do."""
     config = silver_config(
-        spark, tmp_path, SilverStream.SUBMISSIONS, bronze_submissions
+        spark=spark,
+        tmp_path=tmp_path,
+        stream=SilverStream.SUBMISSIONS,
+        bronze=bronze_submissions,
     )
-    loader = SilverLoader(spark, config)
-    loader.load(SilverStream.SUBMISSIONS)
-    versions = {t: loader.table_version(config.table(t)) for t in (FILINGS, ENTITIES)}
+    loader = SilverLoader(spark=spark, config=config)
+    loader.load(stream=SilverStream.SUBMISSIONS)
+    versions = {
+        t: loader.table_version(table=config.table(table=t))
+        for t in (FILINGS, ENTITIES)
+    }
 
-    SilverLoader.merge_batch(config, SilverStream.SUBMISSIONS, bronze_submissions, 0)
+    # As foreachBatch calls it: the batch and its ID by position.
+    SilverLoader.merge_batch(
+        bronze_submissions, 0, config=config, stream=SilverStream.SUBMISSIONS
+    )
 
     for table, version in versions.items():
-        assert loader.merged_rows(config.table(table), since=version) == (0, 0)
+        assert loader.merged_rows(table=config.table(table=table), since=version) == (
+            0,
+            0,
+        )

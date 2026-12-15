@@ -32,12 +32,12 @@ class BronzeQualityChecker:
 
     EXAMPLES = 5
 
-    def __init__(self, spark: SparkSession, config: BronzeConfig) -> None:
+    def __init__(self, *, spark: SparkSession, config: BronzeConfig) -> None:
         self._spark = spark
         self._config = config
 
     @staticmethod
-    def landed_files(edgar: DataFrame, manifest: DataFrame) -> DataFrame:
+    def landed_files(*, edgar: DataFrame, manifest: DataFrame) -> DataFrame:
         """Bronze EDGAR rows, with manifest_sha256: the hash in the upload record
         for the same path, null when no manifest has one."""
         uploads = (
@@ -52,7 +52,7 @@ class BronzeQualityChecker:
         )
 
     @staticmethod
-    def manifest_records(manifest: DataFrame, edgar: DataFrame) -> DataFrame:
+    def manifest_records(*, manifest: DataFrame, edgar: DataFrame) -> DataFrame:
         """Manifest rows, with `loaded`: whether a Bronze row has the path."""
         loaded = edgar.select(sf.col("file_path").alias("path")).distinct()
         return (
@@ -66,7 +66,7 @@ class BronzeQualityChecker:
         )
 
     @staticmethod
-    def latest_downloads(manifest: DataFrame) -> DataFrame:
+    def latest_downloads(*, manifest: DataFrame) -> DataFrame:
         """The latest manifest row of each file the downloader tried: entity,
         dataset and source URL. A submissions document that was uploaded but
         could not be read has an uploaded and a failed row in one run; the failed
@@ -93,20 +93,26 @@ class BronzeQualityChecker:
 
     @staticmethod
     def checks(
-        edgar: DataFrame, manifest: DataFrame
+        *, edgar: DataFrame, manifest: DataFrame
     ) -> list[tuple[DataFrame, Sequence[Rule]]]:
         """Each row set with the rules that run on it."""
         return [
-            (BronzeQualityChecker.landed_files(edgar, manifest), LANDED_FILE_RULES),
-            (BronzeQualityChecker.manifest_records(manifest, edgar), MANIFEST_RULES),
-            (BronzeQualityChecker.latest_downloads(manifest), DOWNLOAD_RULES),
+            (
+                BronzeQualityChecker.landed_files(edgar=edgar, manifest=manifest),
+                LANDED_FILE_RULES,
+            ),
+            (
+                BronzeQualityChecker.manifest_records(manifest=manifest, edgar=edgar),
+                MANIFEST_RULES,
+            ),
+            (BronzeQualityChecker.latest_downloads(manifest=manifest), DOWNLOAD_RULES),
         ]
 
     @staticmethod
-    def results(edgar: DataFrame, manifest: DataFrame) -> list[RuleResult]:
+    def results(*, edgar: DataFrame, manifest: DataFrame) -> list[RuleResult]:
         results: list[RuleResult] = []
-        for rows, rules in BronzeQualityChecker.checks(edgar, manifest):
-            results += QualityRunner.count(rows, rules)
+        for rows, rules in BronzeQualityChecker.checks(edgar=edgar, manifest=manifest):
+            results += QualityRunner.count(rows=rows, rules=rules)
         return results
 
     def run(self) -> list[RuleResult]:
@@ -118,19 +124,21 @@ class BronzeQualityChecker:
         )
         manifest = self._spark.table(config.manifest.table)
         results: list[RuleResult] = []
-        for rows, rules in self.checks(edgar, manifest):
-            counted = QualityRunner.count(rows, rules)
+        for rows, rules in self.checks(edgar=edgar, manifest=manifest):
+            counted = QualityRunner.count(rows=rows, rules=rules)
             results += counted
             for rule, result in zip(rules, counted, strict=True):
                 if result.failed_count:
-                    self._warn(rows, rule, result)
-        QualityRecorder(self._spark, config.dq_results).record(config.run_id, results)
+                    self._warn(rows=rows, rule=rule, result=result)
+        QualityRecorder(spark=self._spark, table=config.dq_results).record(
+            run_id=config.run_id, results=results
+        )
         return results
 
-    def _warn(self, rows: DataFrame, rule: Rule, result: RuleResult) -> None:
+    def _warn(self, *, rows: DataFrame, rule: Rule, result: RuleResult) -> None:
         examples = [
             f"{row['subject']} ({row['reason']})"
-            for row in rule.failing(rows)
+            for row in rule.failing(rows=rows)
             .select("subject", "reason")
             .limit(self.EXAMPLES)
             .collect()

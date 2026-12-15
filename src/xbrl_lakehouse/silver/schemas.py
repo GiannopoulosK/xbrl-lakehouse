@@ -137,13 +137,13 @@ class SilverConfig(BaseModel):
     checkpoint_root: str = Field(pattern=r"^/Volumes/[^/]+/[^/]+/[^/]+")
     pipeline_version: int = PIPELINE_VERSION
 
-    def bronze_table(self, stream: SilverStream) -> str:
+    def bronze_table(self, *, stream: SilverStream) -> str:
         return f"{self.catalog}.{self.bronze_schema}.edgar_{stream.value}"
 
-    def table(self, table: TableDefinition) -> str:
+    def table(self, *, table: TableDefinition) -> str:
         return f"{self.catalog}.{self.silver_schema}.{table.name}"
 
-    def checkpoint(self, stream: SilverStream) -> str:
+    def checkpoint(self, *, stream: SilverStream) -> str:
         root = self.checkpoint_root.rstrip("/")
         return f"{root}/silver/v{self.pipeline_version}/{stream.value}"
 
@@ -312,10 +312,10 @@ class MetricsConfig(BaseModel):
     run_id: str = Field(min_length=1)
     pipeline_version: int = SilverConfig.PIPELINE_VERSION
 
-    def table(self, table: TableDefinition) -> str:
+    def table(self, *, table: TableDefinition) -> str:
         return f"{self.catalog}.{self.silver_schema}.{table.name}"
 
-    def ops_table(self, table: TableDefinition) -> str:
+    def ops_table(self, *, table: TableDefinition) -> str:
         return f"{self.catalog}.{self.ops_schema}.{table.name}"
 
 

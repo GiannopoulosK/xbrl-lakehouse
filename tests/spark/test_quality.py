@@ -23,7 +23,7 @@ def test_candidate_rules(spark: SparkSession) -> None:
     )
 
     failed = {
-        rule.spec.rule_id: [r.id for r in rule.failing(rows).collect()]
+        rule.spec.rule_id: [r.id for r in rule.failing(rows=rows).collect()]
         for rule in CANDIDATE_FACT_RULES
     }
 
@@ -33,7 +33,7 @@ def test_candidate_rules(spark: SparkSession) -> None:
         "period_end_before_start": ["reversed"],
         "implausible_period": ["future"],
     }
-    reason = CANDIDATE_FACT_RULES[0].failing(rows).first()
+    reason = CANDIDATE_FACT_RULES[0].failing(rows=rows).first()
     assert reason is not None
     assert reason.reason == "unit USD/shares is not a currency"
 
@@ -48,28 +48,28 @@ def test_runner_quarantines_a_row_once_under_its_first_rule(
     )
     rules = [
         Rule(
-            RuleSpec(
+            spec=RuleSpec(
                 rule_id="non_currency_unit",
                 layer=Layer.SILVER,
                 severity=Severity.HARD,
                 table_name="t",
                 description="unit is a currency",
             ),
-            CandidateFactRules.non_currency_unit,
+            check=CandidateFactRules.non_currency_unit,
         ),
         Rule(
-            RuleSpec(
+            spec=RuleSpec(
                 rule_id="implausible_period",
                 layer=Layer.SILVER,
                 severity=Severity.HARD,
                 table_name="t",
                 description="period is plausible",
             ),
-            CandidateFactRules.implausible_period,
+            check=CandidateFactRules.implausible_period,
         ),
     ]
 
-    passing, failing = QualityRunner.apply(rows, rules)
+    passing, failing = QualityRunner.apply(rows=rows, rules=rules)
 
     assert [r.id for r in passing.collect()] == ["b"]
     assert passing.columns == rows.columns

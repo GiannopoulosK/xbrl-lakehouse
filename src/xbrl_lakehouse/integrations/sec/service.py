@@ -8,14 +8,14 @@ class SecService:
     """Knowledge about EDGAR's documents that goes beyond fetching them."""
 
     @staticmethod
-    def format_cik(cik: int) -> str:
+    def format_cik(*, cik: int) -> str:
         """The 10-digit, zero-padded form EDGAR uses in URLs and file names."""
         if cik <= 0 or cik >= 10**10:
             raise ValueError(f"not a valid CIK: {cik}")
         return f"{cik:010d}"
 
     @staticmethod
-    def submissions_history_files(document: SecDocument) -> list[str]:
+    def submissions_history_files(*, document: SecDocument) -> list[str]:
         """Names of the files that hold a company's older filings.
 
         A submissions document lists only the most recent filings (about 1,000).
@@ -25,6 +25,7 @@ class SecService:
             submissions = Submissions.model_validate_json(document.content)
         except ValidationError as exc:
             raise SecResponseError(
-                f"{document.url} is not a submissions document: {exc}", document.url
+                message=f"{document.url} is not a submissions document: {exc}",
+                url=document.url,
             ) from exc
         return [f.name for f in submissions.filings.files]

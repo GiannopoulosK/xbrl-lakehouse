@@ -58,24 +58,26 @@ class EdgarFixtureFreezer:
         "dei": ("EntityCommonStockSharesOutstanding",),
     }
 
-    def __init__(self, storage: Storage, out_dir: Path) -> None:
+    def __init__(self, *, storage: Storage, out_dir: Path) -> None:
         self._storage = storage
-        self._manifests = ManifestStore(storage)
+        self._manifests = ManifestStore(storage=storage)
         self._out_dir = out_dir
-        self._root = storage.location("").rstrip("/") + "/"
+        self._root = storage.location(path="").rstrip("/") + "/"
         self._provenance: list[str] = []
 
-    def freeze(self, manifest_path: str) -> None:
-        records = self._manifests.landed_files(self._manifests.read(manifest_path))
+    def freeze(self, *, manifest_path: str) -> None:
+        records = self._manifests.landed_files(
+            records=self._manifests.read(path=manifest_path)
+        )
         by_entity: dict[str, list[ManifestRecord]] = defaultdict(list)
         for record in records:
             by_entity[record.entity_id].append(record)
         self._out_dir.mkdir(parents=True, exist_ok=True)
         for entity_id in sorted(by_entity):
-            self._freeze_entity(by_entity[entity_id])
-        self._write_provenance(manifest_path)
+            self._freeze_entity(records=by_entity[entity_id])
+        self._write_provenance(manifest_path=manifest_path)
 
-    def trim_company_facts(self, document: Json) -> tuple[Json, set[str]]:
+    def trim_company_facts(self, *, document: Json) -> tuple[Json, set[str]]:
         trimmed: Json = {k: v for k, v in document.items() if k != "facts"}
         trimmed["facts"] = {}
         accessions: set[str] = set()
@@ -100,7 +102,7 @@ class EdgarFixtureFreezer:
         return trimmed, accessions
 
     def trim_filings(
-        self, columns: Json, accessions: set[str], unrelated: int
+        self, *, columns: Json, accessions: set[str], unrelated: int
     ) -> tuple[Json, set[str]]:
         """Keep the rows of EDGAR's column-wise filing table that match accessions,
         plus the first `unrelated` other rows."""
@@ -115,46 +117,60 @@ class EdgarFixtureFreezer:
         trimmed = {name: [values[i] for i in keep] for name, values in columns.items()}
         return trimmed, {columns["accessionNumber"][i] for i in keep}
 
-    def _freeze_entity(self, records: list[ManifestRecord]) -> None:
+    def _freeze_entity(self, *, records: list[ManifestRecord]) -> None:
         by_dataset = defaultdict(list)
         for record in records:
             by_dataset[record.dataset].append(record)
         facts_record = by_dataset[EdgarDataset.COMPANYFACTS][0]
-        facts, accessions = self.trim_company_facts(self._load(facts_record))
+        facts, accessions = self.trim_company_facts(
+            document=self._load(record=facts_record)
+        )
         self._write(
-            facts_record, facts, f"concepts and periods ending >= {self.MIN_PERIOD_END}"
+            record=facts_record,
+            document=facts,
+            rule=f"concepts and periods ending >= {self.MIN_PERIOD_END}",
         )
 
         submissions_record = by_dataset[EdgarDataset.SUBMISSIONS][0]
-        submissions = self._load(submissions_record)
+        submissions = self._load(record=submissions_record)
         recent, found = self.trim_filings(
-            submissions["filings"]["recent"], accessions, self.UNRELATED_FILINGS
+            columns=submissions["filings"]["recent"],
+            accessions=accessions,
+            unrelated=self.UNRELATED_FILINGS,
         )
         submissions["filings"]["recent"] = recent
-        self._write(submissions_record, submissions, "filings referenced by the facts")
+        self._write(
+            record=submissions_record,
+            document=submissions,
+            rule="filings referenced by the facts",
+        )
 
         missing = accessions - found
         for record in sorted(
             by_dataset[EdgarDataset.SUBMISSIONS_HISTORY], key=lambda r: r.path or ""
         ):
-            history = self._load(record)
+            history = self._load(record=record)
             if not missing & set(history["accessionNumber"]):
                 continue
-            trimmed, kept = self.trim_filings(history, missing, 0)
+            trimmed, kept = self.trim_filings(
+                columns=history, accessions=missing, unrelated=0
+            )
             missing -= kept
-            self._write(record, trimmed, "filings referenced by the facts")
+            self._write(
+                record=record, document=trimmed, rule="filings referenced by the facts"
+            )
         if missing:
             raise ValueError(f"{len(missing)} accessions not in any filing list")
 
-    def _load(self, record: ManifestRecord) -> Json:
-        content = self._storage.read(self._relative(record))
+    def _load(self, *, record: ManifestRecord) -> Json:
+        content = self._storage.read(path=self._relative(record=record))
         if hashlib.sha256(content).hexdigest() != record.sha256:
             raise ValueError(f"{record.path} does not match its manifest hash")
         document: Json = json.loads(content)
         return document
 
-    def _write(self, record: ManifestRecord, document: Json, rule: str) -> None:
-        name = self._relative(record).rsplit("/", 1)[-1]
+    def _write(self, *, record: ManifestRecord, document: Json, rule: str) -> None:
+        name = self._relative(record=record).rsplit("/", 1)[-1]
         body = (json.dumps(document, indent=1, ensure_ascii=False) + "\n").encode()
         (self._out_dir / name).write_bytes(body)
         self._provenance.append(
@@ -162,12 +178,12 @@ class EdgarFixtureFreezer:
             f"| `{(record.sha256 or '')[:16]}` | {rule} |"
         )
 
-    def _relative(self, record: ManifestRecord) -> str:
+    def _relative(self, *, record: ManifestRecord) -> str:
         if record.path is None:
             raise ValueError(f"{record.source_url} has no landed file")
         return record.path.removeprefix(self._root)
 
-    def _write_provenance(self, manifest_path: str) -> None:
+    def _write_provenance(self, *, manifest_path: str) -> None:
         run_id = manifest_path.rsplit("/", 1)[-1].removesuffix(".jsonl")
         lines = [
             "# EDGAR fixtures",
@@ -200,7 +216,7 @@ class EdgarFixtureFreezer:
         (self._out_dir / "PROVENANCE.md").write_text("\n".join(lines))
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         parser = argparse.ArgumentParser(description=EdgarFixtureFreezer.__doc__)
         parser.add_argument(
             "manifest", help="manifest path relative to the landing root"
@@ -218,12 +234,14 @@ class EdgarFixtureFreezer:
         args = parser.parse_args(argv)
         storage: Storage
         if args.local_dir:
-            storage = LocalStorage(args.local_dir)
+            storage = LocalStorage(root=args.local_dir)
         else:
-            client = DatabricksClient.from_settings(DatabricksSettings())
+            client = DatabricksClient.from_settings(settings=DatabricksSettings())
             root = args.landing_root or IngestSettings().landing_root
-            storage = VolumeStorage(client, root)
-        EdgarFixtureFreezer(storage, args.out).freeze(args.manifest)
+            storage = VolumeStorage(client=client, root=root)
+        EdgarFixtureFreezer(storage=storage, out_dir=args.out).freeze(
+            manifest_path=args.manifest
+        )
         return 0
 
 

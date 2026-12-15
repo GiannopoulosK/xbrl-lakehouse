@@ -38,6 +38,7 @@ class SilverCli:
 
     @staticmethod
     def parse_args(
+        *,
         argv: Sequence[str] | None = None,
     ) -> tuple[SilverStream, SilverConfig]:
         args = SilverCli.build_parser().parse_args(argv)
@@ -49,14 +50,14 @@ class SilverCli:
         )
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
-        stream, config = SilverCli.parse_args(argv)
+        stream, config = SilverCli.parse_args(argv=argv)
         spark = SparkSession.builder.getOrCreate()
-        result = SilverLoader(spark, config).load(stream)
+        result = SilverLoader(spark=spark, config=config).load(stream=stream)
         for name, rows in result.rows.items():
             logger.info(
                 "%s v%d: %d inserted, %d updated, %d rows",
@@ -90,7 +91,7 @@ class MetricsCli:
         return parser
 
     @staticmethod
-    def parse_args(argv: Sequence[str] | None = None) -> MetricsConfig:
+    def parse_args(*, argv: Sequence[str] | None = None) -> MetricsConfig:
         args = MetricsCli.build_parser().parse_args(argv)
         return MetricsConfig(
             catalog=args.catalog,
@@ -100,14 +101,14 @@ class MetricsCli:
         )
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
-        config = MetricsCli.parse_args(argv)
+        config = MetricsCli.parse_args(argv=argv)
         spark = SparkSession.builder.getOrCreate()
-        result = MetricsBuilder(spark, config).build()
+        result = MetricsBuilder(spark=spark, config=config).build()
         logger.info(
             "metric_values v%d, mapping v%d (%d rows): %d values (%d derived),"
             " nulls %s, %d facts quarantined",

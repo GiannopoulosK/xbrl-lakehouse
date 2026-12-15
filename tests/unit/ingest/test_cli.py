@@ -40,7 +40,7 @@ def test_unknown_cik_is_refused_before_any_download(tmp_path: Path) -> None:
 
     assert (
         IngestCli.main(
-            [
+            argv=[
                 "edgar",
                 "--config",
                 str(config),
@@ -57,7 +57,7 @@ def test_unknown_cik_is_refused_before_any_download(tmp_path: Path) -> None:
 class StubSecClient:
     """Stands in for SecClient: serves one document per URL kind, or raises."""
 
-    def __init__(self, error: SecError | None = None) -> None:
+    def __init__(self, *, error: SecError | None = None) -> None:
         self.error = error
 
     def __call__(self, settings: SecSettings) -> "StubSecClient":
@@ -69,16 +69,16 @@ class StubSecClient:
     def __exit__(self, *exc: object) -> None:
         return None
 
-    def get_submissions(self, cik: int) -> SecDocument:
-        return self._get(f"https://sec.test/submissions/{cik}", SUBMISSIONS)
+    def get_submissions(self, *, cik: int) -> SecDocument:
+        return self._get(url=f"https://sec.test/submissions/{cik}", content=SUBMISSIONS)
 
-    def get_submissions_history_file(self, name: str) -> SecDocument:
+    def get_submissions_history_file(self, *, name: str) -> SecDocument:
         raise AssertionError("no history files listed")
 
-    def get_company_facts(self, cik: int) -> SecDocument:
-        return self._get(f"https://sec.test/companyfacts/{cik}", b"{}")
+    def get_company_facts(self, *, cik: int) -> SecDocument:
+        return self._get(url=f"https://sec.test/companyfacts/{cik}", content=b"{}")
 
-    def _get(self, url: str, content: bytes) -> SecDocument:
+    def _get(self, *, url: str, content: bytes) -> SecDocument:
         if self.error is not None and "companyfacts" in url:
             self.error.url = url
             raise self.error
@@ -92,37 +92,47 @@ UNIVERSE = (
 )
 
 
-def run_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sec: StubSecClient) -> int:
+def run_cli(
+    *, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sec: StubSecClient
+) -> int:
     monkeypatch.setenv("SEC_USER_AGENT", "xbrl-lakehouse-tests tests@example.com")
     monkeypatch.setattr("xbrl_lakehouse.ingest.cli.SecClient", sec)
     config = tmp_path / "universe.toml"
     config.write_text(UNIVERSE)
     landing = tmp_path / "landing"
     return IngestCli.main(
-        ["edgar", "--config", str(config), "--local-dir", str(landing)]
+        argv=["edgar", "--config", str(config), "--local-dir", str(landing)]
     )
 
 
-def manifest_statuses(tmp_path: Path) -> list[str]:
-    storage = LocalStorage(tmp_path / "landing")
-    store = ManifestStore(storage)
+def manifest_statuses(*, tmp_path: Path) -> list[str]:
+    storage = LocalStorage(root=tmp_path / "landing")
+    store = ManifestStore(storage=storage)
     return [
-        r.status for path in storage.list_files("manifests") for r in store.read(path)
+        r.status
+        for path in storage.list_files(prefix="manifests")
+        for r in store.read(path=path)
     ]
 
 
 def test_a_clean_run_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert run_cli(tmp_path, monkeypatch, StubSecClient()) == IngestCli.OK
-    assert manifest_statuses(tmp_path) == ["uploaded", "uploaded"]
+    assert (
+        run_cli(tmp_path=tmp_path, monkeypatch=monkeypatch, sec=StubSecClient())
+        == IngestCli.OK
+    )
+    assert manifest_statuses(tmp_path=tmp_path) == ["uploaded", "uploaded"]
 
 
 def test_a_failed_download_exits_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sec = StubSecClient(SecNotFoundError("gone"))
+    sec = StubSecClient(error=SecNotFoundError(message="gone"))
 
-    assert run_cli(tmp_path, monkeypatch, sec) == IngestCli.SOME_FILES_FAILED
-    assert manifest_statuses(tmp_path) == ["uploaded", "failed"]
+    assert (
+        run_cli(tmp_path=tmp_path, monkeypatch=monkeypatch, sec=sec)
+        == IngestCli.SOME_FILES_FAILED
+    )
+    assert manifest_statuses(tmp_path=tmp_path) == ["uploaded", "failed"]
 
 
 def test_a_403_exits_3_with_a_summary(
@@ -131,10 +141,13 @@ def test_a_403_exits_3_with_a_summary(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO)
-    sec = StubSecClient(SecAccessDeniedError("403"))
+    sec = StubSecClient(error=SecAccessDeniedError(message="403"))
 
-    assert run_cli(tmp_path, monkeypatch, sec) == IngestCli.RUN_STOPPED
-    assert manifest_statuses(tmp_path) == ["uploaded", "failed"]
+    assert (
+        run_cli(tmp_path=tmp_path, monkeypatch=monkeypatch, sec=sec)
+        == IngestCli.RUN_STOPPED
+    )
+    assert manifest_statuses(tmp_path=tmp_path) == ["uploaded", "failed"]
     summary = caplog.records[-1].getMessage()
     assert "stopped: 1 uploaded, 0 unchanged, 1 failed. Manifest: " in summary
     assert "manifests/" in summary
@@ -151,7 +164,7 @@ def test_a_missing_universe_file_is_a_clear_error(
     missing = tmp_path / "nowhere.toml"
 
     code = IngestCli.main(
-        ["edgar", "--config", str(missing), "--local-dir", str(tmp_path)]
+        argv=["edgar", "--config", str(missing), "--local-dir", str(tmp_path)]
     )
 
     assert code == IngestCli.BAD_ARGUMENTS

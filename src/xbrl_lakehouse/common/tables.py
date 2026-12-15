@@ -19,7 +19,7 @@ class TableDefinition:
     #   status  STRING  COMMENT 'uploaded, unchanged or failed',
     COLUMN_LINE = re.compile(r"^\s+(?P<name>\w+)\s+(?P<definition>.+?),?\s*$")
 
-    def __init__(self, package: str, name: str) -> None:
+    def __init__(self, *, package: str, name: str) -> None:
         self.package = package
         self.name = name
 
@@ -50,7 +50,7 @@ class TableDefinition:
             columns.append((match["name"], match["definition"]))
         return columns
 
-    def create(self, spark: SparkSession, full_name: str) -> None:
+    def create(self, *, spark: SparkSession, full_name: str) -> None:
         """Create the table unless it exists, then add any column of the DDL that
         an existing table lacks, at its DDL position (ADR 11).
 
@@ -58,7 +58,7 @@ class TableDefinition:
         since existing rows have no value for it. A changed type, a removed or
         renamed column needs a new pipeline_version or a migration by hand.
         """
-        table = self.quote_name(full_name)
+        table = self.quote_name(full_name=full_name)
         # A placeholder rather than IDENTIFIER(:table): open-source Spark 4.2
         # rejects parameter markers inside IDENTIFIER().
         spark.sql(self.ddl.replace("{table}", table))
@@ -78,7 +78,7 @@ class TableDefinition:
             previous = name
 
     @classmethod
-    def quote_name(cls, full_name: str) -> str:
+    def quote_name(cls, *, full_name: str) -> str:
         """catalog.schema.table with each part in backticks. Only letters, digits
         and underscores are accepted, so the name cannot change the statement."""
         if not cls.NAME_PATTERN.fullmatch(full_name):

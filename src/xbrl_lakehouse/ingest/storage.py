@@ -4,22 +4,22 @@ from xbrl_lakehouse.ingest.protocols import VolumeFiles
 
 
 class LocalStorage:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, *, root: Path) -> None:
         self._root = root
 
-    def location(self, path: str) -> str:
+    def location(self, *, path: str) -> str:
         return str(self._root / path)
 
-    def write(self, path: str, data: bytes) -> None:
+    def write(self, *, path: str, data: bytes) -> None:
         target = self._root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as f:
             f.write(data)
 
-    def read(self, path: str) -> bytes:
+    def read(self, *, path: str) -> bytes:
         return (self._root / path).read_bytes()
 
-    def list_files(self, prefix: str) -> list[str]:
+    def list_files(self, *, prefix: str) -> list[str]:
         base = self._root / prefix
         if not base.is_dir():
             return []
@@ -29,24 +29,24 @@ class LocalStorage:
 
 
 class VolumeStorage:
-    def __init__(self, client: VolumeFiles, root: str) -> None:
+    def __init__(self, *, client: VolumeFiles, root: str) -> None:
         self._client = client
         self._root = root.rstrip("/")
 
-    def location(self, path: str) -> str:
+    def location(self, *, path: str) -> str:
         return f"{self._root}/{path}"
 
-    def write(self, path: str, data: bytes) -> None:
-        self._client.upload_file(self.location(path), data)
+    def write(self, *, path: str, data: bytes) -> None:
+        self._client.upload_file(path=self.location(path=path), data=data)
 
-    def read(self, path: str) -> bytes:
-        return self._client.download_file(self.location(path))
+    def read(self, *, path: str) -> bytes:
+        return self._client.download_file(path=self.location(path=path))
 
-    def list_files(self, prefix: str) -> list[str]:
+    def list_files(self, *, prefix: str) -> list[str]:
         files: list[str] = []
-        pending = [self.location(prefix)]
+        pending = [self.location(path=prefix)]
         while pending:
-            for path, is_directory in self._client.list_directory(pending.pop()):
+            for path, is_directory in self._client.list_directory(path=pending.pop()):
                 if is_directory:
                     pending.append(path.rstrip("/"))
                 else:

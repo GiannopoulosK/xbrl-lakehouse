@@ -25,28 +25,29 @@ class SilverTable(TableDefinition):
 
     def __init__(
         self,
+        *,
         name: str,
         key: tuple[str, ...],
         derived: tuple[str, ...] = (),
         insert_only: bool = False,
     ) -> None:
-        super().__init__("xbrl_lakehouse.silver", name)
+        super().__init__(package="xbrl_lakehouse.silver", name=name)
         self.key = key
         # Filled by a later step, not by the merge, so the merge leaves them alone.
         self.derived = derived
         # An existing key is never updated: its first row stands.
         self.insert_only = insert_only
 
-    def written_columns(self, columns: Sequence[str]) -> list[str]:
+    def written_columns(self, *, columns: Sequence[str]) -> list[str]:
         """Columns the merge writes: all but the derived ones."""
         return [c for c in columns if c not in self.derived]
 
-    def data_columns(self, columns: Sequence[str]) -> list[str]:
+    def data_columns(self, *, columns: Sequence[str]) -> list[str]:
         """Columns compared to decide whether a row changed."""
         skip = set(self.key) | set(self.PROVENANCE) | set(self.derived)
         return [c for c in columns if c not in skip]
 
-    def one_per_key(self, rows: DataFrame) -> DataFrame:
+    def one_per_key(self, *, rows: DataFrame) -> DataFrame:
         """One row per key, as the merge requires of its source.
 
         A table that updates keeps the row from the newest file, as the merge
@@ -65,7 +66,7 @@ class SilverTable(TableDefinition):
         )
 
     def merge_statement(
-        self, full_name: str, source: str, columns: Sequence[str]
+        self, *, full_name: str, source: str, columns: Sequence[str]
     ) -> str:
         """Insert new keys. Unless the table is insert only, also update a row
         when the source file is newer than the one the row came from and the data
@@ -74,14 +75,14 @@ class SilverTable(TableDefinition):
 
         `columns` are the target table's columns, in order.
         """
-        written = self.written_columns(columns)
+        written = self.written_columns(columns=columns)
         on = " AND ".join(f"t.`{c}` = s.`{c}`" for c in self.key)
         inserted = ", ".join(f"`{c}`" for c in written)
         values = ", ".join(f"s.`{c}`" for c in written)
         update = ""
         if not self.insert_only:
             unchanged = " AND ".join(
-                f"t.`{c}` <=> s.`{c}`" for c in self.data_columns(columns)
+                f"t.`{c}` <=> s.`{c}`" for c in self.data_columns(columns=columns)
             )
             updates = ", ".join(
                 f"`{c}` = s.`{c}`" for c in written if c not in self.key
@@ -98,14 +99,18 @@ class SilverTable(TableDefinition):
 
 
 FILINGS = SilverTable(
-    "filings",
+    name="filings",
     key=("pipeline_version", "entity_id", "accession_number"),
     derived=("amends_accession",),
 )
-ENTITIES = SilverTable("entities", key=("pipeline_version", "entity_id"))
-FACTS = SilverTable("facts", key=("pipeline_version", "fact_key"), insert_only=True)
+ENTITIES = SilverTable(name="entities", key=("pipeline_version", "entity_id"))
+FACTS = SilverTable(
+    name="facts", key=("pipeline_version", "fact_key"), insert_only=True
+)
 
 # Rebuilt in full by the metrics task (ADR 8): no merge keys.
-METRIC_MAPPING = TableDefinition("xbrl_lakehouse.silver", "metric_mapping")
-METRIC_VALUES = TableDefinition("xbrl_lakehouse.silver", "metric_values")
-FACTS_QUARANTINE = TableDefinition("xbrl_lakehouse.silver", "facts_quarantine")
+METRIC_MAPPING = TableDefinition(package="xbrl_lakehouse.silver", name="metric_mapping")
+METRIC_VALUES = TableDefinition(package="xbrl_lakehouse.silver", name="metric_values")
+FACTS_QUARANTINE = TableDefinition(
+    package="xbrl_lakehouse.silver", name="facts_quarantine"
+)

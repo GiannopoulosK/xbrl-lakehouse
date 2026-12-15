@@ -23,6 +23,7 @@ class RateLimiter:
 
     def __init__(
         self,
+        *,
         max_per_second: float,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -47,6 +48,7 @@ class RetryPolicy:
 
     def __init__(
         self,
+        *,
         max_retries: int,
         base_delay: float = 1.0,
         max_delay: float = 60.0,
@@ -58,7 +60,7 @@ class RetryPolicy:
         self._rng = rng or random.Random()
 
     @staticmethod
-    def parse_retry_after(value: str | None) -> float | None:
+    def parse_retry_after(*, value: str | None) -> float | None:
         """Retry-After in seconds. HTTP-date values are ignored in favour of backoff."""
         if value is None:
             return None
@@ -68,7 +70,7 @@ class RetryPolicy:
             return None
         return seconds if seconds >= 0 else None
 
-    def delay(self, attempt: int, retry_after: float | None = None) -> float:
+    def delay(self, *, attempt: int, retry_after: float | None = None) -> float:
         """Seconds to wait before retry number `attempt` (counting from 1)."""
         if retry_after is not None:
             return min(retry_after, self._max_delay)
@@ -86,6 +88,7 @@ class HttpAdapter:
 
     def __init__(
         self,
+        *,
         client: httpx.Client,
         limiter: RateLimiter,
         retry: RetryPolicy,
@@ -96,7 +99,7 @@ class HttpAdapter:
         self._retry = retry
         self._sleep = sleep
 
-    def get(self, url: str) -> httpx.Response:
+    def get(self, *, url: str) -> httpx.Response:
         attempt = 0
         while True:
             self._limiter.wait()
@@ -106,7 +109,7 @@ class HttpAdapter:
                 if attempt >= self._retry.max_retries:
                     raise
                 attempt += 1
-                wait = self._retry.delay(attempt)
+                wait = self._retry.delay(attempt=attempt)
                 logger.warning(
                     "GET %s failed (%s); retry %d in %.1fs", url, exc, attempt, wait
                 )
@@ -120,8 +123,10 @@ class HttpAdapter:
                 return response
             attempt += 1
             wait = self._retry.delay(
-                attempt,
-                self._retry.parse_retry_after(response.headers.get("Retry-After")),
+                attempt=attempt,
+                retry_after=self._retry.parse_retry_after(
+                    value=response.headers.get("Retry-After")
+                ),
             )
             logger.warning(
                 "GET %s returned %d; retry %d in %.1fs",

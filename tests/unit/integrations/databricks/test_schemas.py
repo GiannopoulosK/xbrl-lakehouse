@@ -11,7 +11,7 @@ from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
     ],
 )
 def test_parse_volume_root(path: str) -> None:
-    volume = VolumePath.parse(path)
+    volume = VolumePath.parse(path=path)
 
     assert (volume.catalog, volume.schema_name, volume.volume) == (
         "xbrl_lakehouse",
@@ -32,4 +32,4 @@ def test_parse_volume_root(path: str) -> None:
 )
 def test_parse_refuses_anything_but_a_volume_root(path: str) -> None:
     with pytest.raises(ValueError, match="not a volume root"):
-        VolumePath.parse(path)
+        VolumePath.parse(path=path)

@@ -10,7 +10,7 @@ class Logs:
     CHATTY = ("httpx", "py4j")
 
     @staticmethod
-    def configure(verbose: bool = False, chatty: Iterable[str] = CHATTY) -> None:
+    def configure(*, verbose: bool = False, chatty: Iterable[str] = CHATTY) -> None:
         """Log to stderr at INFO, or DEBUG when verbose. Does nothing to a root
         logger that already has handlers (a notebook, or pytest)."""
         logging.basicConfig(

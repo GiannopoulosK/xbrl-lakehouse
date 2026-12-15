@@ -41,7 +41,7 @@ class BronzeCli:
         return parser
 
     @staticmethod
-    def parse_config(argv: Sequence[str] | None = None) -> BronzeConfig:
+    def parse_config(*, argv: Sequence[str] | None = None) -> BronzeConfig:
         """The config from the arguments. A value the config refuses ends the
         program like a bad argument: a usage message and exit status 2."""
         parser = BronzeCli.build_parser()
@@ -63,16 +63,16 @@ class BronzeCli:
             parser.error(problems)
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         Logs.configure()
-        config = BronzeCli.parse_config(argv)
+        config = BronzeCli.parse_config(argv=argv)
         spark = SparkSession.builder.getOrCreate()
-        result = BronzeLoader(spark, config).load()
+        result = BronzeLoader(spark=spark, config=config).load()
         logger.info(
             "Bronze done: %s",
             ", ".join(f"{name} +{rows}" for name, rows in result.rows.items()),
         )
-        checks = BronzeQualityChecker(spark, config).run()
+        checks = BronzeQualityChecker(spark=spark, config=config).run()
         failing = [r.rule.rule_id for r in checks if r.failed_count]
         logger.info(
             "Bronze checks: %d rules, %d with failures%s",

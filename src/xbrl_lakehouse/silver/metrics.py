@@ -83,13 +83,13 @@ class MetricResolver:
     )
 
     @staticmethod
-    def mapping_frame(spark: SparkSession, mapping: MetricMapping) -> DataFrame:
+    def mapping_frame(*, spark: SparkSession, mapping: MetricMapping) -> DataFrame:
         """The mapping rows as a DataFrame with silver.metric_mapping's columns."""
         rows = [tuple(row.model_dump(mode="json").values()) for row in mapping.rows]
         return spark.createDataFrame(rows, MetricResolver.MAPPING_SCHEMA)
 
     @staticmethod
-    def annual_facts(facts: DataFrame) -> DataFrame:
+    def annual_facts(*, facts: DataFrame) -> DataFrame:
         """Facts of annual reports for a whole fiscal year: durations of about a
         year, and instants on the last day of such a duration of the entity.
 
@@ -109,7 +109,7 @@ class MetricResolver:
         return durations.unionByName(instants)
 
     @staticmethod
-    def candidates(annual: DataFrame, mapping: DataFrame) -> DataFrame:
+    def candidates(*, annual: DataFrame, mapping: DataFrame) -> DataFrame:
         """Annual facts of mapped concepts, one row per fact and mapping row that
         applies to it: to its entity, and to the year of its period end."""
         f, m = annual.alias("f"), mapping.alias("m")
@@ -145,6 +145,7 @@ class MetricResolver:
 
     @staticmethod
     def metric_value_key(
+        *,
         entity_id: Column,
         canonical_metric: Column,
         period_start: Column,
@@ -159,6 +160,7 @@ class MetricResolver:
 
     @staticmethod
     def value_row(
+        *,
         rows: DataFrame,
         value: Column,
         null_reason: Column,
@@ -169,11 +171,11 @@ class MetricResolver:
         rows by name."""
         columns: dict[str, Column] = {
             "metric_value_key": MetricResolver.metric_value_key(
-                sf.col("entity_id"),
-                sf.col("canonical_metric"),
-                sf.col("period_start"),
-                sf.col("period_end"),
-                sf.col("accession_number"),
+                entity_id=sf.col("entity_id"),
+                canonical_metric=sf.col("canonical_metric"),
+                period_start=sf.col("period_start"),
+                period_end=sf.col("period_end"),
+                accession_number=sf.col("accession_number"),
             ),
             "entity_id": sf.col("entity_id"),
             "canonical_metric": sf.col("canonical_metric"),
@@ -203,7 +205,7 @@ class MetricResolver:
         return rows.select(*(column.alias(name) for name, column in columns.items()))
 
     @staticmethod
-    def best_priority(candidates: DataFrame) -> DataFrame:
+    def best_priority(*, candidates: DataFrame) -> DataFrame:
         """Per value key, the candidates at the lowest priority present, with
         `_signed`: the value with the metric's sign, and `_values`: how many
         different signed values (and units) they hold."""
@@ -223,21 +225,21 @@ class MetricResolver:
 
     @staticmethod
     def resolve_values(
-        candidates: DataFrame, mapping_version: int
+        *, candidates: DataFrame, mapping_version: int
     ) -> tuple[DataFrame, DataFrame]:
         """Metric values and conflicts from candidates that passed the rules.
         Returns the value rows (a conflict is a null) and the conflicting facts."""
-        best = MetricResolver.best_priority(candidates)
+        best = MetricResolver.best_priority(candidates=candidates)
         first = Window.partitionBy(*MetricResolver.VALUE_KEY).orderBy("fact_key")
         one = best.withColumn("_rank", sf.row_number().over(first)).where(
             sf.col("_rank") == 1
         )
         agreed = sf.col("_values") == 1
         resolved = MetricResolver.value_row(
-            one,
-            sf.when(agreed, sf.col("_signed")),
-            sf.when(~agreed, sf.lit(NullReason.CONFLICT.value)),
-            mapping_version,
+            rows=one,
+            value=sf.when(agreed, sf.col("_signed")),
+            null_reason=sf.when(~agreed, sf.lit(NullReason.CONFLICT.value)),
+            mapping_version=mapping_version,
             unit=sf.when(agreed, sf.col("unit")),
             fact_key=sf.when(agreed, sf.col("fact_key")),
         )
@@ -255,7 +257,7 @@ class MetricResolver:
         return resolved, conflicting
 
     @staticmethod
-    def derive_liabilities(values: DataFrame, mapping_version: int) -> DataFrame:
+    def derive_liabilities(*, values: DataFrame, mapping_version: int) -> DataFrame:
         """total_liabilities = liabilities_and_equity - total_equity, for each
         filing and balance sheet date with both and no total_liabilities row
         (a reported value or a conflict). Flagged is_derived, medium confidence.
@@ -265,7 +267,7 @@ class MetricResolver:
         equity = CanonicalMetric.TOTAL_EQUITY.value
         liabilities = CanonicalMetric.TOTAL_LIABILITIES.value
 
-        def of(metric: str, column: str) -> Column:
+        def of(*, metric: str, column: str) -> Column:
             return sf.max(sf.when(sf.col("canonical_metric") == metric, sf.col(column)))
 
         carried = (
@@ -282,11 +284,11 @@ class MetricResolver:
             values.where(sf.col("period_type") == PeriodType.INSTANT.value)
             .groupBy("entity_id", "period_end", "accession_number")
             .agg(
-                of(totals, "value").alias("value"),
-                *(of(totals, c).alias(c) for c in carried),
-                of(equity, "value").alias("equity_value"),
-                of(equity, "unit").alias("equity_unit"),
-                of(equity, "mapping_id").alias("equity_mapping_id"),
+                of(metric=totals, column="value").alias("value"),
+                *(of(metric=totals, column=c).alias(c) for c in carried),
+                of(metric=equity, column="value").alias("equity_value"),
+                of(metric=equity, column="unit").alias("equity_unit"),
+                of(metric=equity, column="mapping_id").alias("equity_mapping_id"),
                 sf.max(sf.col("canonical_metric") == liabilities).alias("_reported"),
             )
         )
@@ -304,10 +306,10 @@ class MetricResolver:
         )
         nothing = sf.lit(None).cast("string")
         return MetricResolver.value_row(
-            derivable,
-            sf.col("value") - sf.col("equity_value"),
-            sf.lit(None),
-            mapping_version,
+            rows=derivable,
+            value=sf.col("value") - sf.col("equity_value"),
+            null_reason=sf.lit(None),
+            mapping_version=mapping_version,
             is_derived=sf.lit(True),
             derived_from=sf.concat(
                 sf.col("mapping_id"), sf.lit(" - "), sf.col("equity_mapping_id")
@@ -320,7 +322,7 @@ class MetricResolver:
         )
 
     @staticmethod
-    def expected(annual: DataFrame, filings: DataFrame) -> DataFrame:
+    def expected(*, annual: DataFrame, filings: DataFrame) -> DataFrame:
         """Every metric of every original annual report, for its own fiscal year
         end: the values a complete report has. Only reports with annual facts
         count; filings from before XBRL have none."""
@@ -352,17 +354,17 @@ class MetricResolver:
 
     @staticmethod
     def not_reported(
-        expected: DataFrame, values: DataFrame, mapping_version: int
+        *, expected: DataFrame, values: DataFrame, mapping_version: int
     ) -> DataFrame:
         """Explicit nulls for the expected values no row covers."""
         key = ["entity_id", "canonical_metric", "period_end", "accession_number"]
         missing = expected.join(values.select(*key), key, "left_anti")
         nothing = sf.lit(None).cast("string")
         return MetricResolver.value_row(
-            missing,
-            sf.lit(None),
-            sf.lit(NullReason.NOT_REPORTED.value),
-            mapping_version,
+            rows=missing,
+            value=sf.lit(None),
+            null_reason=sf.lit(NullReason.NOT_REPORTED.value),
+            mapping_version=mapping_version,
             unit=nothing,
             mapping_id=nothing,
             taxonomy=nothing,
@@ -376,18 +378,30 @@ class MetricResolver:
 
     @staticmethod
     def resolve(
-        facts: DataFrame, filings: DataFrame, mapping: DataFrame, mapping_version: int
+        *,
+        facts: DataFrame,
+        filings: DataFrame,
+        mapping: DataFrame,
+        mapping_version: int,
     ) -> MetricResolution:
         """Every step, from facts and filings of one pipeline version."""
-        annual = MetricResolver.annual_facts(facts)
-        candidates = MetricResolver.candidates(annual, mapping)
-        passing, rejected = QualityRunner.apply(candidates, CANDIDATE_FACT_RULES)
-        resolved, conflicting = MetricResolver.resolve_values(passing, mapping_version)
-        derived = MetricResolver.derive_liabilities(resolved, mapping_version)
+        annual = MetricResolver.annual_facts(facts=facts)
+        candidates = MetricResolver.candidates(annual=annual, mapping=mapping)
+        passing, rejected = QualityRunner.apply(
+            rows=candidates, rules=CANDIDATE_FACT_RULES
+        )
+        resolved, conflicting = MetricResolver.resolve_values(
+            candidates=passing, mapping_version=mapping_version
+        )
+        derived = MetricResolver.derive_liabilities(
+            values=resolved, mapping_version=mapping_version
+        )
         values = resolved.unionByName(derived)
-        expected = MetricResolver.expected(annual, filings)
+        expected = MetricResolver.expected(annual=annual, filings=filings)
         values = values.unionByName(
-            MetricResolver.not_reported(expected, values, mapping_version)
+            MetricResolver.not_reported(
+                expected=expected, values=values, mapping_version=mapping_version
+            )
         )
         quarantine = rejected.select(
             *MetricResolver.FACT_COLUMNS,
@@ -420,52 +434,58 @@ class MetricsBuilder:
     any value, and replaying a run writes the same rows.
     """
 
-    def __init__(self, spark: SparkSession, config: MetricsConfig) -> None:
+    def __init__(self, *, spark: SparkSession, config: MetricsConfig) -> None:
         self._spark = spark
         self._config = config
 
     def build(self) -> MetricsResult:
         spark, config = self._spark, self._config
         for table in (METRIC_MAPPING, METRIC_VALUES, FACTS_QUARANTINE):
-            table.create(spark, config.table(table))
+            table.create(spark=spark, full_name=config.table(table=table))
 
         mapping = MetricMapping.load()
-        mapping_rows = MetricResolver.mapping_frame(spark, mapping)
+        mapping_rows = MetricResolver.mapping_frame(spark=spark, mapping=mapping)
         self.replace(
-            mapping_rows, METRIC_MAPPING, f"mapping_version = {mapping.version}"
+            rows=mapping_rows,
+            table=METRIC_MAPPING,
+            where=f"mapping_version = {mapping.version}",
         )
 
         version = config.pipeline_version
         current = sf.col("pipeline_version") == version
         resolution = MetricResolver.resolve(
-            spark.table(config.table(FACTS)).where(current),
-            spark.table(config.table(FILINGS)).where(current),
-            mapping_rows,
-            mapping.version,
+            facts=spark.table(config.table(table=FACTS)).where(current),
+            filings=spark.table(config.table(table=FILINGS)).where(current),
+            mapping=mapping_rows,
+            mapping_version=mapping.version,
         )
         this_version = f"pipeline_version = {version}"
-        self.replace(resolution.values, METRIC_VALUES, this_version)
-        self.replace(resolution.quarantine, FACTS_QUARANTINE, this_version)
+        self.replace(rows=resolution.values, table=METRIC_VALUES, where=this_version)
+        self.replace(
+            rows=resolution.quarantine, table=FACTS_QUARANTINE, where=this_version
+        )
 
-        result = self.summarize(mapping)
-        QualityRecorder(spark, config.ops_table(DQ_RESULTS)).record(
-            config.run_id, self.rule_results(resolution, result), version
+        result = self.summarize(mapping=mapping)
+        QualityRecorder(spark=spark, table=config.ops_table(table=DQ_RESULTS)).record(
+            run_id=config.run_id,
+            results=self.rule_results(resolution=resolution, result=result),
+            pipeline_version=version,
         )
         return result
 
-    def replace(self, rows: DataFrame, table: TableDefinition, where: str) -> None:
+    def replace(self, *, rows: DataFrame, table: TableDefinition, where: str) -> None:
         """Replace the table's rows that match `where` with `rows`."""
-        name = self._config.table(table)
+        name = self._config.table(table=table)
         columns = self._spark.table(name).columns
         rows.select(*columns).write.mode("overwrite").option(
             "replaceWhere", where
         ).saveAsTable(name)
 
-    def summarize(self, mapping: MetricMapping) -> MetricsResult:
+    def summarize(self, *, mapping: MetricMapping) -> MetricsResult:
         """Counts read back from the written tables."""
         config = self._config
         current = sf.col("pipeline_version") == config.pipeline_version
-        values = self._spark.table(config.table(METRIC_VALUES)).where(current)
+        values = self._spark.table(config.table(table=METRIC_VALUES)).where(current)
         counts = values.groupBy("null_reason", "is_derived").count().collect()
         result = MetricsResult(
             mapping_version=mapping.version, mapping_rows=len(mapping.rows)
@@ -480,16 +500,18 @@ class MetricsBuilder:
                 if row["is_derived"]:
                     result.derived += row["count"]
         result.quarantined = (
-            self._spark.table(config.table(FACTS_QUARANTINE)).where(current).count()
+            self._spark.table(config.table(table=FACTS_QUARANTINE))
+            .where(current)
+            .count()
         )
         return result
 
     def rule_results(
-        self, resolution: MetricResolution, result: MetricsResult
+        self, *, resolution: MetricResolution, result: MetricsResult
     ) -> list[RuleResult]:
-        quarantine = self._spark.table(self._config.table(FACTS_QUARANTINE)).where(
-            sf.col("pipeline_version") == self._config.pipeline_version
-        )
+        quarantine = self._spark.table(
+            self._config.table(table=FACTS_QUARANTINE)
+        ).where(sf.col("pipeline_version") == self._config.pipeline_version)
         failed = {
             row["rule_id"]: row["count"]
             for row in quarantine.groupBy("rule_id").count().collect()
@@ -497,22 +519,24 @@ class MetricsBuilder:
         candidates = resolution.candidates.count()
         results = [
             QualityRecorder.result(
-                rule.spec, failed.get(rule.spec.rule_id, 0), candidates
+                rule=rule.spec,
+                failed=failed.get(rule.spec.rule_id, 0),
+                checked=candidates,
             )
             for rule in CANDIDATE_FACT_RULES
         ]
         results.append(
             QualityRecorder.result(
-                CONFLICTING_VALUES,
-                result.nulls.get(NullReason.CONFLICT.value, 0),
-                result.values + sum(result.nulls.values()),
+                rule=CONFLICTING_VALUES,
+                failed=result.nulls.get(NullReason.CONFLICT.value, 0),
+                checked=result.values + sum(result.nulls.values()),
             )
         )
         results.append(
             QualityRecorder.result(
-                METRIC_NOT_REPORTED,
-                result.nulls.get(NullReason.NOT_REPORTED.value, 0),
-                resolution.expected.count(),
+                rule=METRIC_NOT_REPORTED,
+                failed=result.nulls.get(NullReason.NOT_REPORTED.value, 0),
+                checked=resolution.expected.count(),
             )
         )
         return results

@@ -59,7 +59,7 @@ class IngestRun(BaseModel):
     started_at: datetime
 
     @classmethod
-    def start(cls, now: datetime | None = None) -> "IngestRun":
+    def start(cls, *, now: datetime | None = None) -> "IngestRun":
         started_at = now or datetime.now(UTC)
         run_id = f"{started_at:%Y%m%dT%H%M%SZ}-{secrets.token_hex(4)}"
         return cls(run_id=run_id, started_at=started_at)
@@ -75,5 +75,5 @@ class IngestResult(BaseModel):
     failures: list[str] = Field(default_factory=list)
     manifest_location: str | None = None
 
-    def count(self, status: FileStatus) -> int:
+    def count(self, *, status: FileStatus) -> int:
         return sum(1 for r in self.records if r.status is status)

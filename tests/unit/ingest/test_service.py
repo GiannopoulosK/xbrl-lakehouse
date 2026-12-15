@@ -23,7 +23,7 @@ FETCHED_AT = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
 WMT_HISTORY = "CIK0000104169-submissions-001.json"
 
 
-def submissions(cik: int, *history: str, note: str = "") -> bytes:
+def submissions(*history: str, cik: int, note: str = "") -> bytes:
     files = [
         {
             "name": name,
@@ -45,20 +45,24 @@ class FakeSec:
     """Serves documents by key: ("submissions", cik), ("companyfacts", cik) or a
     history file name. A value that is an exception is raised instead."""
 
-    def __init__(self, documents: dict[object, bytes | SecError]) -> None:
+    def __init__(self, *, documents: dict[object, bytes | SecError]) -> None:
         self.documents = documents
         self.requests: list[object] = []
 
-    def get_submissions(self, cik: int) -> SecDocument:
-        return self._get(("submissions", cik), f"https://sec.test/submissions/{cik}")
+    def get_submissions(self, *, cik: int) -> SecDocument:
+        return self._get(
+            key=("submissions", cik), url=f"https://sec.test/submissions/{cik}"
+        )
 
-    def get_submissions_history_file(self, name: str) -> SecDocument:
-        return self._get(name, f"https://sec.test/submissions/{name}")
+    def get_submissions_history_file(self, *, name: str) -> SecDocument:
+        return self._get(key=name, url=f"https://sec.test/submissions/{name}")
 
-    def get_company_facts(self, cik: int) -> SecDocument:
-        return self._get(("companyfacts", cik), f"https://sec.test/companyfacts/{cik}")
+    def get_company_facts(self, *, cik: int) -> SecDocument:
+        return self._get(
+            key=("companyfacts", cik), url=f"https://sec.test/companyfacts/{cik}"
+        )
 
-    def _get(self, key: object, url: str) -> SecDocument:
+    def _get(self, *, key: object, url: str) -> SecDocument:
         self.requests.append(key)
         value = self.documents[key]
         if isinstance(value, SecError):
@@ -70,32 +74,32 @@ class FakeSec:
 
 def apple_sec() -> FakeSec:
     return FakeSec(
-        {
-            ("submissions", 320193): submissions(320193),
+        documents={
+            ("submissions", 320193): submissions(cik=320193),
             ("companyfacts", 320193): b"facts",
         }
     )
 
 
-def run_at(hour: int, suffix: str) -> IngestRun:
+def run_at(*, hour: int, suffix: str) -> IngestRun:
     return IngestRun(
         run_id=f"run-{suffix}", started_at=datetime(2026, 12, 14, hour, tzinfo=UTC)
     )
 
 
-def read_manifest(storage: LocalStorage, run: IngestRun) -> list[ManifestRecord]:
-    return ManifestStore(storage).read(ManifestStore.path(run))
+def read_manifest(*, storage: LocalStorage, run: IngestRun) -> list[ManifestRecord]:
+    return ManifestStore(storage=storage).read(path=ManifestStore.path(run=run))
 
 
 @pytest.fixture
 def storage(tmp_path: Path) -> LocalStorage:
-    return LocalStorage(tmp_path)
+    return LocalStorage(root=tmp_path)
 
 
 def test_run_id_is_sortable_and_unique() -> None:
     now = datetime(2026, 12, 14, 9, 30, 5, tzinfo=UTC)
 
-    first, second = IngestRun.start(now), IngestRun.start(now)
+    first, second = IngestRun.start(now=now), IngestRun.start(now=now)
 
     assert first.run_id.startswith("20261214T093005Z-")
     assert first.run_id != second.run_id
@@ -105,33 +109,35 @@ def test_run_id_is_sortable_and_unique() -> None:
 def test_first_run_uploads_every_file_and_writes_the_manifest(
     storage: LocalStorage,
 ) -> None:
-    run = run_at(9, "a")
+    run = run_at(hour=9, suffix="a")
 
-    service = EdgarIngestionService(apple_sec(), storage, run, clock=lambda: FETCHED_AT)
+    service = EdgarIngestionService(
+        source=apple_sec(), storage=storage, run=run, clock=lambda: FETCHED_AT
+    )
 
-    result = service.ingest([APPLE])
+    result = service.ingest(companies=[APPLE])
 
-    assert storage.list_files("edgar") == [
+    assert storage.list_files(prefix="edgar") == [
         "edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json",
         "edgar/2026-12-14/run-a/submissions_CIK0000320193.json",
     ]
     assert (
-        storage.read("edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json")
+        storage.read(path="edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json")
         == b"facts"
     )
-    assert result.count(FileStatus.UPLOADED) == 2
+    assert result.count(status=FileStatus.UPLOADED) == 2
     assert result.failures == []
     assert result.manifest_location == storage.location(
-        "manifests/2026-12-14/run-a.jsonl"
+        path="manifests/2026-12-14/run-a.jsonl"
     )
 
-    facts = read_manifest(storage, run)[1]
+    facts = read_manifest(storage=storage, run=run)[1]
     assert facts.dataset == "companyfacts"
     assert facts.entity_id == "0000320193"
     assert facts.sha256 == hashlib.sha256(b"facts").hexdigest()
     assert facts.size_bytes == 5
     assert facts.path == storage.location(
-        "edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json"
+        path="edgar/2026-12-14/run-a/companyfacts_CIK0000320193.json"
     )
     assert facts.source_url == "https://sec.test/companyfacts/320193"
     assert facts.fetched_at == FETCHED_AT
@@ -141,15 +147,17 @@ def test_history_files_are_downloaded_after_the_submissions(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 104169): submissions(104169, WMT_HISTORY),
+        documents={
+            ("submissions", 104169): submissions(WMT_HISTORY, cik=104169),
             WMT_HISTORY: b"older filings",
             ("companyfacts", 104169): b"facts",
         }
     )
-    run = run_at(9, "a")
+    run = run_at(hour=9, suffix="a")
 
-    EdgarIngestionService(sec, storage, run).ingest([WALMART])
+    EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+        companies=[WALMART]
+    )
 
     assert sec.requests == [
         ("submissions", 104169),
@@ -157,10 +165,10 @@ def test_history_files_are_downloaded_after_the_submissions(
         ("companyfacts", 104169),
     ]
     assert (
-        storage.read(f"edgar/2026-12-14/run-a/submissions_history_{WMT_HISTORY}")
+        storage.read(path=f"edgar/2026-12-14/run-a/submissions_history_{WMT_HISTORY}")
         == b"older filings"
     )
-    history = read_manifest(storage, run)[1]
+    history = read_manifest(storage=storage, run=run)[1]
     assert history.dataset == "submissions_history"
     assert history.entity_id == "0000104169"
     assert history.source_url == f"https://sec.test/submissions/{WMT_HISTORY}"
@@ -170,24 +178,28 @@ def test_unchanged_files_are_recorded_but_not_uploaded_again(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 104169): submissions(104169, WMT_HISTORY),
+        documents={
+            ("submissions", 104169): submissions(WMT_HISTORY, cik=104169),
             WMT_HISTORY: b"older filings",
             ("companyfacts", 104169): b"facts",
         }
     )
-    EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
+    EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=9, suffix="a")
+    ).ingest(companies=[WALMART])
 
     sec.documents[("submissions", 104169)] = submissions(
-        104169, WMT_HISTORY, note="new 8-K"
+        WMT_HISTORY, cik=104169, note="new 8-K"
     )
-    second = run_at(10, "b")
-    result = EdgarIngestionService(sec, storage, second).ingest([WALMART])
+    second = run_at(hour=10, suffix="b")
+    result = EdgarIngestionService(source=sec, storage=storage, run=second).ingest(
+        companies=[WALMART]
+    )
 
-    assert storage.list_files("edgar/2026-12-14/run-b") == [
+    assert storage.list_files(prefix="edgar/2026-12-14/run-b") == [
         "edgar/2026-12-14/run-b/submissions_CIK0000104169.json"
     ]
-    statuses = {r.dataset: r.status for r in read_manifest(storage, second)}
+    statuses = {r.dataset: r.status for r in read_manifest(storage=storage, run=second)}
     assert statuses == {
         "submissions": FileStatus.UPLOADED,
         "submissions_history": FileStatus.UNCHANGED,
@@ -198,32 +210,44 @@ def test_unchanged_files_are_recorded_but_not_uploaded_again(
 
 def test_a_file_that_changes_back_is_uploaded_again(storage: LocalStorage) -> None:
     sec = apple_sec()
-    EdgarIngestionService(sec, storage, run_at(8, "a")).ingest([APPLE])
+    EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=8, suffix="a")
+    ).ingest(companies=[APPLE])
     sec.documents[("companyfacts", 320193)] = b"v2"
-    EdgarIngestionService(sec, storage, run_at(9, "b")).ingest([APPLE])
+    EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=9, suffix="b")
+    ).ingest(companies=[APPLE])
     sec.documents[("companyfacts", 320193)] = b"facts"
 
-    result = EdgarIngestionService(sec, storage, run_at(10, "c")).ingest([APPLE])
+    result = EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=10, suffix="c")
+    ).ingest(companies=[APPLE])
 
     assert result.records[1].status is FileStatus.UPLOADED
 
 
 def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 320193): submissions(320193),
-            ("companyfacts", 320193): SecNotFoundError("no XBRL data"),
-            ("submissions", 104169): submissions(104169),
+        documents={
+            ("submissions", 320193): submissions(cik=320193),
+            ("companyfacts", 320193): SecNotFoundError(message="no XBRL data"),
+            ("submissions", 104169): submissions(cik=104169),
             ("companyfacts", 104169): b"wmt facts",
         }
     )
 
-    run = run_at(9, "a")
-    result = EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
+    run = run_at(hour=9, suffix="a")
+    result = EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+        companies=[APPLE, WALMART]
+    )
 
     assert result.failures == ["AAPL companyfacts: no XBRL data"]
-    assert result.count(FileStatus.UPLOADED) == 3
-    failed = [r for r in read_manifest(storage, run) if r.status is FileStatus.FAILED]
+    assert result.count(status=FileStatus.UPLOADED) == 3
+    failed = [
+        r
+        for r in read_manifest(storage=storage, run=run)
+        if r.status is FileStatus.FAILED
+    ]
     assert len(failed) == 1
     assert failed[0].dataset == "companyfacts"
     assert failed[0].entity_id == "0000320193"
@@ -236,13 +260,15 @@ def test_failed_submissions_skip_history_but_not_company_facts(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 104169): SecNotFoundError("gone"),
+        documents={
+            ("submissions", 104169): SecNotFoundError(message="gone"),
             ("companyfacts", 104169): b"facts",
         }
     )
 
-    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([WALMART])
+    result = EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=9, suffix="a")
+    ).ingest(companies=[WALMART])
 
     assert sec.requests == [("submissions", 104169), ("companyfacts", 104169)]
     assert result.failures == ["WMT submissions: gone"]
@@ -250,22 +276,24 @@ def test_failed_submissions_skip_history_but_not_company_facts(
 
 def test_unreadable_submissions_are_kept_and_reported(storage: LocalStorage) -> None:
     sec = FakeSec(
-        {
+        documents={
             ("submissions", 104169): b"<html>maintenance</html>",
             ("companyfacts", 104169): b"facts",
         }
     )
 
-    run = run_at(9, "a")
+    run = run_at(hour=9, suffix="a")
 
-    result = EdgarIngestionService(sec, storage, run).ingest([WALMART])
+    result = EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+        companies=[WALMART]
+    )
 
-    assert result.count(FileStatus.UPLOADED) == 2
+    assert result.count(status=FileStatus.UPLOADED) == 2
     assert len(result.failures) == 1
     assert result.failures[0].startswith("WMT submissions: ")
     # The file is kept, and the manifest says it could not be read, so the
     # failure shows in ops.ingest_manifest as well as in the exit status.
-    uploaded, failed, _ = read_manifest(storage, run)
+    uploaded, failed, _ = read_manifest(storage=storage, run=run)
     assert uploaded.status is FileStatus.UPLOADED
     assert failed.status is FileStatus.FAILED
     assert (failed.dataset, failed.source_url) == (
@@ -282,74 +310,82 @@ def test_access_denied_stops_the_run_but_keeps_the_manifest(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 320193): submissions(320193),
-            ("companyfacts", 320193): SecAccessDeniedError("403"),
-            ("submissions", 104169): submissions(104169),
+        documents={
+            ("submissions", 320193): submissions(cik=320193),
+            ("companyfacts", 320193): SecAccessDeniedError(message="403"),
+            ("submissions", 104169): submissions(cik=104169),
         }
     )
-    run = run_at(9, "a")
+    run = run_at(hour=9, suffix="a")
 
-    service = EdgarIngestionService(sec, storage, run)
+    service = EdgarIngestionService(source=sec, storage=storage, run=run)
     with pytest.raises(SecAccessDeniedError):
-        service.ingest([APPLE, WALMART])
+        service.ingest(companies=[APPLE, WALMART])
 
-    assert [(r.dataset, r.status) for r in read_manifest(storage, run)] == [
+    assert [(r.dataset, r.status) for r in read_manifest(storage=storage, run=run)] == [
         ("submissions", FileStatus.UPLOADED),
         ("companyfacts", FileStatus.FAILED),
     ]
-    assert service.result.manifest_location == storage.location(ManifestStore.path(run))
+    assert service.result.manifest_location == storage.location(
+        path=ManifestStore.path(run=run)
+    )
 
 
 def test_a_run_where_every_download_failed_still_writes_a_manifest(
     storage: LocalStorage,
 ) -> None:
     sec = FakeSec(
-        {
-            ("submissions", 320193): SecNotFoundError("gone"),
-            ("companyfacts", 320193): SecNotFoundError("gone"),
+        documents={
+            ("submissions", 320193): SecNotFoundError(message="gone"),
+            ("companyfacts", 320193): SecNotFoundError(message="gone"),
         }
     )
-    run = run_at(9, "a")
+    run = run_at(hour=9, suffix="a")
 
-    EdgarIngestionService(sec, storage, run).ingest([APPLE])
+    EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+        companies=[APPLE]
+    )
 
-    statuses = [r.status for r in read_manifest(storage, run)]
+    statuses = [r.status for r in read_manifest(storage=storage, run=run)]
     assert statuses == [FileStatus.FAILED, FileStatus.FAILED]
 
 
 def test_no_manifest_when_no_company_was_given(storage: LocalStorage) -> None:
-    result = EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([])
+    result = EdgarIngestionService(
+        source=apple_sec(), storage=storage, run=run_at(hour=9, suffix="a")
+    ).ingest(companies=[])
 
     assert result.manifest_location is None
-    assert storage.list_files("manifests") == []
+    assert storage.list_files(prefix="manifests") == []
 
 
 class FailingStorage(LocalStorage):
     """LocalStorage whose writes fail for paths containing any of `fail_on`."""
 
-    def __init__(self, root: Path, *fail_on: str) -> None:
-        super().__init__(root)
+    def __init__(self, *fail_on: str, root: Path) -> None:
+        super().__init__(root=root)
         self.fail_on = fail_on
 
-    def write(self, path: str, data: bytes) -> None:
+    def write(self, *, path: str, data: bytes) -> None:
         if any(part in path for part in self.fail_on):
             raise OSError(f"cannot write {path}")
-        super().write(path, data)
+        super().write(path=path, data=data)
 
 
 def test_a_storage_error_stops_the_run_and_the_manifest_keeps_earlier_uploads(
     tmp_path: Path,
 ) -> None:
-    storage = FailingStorage(tmp_path, "companyfacts_CIK0000320193")
-    run = run_at(9, "a")
+    storage = FailingStorage("companyfacts_CIK0000320193", root=tmp_path)
+    run = run_at(hour=9, suffix="a")
     sec = apple_sec()
-    sec.documents[("submissions", 104169)] = submissions(104169)
+    sec.documents[("submissions", 104169)] = submissions(cik=104169)
 
     with pytest.raises(OSError, match="cannot write"):
-        EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
+        EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+            companies=[APPLE, WALMART]
+        )
 
-    records = read_manifest(storage, run)
+    records = read_manifest(storage=storage, run=run)
     assert [(r.dataset, r.status) for r in records] == [
         ("submissions", FileStatus.UPLOADED)
     ]
@@ -359,10 +395,12 @@ def test_a_storage_error_stops_the_run_and_the_manifest_keeps_earlier_uploads(
 def test_a_failing_manifest_write_does_not_hide_the_error_that_stopped_the_run(
     tmp_path: Path,
 ) -> None:
-    storage = FailingStorage(tmp_path, "companyfacts_", "manifests/")
+    storage = FailingStorage("companyfacts_", "manifests/", root=tmp_path)
 
     with pytest.raises(OSError, match="companyfacts_") as raised:
-        EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([APPLE])
+        EdgarIngestionService(
+            source=apple_sec(), storage=storage, run=run_at(hour=9, suffix="a")
+        ).ingest(companies=[APPLE])
 
     notes = getattr(raised.value, "__notes__", [])
     assert len(notes) == 1
@@ -373,7 +411,9 @@ def test_a_failing_manifest_write_does_not_hide_the_error_that_stopped_the_run(
 def test_a_failing_manifest_write_after_a_clean_run_is_raised(
     tmp_path: Path,
 ) -> None:
-    storage = FailingStorage(tmp_path, "manifests/")
+    storage = FailingStorage("manifests/", root=tmp_path)
 
     with pytest.raises(OSError, match="manifests/"):
-        EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([APPLE])
+        EdgarIngestionService(
+            source=apple_sec(), storage=storage, run=run_at(hour=9, suffix="a")
+        ).ingest(companies=[APPLE])

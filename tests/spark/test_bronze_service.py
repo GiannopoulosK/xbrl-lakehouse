@@ -38,18 +38,24 @@ FIXTURE_FILES = sorted(p.name for p in FIXTURES.glob("*.json"))
 def test_transforms_write_exactly_the_table_columns(
     spark: SparkSession, landing: Landing
 ) -> None:
-    files = column_types(edgar_rows(spark, landing.root).schema)
-    manifest = column_types(manifest_rows(spark, landing.root).schema)
+    files = column_types(schema=edgar_rows(spark=spark, root=landing.root).schema)
+    manifest = column_types(schema=manifest_rows(spark=spark, root=landing.root).schema)
 
-    assert files == column_types(created_table(spark, EDGAR_COMPANYFACTS))
-    assert files == column_types(created_table(spark, EDGAR_SUBMISSIONS))
-    assert manifest == column_types(created_table(spark, INGEST_MANIFEST))
+    assert files == column_types(
+        schema=created_table(spark=spark, table=EDGAR_COMPANYFACTS)
+    )
+    assert files == column_types(
+        schema=created_table(spark=spark, table=EDGAR_SUBMISSIONS)
+    )
+    assert manifest == column_types(
+        schema=created_table(spark=spark, table=INGEST_MANIFEST)
+    )
 
 
 def test_every_landed_file_is_one_row_with_its_layout_parts(
     spark: SparkSession, landing: Landing
 ) -> None:
-    rows = edgar_rows(spark, landing.root).collect()
+    rows = edgar_rows(spark=spark, root=landing.root).collect()
 
     landed = sorted(Path(r.file_path).name for r in rows)
     assert landed == FIXTURE_FILES
@@ -65,7 +71,7 @@ def test_every_landed_file_is_one_row_with_its_layout_parts(
 def test_content_is_the_file_text_unchanged(
     spark: SparkSession, landing: Landing
 ) -> None:
-    for row in edgar_rows(spark, landing.root).collect():
+    for row in edgar_rows(spark=spark, root=landing.root).collect():
         original = (FIXTURES / Path(row.file_path).name).read_bytes()
         assert row.content == original.decode("utf-8")
         assert row.size_bytes == len(original)
@@ -77,8 +83,8 @@ def test_spark_hash_and_path_match_the_manifest(
 ) -> None:
     """Bronze rows join to ops.ingest_manifest on path, with the same SHA-256 the
     downloader computed."""
-    files = edgar_rows(spark, landing.root).alias("f")
-    manifest = manifest_rows(spark, landing.root).alias("m")
+    files = edgar_rows(spark=spark, root=landing.root).alias("f")
+    manifest = manifest_rows(spark=spark, root=landing.root).alias("m")
 
     joined = files.join(manifest, sf.col("f.file_path") == sf.col("m.path"), "left")
     rows = joined.select("f.file_path", "f.sha256", "m.sha256", "m.dataset").collect()
@@ -91,7 +97,7 @@ def test_spark_hash_and_path_match_the_manifest(
 
 
 def test_manifest_rows_are_typed(spark: SparkSession, landing: Landing) -> None:
-    rows = manifest_rows(spark, landing.root).collect()
+    rows = manifest_rows(spark=spark, root=landing.root).collect()
     uploaded = [r for r in rows if r.status == "uploaded"]
     failed = [r for r in rows if r.status == "failed"]
 
@@ -114,7 +120,10 @@ def test_unexpected_files_are_kept_with_null_parts(
     (run_dir / "notes_whatever.json").write_bytes(b"{}")
     (run_dir / "companyfacts_CIK0000320193.json").write_bytes(b'{"x": "\xff"}')
 
-    rows = {Path(r.file_path).name: r for r in edgar_rows(spark, tmp_path).collect()}
+    rows = {
+        Path(r.file_path).name: r
+        for r in edgar_rows(spark=spark, root=tmp_path).collect()
+    }
 
     unknown = rows["notes_whatever.json"]
     assert (unknown.dataset, unknown.entity_id, unknown.ingest_date) == (
@@ -145,14 +154,14 @@ class LocalBronzeLoader(BronzeLoader):
     )
 
     def _read(
-        self, path: str, file_format: str, schema: StructType | None
+        self, *, path: str, file_format: str, schema: StructType | None
     ) -> DataFrame:
         reader = self._spark.readStream.format(file_format)
         return reader.schema(schema or self.BINARY_FILE_SCHEMA).load(path)
 
 
 def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
-    landing = Landing(tmp_path / "landing")
+    landing = Landing(root=tmp_path / "landing")
     spark.sql("CREATE DATABASE IF NOT EXISTS bronze_once")
     spark.sql("CREATE DATABASE IF NOT EXISTS ops_once")
     config = BronzeConfig.model_construct(
@@ -163,7 +172,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
         checkpoint_root=str(tmp_path / "checkpoints"),
         run_id="123",
     )
-    loader = LocalBronzeLoader(spark, config)
+    loader = LocalBronzeLoader(spark=spark, config=config)
     files = len(FIXTURE_FILES)
     failed = len(unfrozen_history_files())
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
@@ -173,7 +182,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     def table_rows() -> dict[str, int]:
         return {s.name: spark.table(s.table).count() for s in streams}
 
-    landing.ingest(RUN)
+    landing.ingest(run=RUN)
     first = loader.load().rows
     after_first = table_rows()
     second = loader.load().rows
@@ -183,7 +192,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
         run_id="20261215T090000Z-fixture2",
         started_at=datetime(2026, 12, 15, 9, 0, tzinfo=UTC),
     )
-    landing.ingest(later)
+    landing.ingest(run=later)
     third = loader.load().rows
     after_third = table_rows()
 

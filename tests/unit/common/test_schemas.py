@@ -16,17 +16,17 @@ name = "Company {cik}"
 """
 
 
-def write_universe(tmp_path: Path, body: str) -> Path:
+def write_universe(*, tmp_path: Path, body: str) -> Path:
     path = tmp_path / "universe.toml"
     path.write_text(body)
     return path
 
 
 def test_repository_universe_covers_the_slice_requirements() -> None:
-    universe = Universe.load(REPO_ROOT / DEFAULT_UNIVERSE_PATH)
+    universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
 
     assert universe.fiscal_years == (2024, 2025)
-    assert len(universe.companies_for("edgar")) == 5
+    assert len(universe.companies_for(source="edgar")) == 5
     cases = {case for company in universe.companies for case in company.cases}
     # Phase 1 step 1: the US slice must include each of these situations.
     assert "non_december_year_end" in cases
@@ -35,9 +35,11 @@ def test_repository_universe_covers_the_slice_requirements() -> None:
 
 
 def test_loads_a_minimal_universe(tmp_path: Path) -> None:
-    path = write_universe(tmp_path, "fiscal_years = [2025]\n" + COMPANY.format(cik=1))
+    path = write_universe(
+        tmp_path=tmp_path, body="fiscal_years = [2025]\n" + COMPANY.format(cik=1)
+    )
 
-    universe = Universe.load(path)
+    universe = Universe.load(path=path)
 
     assert universe.companies[0].cik == 1
     assert universe.companies[0].cases == ()
@@ -47,18 +49,18 @@ def test_rejects_duplicate_ciks(tmp_path: Path) -> None:
     body = "fiscal_years = [2025]\n" + COMPANY.format(cik=7) + COMPANY.format(cik=7)
 
     with pytest.raises(ValidationError, match="duplicate CIKs"):
-        Universe.load(write_universe(tmp_path, body))
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
 
 
 def test_rejects_unknown_fields(tmp_path: Path) -> None:
     body = "fiscal_years = [2025]\n" + COMPANY.format(cik=1) + 'sector = "tech"\n'
 
     with pytest.raises(ValidationError, match="sector"):
-        Universe.load(write_universe(tmp_path, body))
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
 
 
 def test_rejects_an_empty_year_list(tmp_path: Path) -> None:
     body = "fiscal_years = []\n" + COMPANY.format(cik=1)
 
     with pytest.raises(ValidationError, match="fiscal_years"):
-        Universe.load(write_universe(tmp_path, body))
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))

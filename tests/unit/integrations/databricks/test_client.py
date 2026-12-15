@@ -10,7 +10,7 @@ from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksResponseError
 
 
-def missing(workspace: MagicMock) -> MagicMock:
+def missing(*, workspace: MagicMock) -> MagicMock:
     workspace.catalogs.get.side_effect = NotFound("no catalog")
     workspace.schemas.get.side_effect = NotFound("no schema")
     workspace.volumes.read.side_effect = NotFound("no volume")
@@ -18,12 +18,17 @@ def missing(workspace: MagicMock) -> MagicMock:
 
 
 def test_ensure_creates_what_is_missing() -> None:
-    workspace = missing(MagicMock())
-    client = DatabricksClient(workspace)
+    workspace = missing(workspace=MagicMock())
+    client = DatabricksClient(workspace=workspace)
 
-    assert client.ensure_catalog("cat", "c") is True
-    assert client.ensure_schema("cat", "landing", "s") is True
-    assert client.ensure_volume("cat", "landing", "raw_files", "v") is True
+    assert client.ensure_catalog(name="cat", comment="c") is True
+    assert client.ensure_schema(catalog="cat", name="landing", comment="s") is True
+    assert (
+        client.ensure_volume(
+            catalog="cat", schema="landing", name="raw_files", comment="v"
+        )
+        is True
+    )
 
     workspace.catalogs.create.assert_called_once_with("cat", comment="c")
     workspace.schemas.create.assert_called_once_with("landing", "cat", comment="s")
@@ -34,11 +39,13 @@ def test_ensure_creates_what_is_missing() -> None:
 
 def test_ensure_leaves_existing_objects_alone() -> None:
     workspace = MagicMock()
-    client = DatabricksClient(workspace)
+    client = DatabricksClient(workspace=workspace)
 
-    assert client.ensure_catalog("cat") is False
-    assert client.ensure_schema("cat", "landing") is False
-    assert client.ensure_volume("cat", "landing", "raw_files") is False
+    assert client.ensure_catalog(name="cat") is False
+    assert client.ensure_schema(catalog="cat", name="landing") is False
+    assert (
+        client.ensure_volume(catalog="cat", schema="landing", name="raw_files") is False
+    )
 
     workspace.schemas.get.assert_called_once_with("cat.landing")
     workspace.volumes.read.assert_called_once_with("cat.landing.raw_files")
@@ -50,7 +57,9 @@ def test_ensure_leaves_existing_objects_alone() -> None:
 def test_upload_never_overwrites() -> None:
     workspace = MagicMock()
 
-    DatabricksClient(workspace).upload_file("/Volumes/c/s/v/a.json", b"data")
+    DatabricksClient(workspace=workspace).upload_file(
+        path="/Volumes/c/s/v/a.json", data=b"data"
+    )
 
     args, kwargs = workspace.files.upload.call_args
     assert args[0] == "/Volumes/c/s/v/a.json"
@@ -64,7 +73,9 @@ def test_upload_to_an_existing_path_raises_file_exists(error: Exception) -> None
     workspace.files.upload.side_effect = error
 
     with pytest.raises(FileExistsError, match="a.json"):
-        DatabricksClient(workspace).upload_file("/Volumes/c/s/v/a.json", b"data")
+        DatabricksClient(workspace=workspace).upload_file(
+            path="/Volumes/c/s/v/a.json", data=b"data"
+        )
 
 
 def test_download_reads_the_contents() -> None:
@@ -73,7 +84,10 @@ def test_download_reads_the_contents() -> None:
         contents=io.BytesIO(b"data")
     )
 
-    assert DatabricksClient(workspace).download_file("/Volumes/c/s/v/a") == b"data"
+    assert (
+        DatabricksClient(workspace=workspace).download_file(path="/Volumes/c/s/v/a")
+        == b"data"
+    )
 
 
 def test_download_without_contents_raises() -> None:
@@ -81,7 +95,7 @@ def test_download_without_contents_raises() -> None:
     workspace.files.download.return_value = DownloadResponse(contents=None)
 
     with pytest.raises(DatabricksResponseError, match="no contents"):
-        DatabricksClient(workspace).download_file("/Volumes/c/s/v/a")
+        DatabricksClient(workspace=workspace).download_file(path="/Volumes/c/s/v/a")
 
 
 def test_list_directory_skips_entries_without_a_path() -> None:
@@ -92,7 +106,9 @@ def test_list_directory_skips_entries_without_a_path() -> None:
         DirectoryEntry(path=None, is_directory=False),
     ]
 
-    assert DatabricksClient(workspace).list_directory("/Volumes/c/s/v") == [
+    assert DatabricksClient(workspace=workspace).list_directory(
+        path="/Volumes/c/s/v"
+    ) == [
         ("/Volumes/c/s/v/edgar", True),
         ("/Volumes/c/s/v/a.json", False),
     ]
@@ -102,4 +118,7 @@ def test_a_missing_directory_is_empty() -> None:
     workspace = MagicMock()
     workspace.files.list_directory_contents.side_effect = NotFound("missing")
 
-    assert DatabricksClient(workspace).list_directory("/Volumes/c/s/v/x") == []
+    assert (
+        DatabricksClient(workspace=workspace).list_directory(path="/Volumes/c/s/v/x")
+        == []
+    )

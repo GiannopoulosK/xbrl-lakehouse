@@ -11,15 +11,17 @@ class ManifestStore:
 
     DIRECTORY = LandingLayout.MANIFEST_DIR
 
-    def __init__(self, storage: Storage) -> None:
+    def __init__(self, *, storage: Storage) -> None:
         self._storage = storage
 
     @staticmethod
-    def path(run: IngestRun) -> str:
-        return LandingLayout.manifest_path(run.ingest_date, run.run_id)
+    def path(*, run: IngestRun) -> str:
+        return LandingLayout.manifest_path(
+            ingest_date=run.ingest_date, run_id=run.run_id
+        )
 
     @staticmethod
-    def parse(content: bytes) -> list[ManifestRecord]:
+    def parse(*, content: bytes) -> list[ManifestRecord]:
         """The records of one manifest file. Blank lines are skipped."""
         return [
             ManifestRecord.model_validate_json(line)
@@ -27,23 +29,23 @@ class ManifestStore:
             if line.strip()
         ]
 
-    def write(self, run: IngestRun, records: Iterable[ManifestRecord]) -> str:
+    def write(self, *, run: IngestRun, records: Iterable[ManifestRecord]) -> str:
         """Write the run's manifest and return its full location."""
-        path = self.path(run)
+        path = self.path(run=run)
         body = "".join(r.model_dump_json() + "\n" for r in records)
-        self._storage.write(path, body.encode("utf-8"))
-        return self._storage.location(path)
+        self._storage.write(path=path, data=body.encode("utf-8"))
+        return self._storage.location(path=path)
 
-    def read(self, path: str) -> list[ManifestRecord]:
-        return self.parse(self._storage.read(path))
+    def read(self, *, path: str) -> list[ManifestRecord]:
+        return self.parse(content=self._storage.read(path=path))
 
     def read_all(self) -> list[ManifestRecord]:
         """The records of every manifest, in path order (not necessarily time order)."""
         return [
             record
-            for path in self._storage.list_files(self.DIRECTORY)
+            for path in self._storage.list_files(prefix=self.DIRECTORY)
             if path.endswith(".jsonl")
-            for record in self.read(path)
+            for record in self.read(path=path)
         ]
 
     def latest_uploads(self) -> dict[str, ManifestRecord]:
@@ -57,7 +59,9 @@ class ManifestStore:
                 latest[record.source_url] = record
         return latest
 
-    def landed_files(self, records: Iterable[ManifestRecord]) -> list[ManifestRecord]:
+    def landed_files(
+        self, *, records: Iterable[ManifestRecord]
+    ) -> list[ManifestRecord]:
         """The uploaded record that holds each record's file: the record itself, or
         for an unchanged file, the latest upload of the same URL with the same hash.
 

@@ -76,7 +76,9 @@ class BronzeRule:
     recorded in ops.dq_results and logged."""
 
     @staticmethod
-    def warning(rule_id: str, table_name: str, description: str, check: Check) -> Rule:
+    def warning(
+        *, rule_id: str, table_name: str, description: str, check: Check
+    ) -> Rule:
         spec = RuleSpec(
             rule_id=rule_id,
             layer=Layer.BRONZE,
@@ -84,54 +86,54 @@ class BronzeRule:
             table_name=table_name,
             description=description,
         )
-        return Rule(spec, check)
+        return Rule(spec=spec, check=check)
 
 
 LANDED_FILE_RULES = (
     BronzeRule.warning(
-        "file_without_manifest_record",
-        "bronze.edgar_*",
-        "Every landed file has an uploaded record in a run manifest",
-        LandedFileRules.without_manifest_record,
+        rule_id="file_without_manifest_record",
+        table_name="bronze.edgar_*",
+        description="Every landed file has an uploaded record in a run manifest",
+        check=LandedFileRules.without_manifest_record,
     ),
     BronzeRule.warning(
-        "file_hash_mismatch",
-        "bronze.edgar_*",
-        "A landed file's SHA-256 is the one its manifest record states",
-        LandedFileRules.hash_mismatch,
+        rule_id="file_hash_mismatch",
+        table_name="bronze.edgar_*",
+        description="A landed file's SHA-256 is the one its manifest record states",
+        check=LandedFileRules.hash_mismatch,
     ),
     BronzeRule.warning(
-        "content_not_utf8",
-        "bronze.edgar_*",
-        "A landed file is valid UTF-8, so Bronze keeps its text",
-        LandedFileRules.content_not_utf8,
+        rule_id="content_not_utf8",
+        table_name="bronze.edgar_*",
+        description="A landed file is valid UTF-8, so Bronze keeps its text",
+        check=LandedFileRules.content_not_utf8,
     ),
     BronzeRule.warning(
-        "path_outside_layout",
-        "bronze.edgar_*",
-        "A landed file's path gives its dataset, CIK, date and run (ADR 3)",
-        LandedFileRules.path_outside_layout,
+        rule_id="path_outside_layout",
+        table_name="bronze.edgar_*",
+        description="A landed file's path gives its dataset, CIK, date and run (ADR 3)",
+        check=LandedFileRules.path_outside_layout,
     ),
 )
 MANIFEST_RULES = (
     BronzeRule.warning(
-        "manifest_unexpected_fields",
-        "ops.ingest_manifest",
-        "Manifest records have only the fields of the manifest schema",
-        ManifestRules.unexpected_fields,
+        rule_id="manifest_unexpected_fields",
+        table_name="ops.ingest_manifest",
+        description="Manifest records have only the fields of the manifest schema",
+        check=ManifestRules.unexpected_fields,
     ),
     BronzeRule.warning(
-        "uploaded_file_not_loaded",
-        "ops.ingest_manifest",
-        "Every file a manifest records as uploaded is in Bronze",
-        ManifestRules.uploaded_file_not_loaded,
+        rule_id="uploaded_file_not_loaded",
+        table_name="ops.ingest_manifest",
+        description="Every file a manifest records as uploaded is in Bronze",
+        check=ManifestRules.uploaded_file_not_loaded,
     ),
 )
 DOWNLOAD_RULES = (
     BronzeRule.warning(
-        "latest_download_failed",
-        "ops.ingest_manifest",
-        "The latest attempt to download each file succeeded",
-        DownloadRules.latest_download_failed,
+        rule_id="latest_download_failed",
+        table_name="ops.ingest_manifest",
+        description="The latest attempt to download each file succeeded",
+        check=DownloadRules.latest_download_failed,
     ),
 )

@@ -24,7 +24,9 @@ class IngestSettings(BaseSettings):
         return cls.parse_landing_root(value)
 
     @staticmethod
-    def parse_landing_root(value: str) -> str:
+    def parse_landing_root(value: str, /) -> str:
         """The root of a Unity Catalog volume, /Volumes/<catalog>/<schema>/<volume>,
-        without a trailing slash. Raises ValueError for anything else."""
-        return VolumePath.parse(value).path
+        without a trailing slash. Raises ValueError for anything else.
+
+        Positional only: argparse calls it as a `type`."""
+        return VolumePath.parse(path=value).path

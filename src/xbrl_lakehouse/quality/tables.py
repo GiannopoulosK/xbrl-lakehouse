@@ -1,3 +1,3 @@
 from xbrl_lakehouse.common.tables import TableDefinition
 
-DQ_RESULTS = TableDefinition("xbrl_lakehouse.quality", "dq_results")
+DQ_RESULTS = TableDefinition(package="xbrl_lakehouse.quality", name="dq_results")

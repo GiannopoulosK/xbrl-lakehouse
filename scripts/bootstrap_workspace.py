@@ -23,38 +23,42 @@ class WorkspaceBootstrapper:
     SCHEMA_COMMENT = "Volumes only: raw files from the downloader"
     VOLUME_COMMENT = "Raw downloads, written once and never overwritten (ADR 3)"
 
-    def __init__(self, client: DatabricksClient, landing: VolumePath) -> None:
+    def __init__(self, *, client: DatabricksClient, landing: VolumePath) -> None:
         self._client = client
         self._landing = landing
 
     def run(self) -> None:
         landing = self._landing
         self._report(
-            f"catalog {landing.catalog}",
-            self._client.ensure_catalog(landing.catalog, self.CATALOG_COMMENT),
-        )
-        self._report(
-            f"schema {landing.catalog}.{landing.schema_name}",
-            self._client.ensure_schema(
-                landing.catalog, landing.schema_name, self.SCHEMA_COMMENT
+            name=f"catalog {landing.catalog}",
+            created=self._client.ensure_catalog(
+                name=landing.catalog, comment=self.CATALOG_COMMENT
             ),
         )
         self._report(
-            f"volume {landing.path}",
-            self._client.ensure_volume(
-                landing.catalog,
-                landing.schema_name,
-                landing.volume,
-                self.VOLUME_COMMENT,
+            name=f"schema {landing.catalog}.{landing.schema_name}",
+            created=self._client.ensure_schema(
+                catalog=landing.catalog,
+                name=landing.schema_name,
+                comment=self.SCHEMA_COMMENT,
+            ),
+        )
+        self._report(
+            name=f"volume {landing.path}",
+            created=self._client.ensure_volume(
+                catalog=landing.catalog,
+                schema=landing.schema_name,
+                name=landing.volume,
+                comment=self.VOLUME_COMMENT,
             ),
         )
 
     @staticmethod
-    def _report(name: str, created: bool) -> None:
+    def _report(*, name: str, created: bool) -> None:
         logger.info("%s: %s", name, "created" if created else "exists")
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         parser = argparse.ArgumentParser(
             description="Create the catalog, landing schema and landing volume."
         )
@@ -66,9 +70,11 @@ class WorkspaceBootstrapper:
         args = parser.parse_args(argv)
         logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-        landing = VolumePath.parse(args.landing_root or IngestSettings().landing_root)
-        client = DatabricksClient.from_settings(DatabricksSettings())
-        WorkspaceBootstrapper(client, landing).run()
+        landing = VolumePath.parse(
+            path=args.landing_root or IngestSettings().landing_root
+        )
+        client = DatabricksClient.from_settings(settings=DatabricksSettings())
+        WorkspaceBootstrapper(client=client, landing=landing).run()
         return 0
 
 

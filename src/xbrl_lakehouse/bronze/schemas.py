@@ -54,30 +54,32 @@ class BronzeConfig(BaseModel):
     # Job run ID, recorded with the quality results in ops.dq_results.
     run_id: str = Field(min_length=1)
 
-    def table(self, schema: str, definition: TableDefinition) -> str:
+    def table(self, *, schema: str, definition: TableDefinition) -> str:
         return f"{self.catalog}.{schema}.{definition.name}"
 
     @field_validator("landing_root")
     @classmethod
     def _volume_root(cls, value: str) -> str:
-        return VolumePath.parse(value).path
+        return VolumePath.parse(path=value).path
 
     @property
     def dq_results(self) -> str:
-        return self.table(self.ops_schema, DQ_RESULTS)
+        return self.table(schema=self.ops_schema, definition=DQ_RESULTS)
 
-    def source(self, glob: str) -> str:
+    def source(self, *, glob: str) -> str:
         return f"{self.landing_root}/{glob}"
 
-    def checkpoint(self, stream: BronzeStream) -> str:
+    def checkpoint(self, *, stream: BronzeStream) -> str:
         return f"{self.checkpoint_root.rstrip('/')}/bronze/{stream.name}"
 
     @property
     def companyfacts(self) -> BronzeStream:
         return BronzeStream(
             definition=EDGAR_COMPANYFACTS,
-            glob=LandingLayout.file_glob(Source.EDGAR, EdgarDataset.COMPANYFACTS),
-            table=self.table(self.bronze_schema, EDGAR_COMPANYFACTS),
+            glob=LandingLayout.file_glob(
+                source=Source.EDGAR, dataset=EdgarDataset.COMPANYFACTS
+            ),
+            table=self.table(schema=self.bronze_schema, definition=EDGAR_COMPANYFACTS),
             kind=FileKind.EDGAR_FILE,
         )
 
@@ -87,8 +89,10 @@ class BronzeConfig(BaseModel):
         # apart by the dataset column.
         return BronzeStream(
             definition=EDGAR_SUBMISSIONS,
-            glob=LandingLayout.file_glob(Source.EDGAR, EdgarDataset.SUBMISSIONS),
-            table=self.table(self.bronze_schema, EDGAR_SUBMISSIONS),
+            glob=LandingLayout.file_glob(
+                source=Source.EDGAR, dataset=EdgarDataset.SUBMISSIONS
+            ),
+            table=self.table(schema=self.bronze_schema, definition=EDGAR_SUBMISSIONS),
             kind=FileKind.EDGAR_FILE,
         )
 
@@ -97,7 +101,7 @@ class BronzeConfig(BaseModel):
         return BronzeStream(
             definition=INGEST_MANIFEST,
             glob=LandingLayout.MANIFEST_GLOB,
-            table=self.table(self.ops_schema, INGEST_MANIFEST),
+            table=self.table(schema=self.ops_schema, definition=INGEST_MANIFEST),
             kind=FileKind.MANIFEST,
         )
 

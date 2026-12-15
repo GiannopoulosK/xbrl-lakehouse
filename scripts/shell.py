@@ -20,11 +20,11 @@ if ipython is not None:
     ipython.run_line_magic("autoreload", "2")
 
 universe = Universe.load()
-tmp = LocalStorage(Path(tempfile.mkdtemp(prefix="xbrl-shell-")))
+tmp = LocalStorage(root=Path(tempfile.mkdtemp(prefix="xbrl-shell-")))
 
 sec: SecClient | None
 try:
-    sec = SecClient(SecSettings())
+    sec = SecClient(settings=SecSettings())
 except ValidationError as exc:
     sec = None
     print(f"sec is None: {exc.errors()[0]['msg']} (set SEC_USER_AGENT in .env)")
@@ -32,8 +32,8 @@ except ValidationError as exc:
 db: DatabricksClient | None
 volume: VolumeStorage | None
 try:
-    db = DatabricksClient.from_settings(DatabricksSettings())
-    volume = VolumeStorage(db, IngestSettings().landing_root)
+    db = DatabricksClient.from_settings(settings=DatabricksSettings())
+    volume = VolumeStorage(client=db, root=IngestSettings().landing_root)
 except ValidationError:
     db = volume = None
     print("db and volume are None: set DATABRICKS_HOST and DATABRICKS_TOKEN in .env")
@@ -41,9 +41,9 @@ except ValidationError:
 print(
     """
 universe  config/universe.toml            universe.companies
-sec       SecClient (real SEC calls)      sec.get_company_facts(320193)
-db        DatabricksClient                db.list_directory("/Volumes/...")
-volume    landing volume storage          volume.list_files("manifests")  (writes are real)
+sec       SecClient (real SEC calls)      sec.get_company_facts(cik=320193)
+db        DatabricksClient                db.list_directory(path="/Volumes/...")
+volume    landing volume storage          volume.list_files(prefix="manifests")  (writes are real)
 tmp       LocalStorage in a temp folder   safe place to try writes
 json      imported
 """

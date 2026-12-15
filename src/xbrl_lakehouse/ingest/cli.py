@@ -75,7 +75,7 @@ exit status:
         return parser
 
     @staticmethod
-    def main(argv: Sequence[str] | None = None) -> int:
+    def main(*, argv: Sequence[str] | None = None) -> int:
         args = IngestCli.build_parser().parse_args(argv)
         Logs.configure(verbose=args.verbose)
 
@@ -86,8 +86,8 @@ exit status:
                 args.config.resolve(),
             )
             return IngestCli.BAD_ARGUMENTS
-        companies = Universe.load(args.config).companies_for(
-            EdgarIngestionService.SOURCE
+        companies = Universe.load(path=args.config).companies_for(
+            source=EdgarIngestionService.SOURCE
         )
         if args.cik:
             unknown = set(args.cik) - {c.cik for c in companies}
@@ -98,11 +98,12 @@ exit status:
 
         storage: Storage
         if args.local_dir:
-            storage = LocalStorage(args.local_dir)
+            storage = LocalStorage(root=args.local_dir)
         else:
             root = args.landing_root or IngestSettings().landing_root
             storage = VolumeStorage(
-                DatabricksClient.from_settings(DatabricksSettings()), root
+                client=DatabricksClient.from_settings(settings=DatabricksSettings()),
+                root=root,
             )
 
         run = IngestRun.start()
@@ -110,28 +111,28 @@ exit status:
             "Run %s: %d companies to %s",
             run.run_id,
             len(companies),
-            storage.location(""),
+            storage.location(path=""),
         )
-        with SecClient(SecSettings()) as sec:
-            service = EdgarIngestionService(sec, storage, run)
+        with SecClient(settings=SecSettings()) as sec:
+            service = EdgarIngestionService(source=sec, storage=storage, run=run)
             try:
-                result = service.ingest(companies)
+                result = service.ingest(companies=companies)
             except Exception:
                 logger.exception("Run %s stopped early", run.run_id)
-                IngestCli.log_summary(service.result, "stopped")
+                IngestCli.log_summary(result=service.result, outcome="stopped")
                 return IngestCli.RUN_STOPPED
 
-        IngestCli.log_summary(result, "done")
+        IngestCli.log_summary(result=result, outcome="done")
         return IngestCli.SOME_FILES_FAILED if result.failures else IngestCli.OK
 
     @staticmethod
-    def log_summary(result: IngestResult, outcome: str) -> None:
+    def log_summary(*, result: IngestResult, outcome: str) -> None:
         logger.info(
             "Run %s %s: %d uploaded, %d unchanged, %d failed. Manifest: %s",
             result.run.run_id,
             outcome,
-            result.count(FileStatus.UPLOADED),
-            result.count(FileStatus.UNCHANGED),
+            result.count(status=FileStatus.UPLOADED),
+            result.count(status=FileStatus.UNCHANGED),
             len(result.failures),
             result.manifest_location or "not written",
         )

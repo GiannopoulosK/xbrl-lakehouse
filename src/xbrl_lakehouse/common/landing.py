@@ -18,16 +18,16 @@ class LandingLayout:
 
     @staticmethod
     def file_path(
-        source: str, ingest_date: str, run_id: str, dataset: str, name: str
+        *, source: str, ingest_date: str, run_id: str, dataset: str, name: str
     ) -> str:
         return f"{source}/{ingest_date}/{run_id}/{dataset}_{name}"
 
     @staticmethod
-    def manifest_path(ingest_date: str, run_id: str) -> str:
+    def manifest_path(*, ingest_date: str, run_id: str) -> str:
         return f"{LandingLayout.MANIFEST_DIR}/{ingest_date}/{run_id}.jsonl"
 
     @staticmethod
-    def file_glob(source: str, dataset: str) -> str:
+    def file_glob(*, source: str, dataset: str) -> str:
         """Every landed JSON file of the dataset. A dataset whose name extends
         another one (submissions_history after submissions) matches it too."""
         return f"{source}/*/*/{dataset}_*.json"
@@ -39,7 +39,7 @@ class LandingLayout:
     NAME_GROUP = 4
 
     @staticmethod
-    def file_pattern(source: str, datasets: Iterable[str]) -> str:
+    def file_pattern(*, source: str, datasets: Iterable[str]) -> str:
         """A regex for the end of a landed JSON file's path. Its groups are the
         ingest date, run ID, dataset and name, in that order (the *_GROUP
         numbers). Plain groups, so Java regex (Spark) and Python read it alike.

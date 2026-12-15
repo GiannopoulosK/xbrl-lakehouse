@@ -9,18 +9,20 @@ from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 
 
 class DatabricksClient:
-    def __init__(self, workspace: WorkspaceClient) -> None:
+    def __init__(self, *, workspace: WorkspaceClient) -> None:
         self._workspace = workspace
 
     @classmethod
-    def from_settings(cls, settings: DatabricksSettings) -> "DatabricksClient":
+    def from_settings(cls, *, settings: DatabricksSettings) -> "DatabricksClient":
         # Passing host and token explicitly stops the SDK from falling back to
         # ~/.databrickscfg or other ambient credentials.
         return cls(
-            WorkspaceClient(host=settings.host, token=settings.token.get_secret_value())
+            workspace=WorkspaceClient(
+                host=settings.host, token=settings.token.get_secret_value()
+            )
         )
 
-    def upload_file(self, path: str, data: bytes) -> None:
+    def upload_file(self, *, path: str, data: bytes) -> None:
         """Write a new file. Raises FileExistsError if the path already exists:
         nothing is overwritten."""
         try:
@@ -28,7 +30,7 @@ class DatabricksClient:
         except ResourceConflict as exc:
             raise FileExistsError(f"{path} already exists") from exc
 
-    def download_file(self, path: str) -> bytes:
+    def download_file(self, *, path: str) -> bytes:
         response = self._workspace.files.download(path)
         if response.contents is None:
             # Returning b"" would hide the failure: a manifest read would look like
@@ -37,7 +39,7 @@ class DatabricksClient:
         with response.contents as contents:
             return contents.read()
 
-    def list_directory(self, path: str) -> list[tuple[str, bool]]:
+    def list_directory(self, *, path: str) -> list[tuple[str, bool]]:
         """(path, is_directory) for each entry. A missing directory is empty."""
         try:
             return [
@@ -48,7 +50,7 @@ class DatabricksClient:
         except NotFound:
             return []
 
-    def ensure_catalog(self, name: str, comment: str | None = None) -> bool:
+    def ensure_catalog(self, *, name: str, comment: str | None = None) -> bool:
         """Create the catalog unless it exists. True if it was created."""
         try:
             self._workspace.catalogs.get(name)
@@ -58,7 +60,7 @@ class DatabricksClient:
             return True
 
     def ensure_schema(
-        self, catalog: str, name: str, comment: str | None = None
+        self, *, catalog: str, name: str, comment: str | None = None
     ) -> bool:
         """Create the schema unless it exists. True if it was created."""
         try:
@@ -69,7 +71,7 @@ class DatabricksClient:
             return True
 
     def ensure_volume(
-        self, catalog: str, schema: str, name: str, comment: str | None = None
+        self, *, catalog: str, schema: str, name: str, comment: str | None = None
     ) -> bool:
         """Create a managed volume unless it exists. True if it was created."""
         try:

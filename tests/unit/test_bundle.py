@@ -11,42 +11,45 @@ from xbrl_lakehouse.ingest.settings import IngestSettings
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_yaml(path: Path) -> dict[str, Any]:
+def load_yaml(*, path: Path) -> dict[str, Any]:
     document: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
     return document
 
 
 def variable_defaults() -> dict[str, str]:
     """The bundle variables with a plain default, each resolved."""
-    variables = load_yaml(ROOT / "databricks.yml")["variables"]
+    variables = load_yaml(path=ROOT / "databricks.yml")["variables"]
     defaults = {k: v["default"] for k, v in variables.items() if "default" in v}
     for name, value in defaults.items():
         defaults[name] = re.sub(r"\$\{var\.(\w+)\}", lambda m: defaults[m[1]], value)
     return defaults
 
 
-def task(task_key: str) -> dict[str, Any]:
-    tasks = load_yaml(ROOT / "resources" / "pipeline.job.yml")["resources"]["jobs"][
-        "pipeline"
-    ]["tasks"]
+def task(*, task_key: str) -> dict[str, Any]:
+    tasks = load_yaml(path=ROOT / "resources" / "pipeline.job.yml")["resources"][
+        "jobs"
+    ]["pipeline"]["tasks"]
     found: dict[str, Any] = next(t for t in tasks if t["task_key"] == task_key)
     return found
 
 
-def resolved_parameters(task_key: str) -> list[str]:
+def resolved_parameters(*, task_key: str) -> list[str]:
     """A wheel task's parameters as the job passes them: variables resolved to
     their defaults, a schema or volume reference to its plain name, job values
     such as {{job.run_id}} to an example."""
     defaults = variable_defaults()
 
-    def resolve(value: str) -> str:
+    def resolve(*, value: str) -> str:
         value = re.sub(r"\$\{var\.(\w+)\}", lambda m: defaults[m[1]], value)
         value = re.sub(
             r"\$\{resources\.(?:schemas|volumes)\.(\w+)\.name\}", r"\1", value
         )
         return re.sub(r"\{\{job\.run_id\}\}", "123", value)
 
-    return [resolve(str(p)) for p in task(task_key)["python_wheel_task"]["parameters"]]
+    return [
+        resolve(value=str(p))
+        for p in task(task_key=task_key)["python_wheel_task"]["parameters"]
+    ]
 
 
 def test_jobs_read_the_landing_volume_the_downloader_writes_to() -> None:
@@ -58,12 +61,12 @@ def test_jobs_read_the_landing_volume_the_downloader_writes_to() -> None:
 
 def test_the_bronze_task_runs_the_bronze_cli_with_arguments_it_accepts() -> None:
     scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
-    wheel_task = task("bronze")["python_wheel_task"]
+    wheel_task = task(task_key="bronze")["python_wheel_task"]
 
     assert (
         scripts[wheel_task["entry_point"]] == "xbrl_lakehouse.bronze.cli:BronzeCli.main"
     )
-    config = BronzeCli.parse_config(resolved_parameters("bronze"))
+    config = BronzeCli.parse_config(argv=resolved_parameters(task_key="bronze"))
     assert config.catalog == "xbrl_lakehouse"
     assert (config.bronze_schema, config.ops_schema) == ("bronze", "ops")
     assert config.landing_root == variable_defaults()["landing_root"]

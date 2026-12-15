@@ -38,6 +38,7 @@ class EdgarIngestionService:
 
     def __init__(
         self,
+        *,
         source: EdgarSource,
         storage: Storage,
         run: IngestRun,
@@ -47,14 +48,18 @@ class EdgarIngestionService:
         self._storage = storage
         self._run = run
         self._clock = clock
-        self._manifests = ManifestStore(storage)
+        self._manifests = ManifestStore(storage=storage)
         self._latest: dict[str, str] = {}
         self._result = IngestResult(run=run)
 
     @staticmethod
-    def file_path(run: IngestRun, dataset: str, filename: str) -> str:
+    def file_path(*, run: IngestRun, dataset: str, filename: str) -> str:
         return LandingLayout.file_path(
-            EdgarIngestionService.SOURCE, run.ingest_date, run.run_id, dataset, filename
+            source=EdgarIngestionService.SOURCE,
+            ingest_date=run.ingest_date,
+            run_id=run.run_id,
+            dataset=dataset,
+            name=filename,
         )
 
     @property
@@ -62,7 +67,7 @@ class EdgarIngestionService:
         """The run so far: complete after ingest returns, partial if it raised."""
         return self._result
 
-    def ingest(self, companies: Iterable[Company]) -> IngestResult:
+    def ingest(self, *, companies: Iterable[Company]) -> IngestResult:
         self._latest = {
             url: record.sha256
             for url, record in self._manifests.latest_uploads().items()
@@ -70,7 +75,7 @@ class EdgarIngestionService:
         }
         try:
             for company in companies:
-                self._ingest_company(company)
+                self._ingest_company(company=company)
         except BaseException as exc:
             try:
                 self._write_manifest()
@@ -78,48 +83,51 @@ class EdgarIngestionService:
                 # Keep the error that stopped the run; say what else went wrong.
                 exc.add_note(
                     f"The manifest for run {self._run.run_id} could not be written "
-                    f"either ({manifest_exc!r}): {self._result.count(FileStatus.UPLOADED)}"
+                    f"either ({manifest_exc!r}): {self._result.count(status=FileStatus.UPLOADED)}"
                     " uploaded files have no manifest record."
                 )
             raise
         self._write_manifest()
         return self._result
 
-    def _ingest_company(self, company: Company) -> None:
-        cik = SecService.format_cik(company.cik)
+    def _ingest_company(self, *, company: Company) -> None:
+        cik = SecService.format_cik(cik=company.cik)
         submissions = self._fetch(
-            company,
-            EdgarDataset.SUBMISSIONS,
-            f"CIK{cik}.json",
-            partial(self._source.get_submissions, company.cik),
+            company=company,
+            dataset=EdgarDataset.SUBMISSIONS,
+            filename=f"CIK{cik}.json",
+            fetch=partial(self._source.get_submissions, cik=company.cik),
         )
         if submissions is not None:
-            for name in self._history_files(company, submissions):
+            for name in self._history_files(company=company, submissions=submissions):
                 self._fetch(
-                    company,
-                    EdgarDataset.SUBMISSIONS_HISTORY,
-                    name,
-                    partial(self._source.get_submissions_history_file, name),
+                    company=company,
+                    dataset=EdgarDataset.SUBMISSIONS_HISTORY,
+                    filename=name,
+                    fetch=partial(self._source.get_submissions_history_file, name=name),
                 )
         self._fetch(
-            company,
-            EdgarDataset.COMPANYFACTS,
-            f"CIK{cik}.json",
-            partial(self._source.get_company_facts, company.cik),
+            company=company,
+            dataset=EdgarDataset.COMPANYFACTS,
+            filename=f"CIK{cik}.json",
+            fetch=partial(self._source.get_company_facts, cik=company.cik),
         )
 
-    def _history_files(self, company: Company, submissions: SecDocument) -> list[str]:
+    def _history_files(
+        self, *, company: Company, submissions: SecDocument
+    ) -> list[str]:
         """The history files a submissions document lists. A document that cannot
         be read is kept as uploaded, and also recorded as failed: its history files
         are unknown. The next readable download of it clears the failure."""
         try:
-            return SecService.submissions_history_files(submissions)
+            return SecService.submissions_history_files(document=submissions)
         except SecError as exc:
-            self._fail(company, EdgarDataset.SUBMISSIONS, exc)
+            self._fail(company=company, dataset=EdgarDataset.SUBMISSIONS, exc=exc)
             return []
 
     def _fetch(
         self,
+        *,
         company: Company,
         dataset: EdgarDataset,
         filename: str,
@@ -128,11 +136,13 @@ class EdgarIngestionService:
         try:
             document = fetch()
         except SecError as exc:
-            self._fail(company, dataset, exc)
+            self._fail(company=company, dataset=dataset, exc=exc)
             if isinstance(exc, SecAccessDeniedError):
                 raise
             return None
-        record = self._store(company, dataset, filename, document)
+        record = self._store(
+            company=company, dataset=dataset, filename=filename, document=document
+        )
         self._result.records.append(record)
         logger.info(
             "%s %s %s: %s (%d bytes)",
@@ -144,7 +154,7 @@ class EdgarIngestionService:
         )
         return document
 
-    def _fail(self, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
+    def _fail(self, *, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
         """Log the error, count it, and record it in the manifest as failed."""
         logger.error("%s %s: %s", company.ticker, dataset, exc)
         self._result.failures.append(f"{company.ticker} {dataset}: {exc}")
@@ -153,7 +163,7 @@ class EdgarIngestionService:
                 ingest_run_id=self._run.run_id,
                 source=self.SOURCE,
                 dataset=dataset,
-                entity_id=SecService.format_cik(company.cik),
+                entity_id=SecService.format_cik(cik=company.cik),
                 source_url=exc.url,
                 path=None,
                 sha256=None,
@@ -167,6 +177,7 @@ class EdgarIngestionService:
 
     def _store(
         self,
+        *,
         company: Company,
         dataset: EdgarDataset,
         filename: str,
@@ -176,16 +187,16 @@ class EdgarIngestionService:
         path: str | None = None
         status = FileStatus.UNCHANGED
         if self._latest.get(document.url) != sha256:
-            relative = self.file_path(self._run, dataset, filename)
-            self._storage.write(relative, document.content)
-            path = self._storage.location(relative)
+            relative = self.file_path(run=self._run, dataset=dataset, filename=filename)
+            self._storage.write(path=relative, data=document.content)
+            path = self._storage.location(path=relative)
             status = FileStatus.UPLOADED
             self._latest[document.url] = sha256
         return ManifestRecord(
             ingest_run_id=self._run.run_id,
             source=self.SOURCE,
             dataset=dataset,
-            entity_id=SecService.format_cik(company.cik),
+            entity_id=SecService.format_cik(cik=company.cik),
             source_url=document.url,
             path=path,
             sha256=sha256,
@@ -199,5 +210,5 @@ class EdgarIngestionService:
         if not self._result.records:
             return
         self._result.manifest_location = self._manifests.write(
-            self._run, self._result.records
+            run=self._run, records=self._result.records
         )

@@ -33,20 +33,20 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(pytest.mark.spark)
 
 
-def created_table(spark: SparkSession, table: TableDefinition) -> StructType:
+def created_table(*, spark: SparkSession, table: TableDefinition) -> StructType:
     """The table as its DDL file creates it, in a scratch schema."""
     spark.sql("CREATE DATABASE IF NOT EXISTS ddl_check")
     name = f"spark_catalog.ddl_check.{table.name}"
-    table.create(spark, name)
+    table.create(spark=spark, full_name=name)
     return spark.table(name).schema
 
 
-def column_types(schema: StructType) -> list[tuple[str, str]]:
+def column_types(*, schema: StructType) -> list[tuple[str, str]]:
     return [(f.name, f.dataType.simpleString()) for f in schema.fields]
 
 
 def silver_config(
-    spark: SparkSession, tmp_path: Path, stream: SilverStream, bronze: DataFrame
+    *, spark: SparkSession, tmp_path: Path, stream: SilverStream, bronze: DataFrame
 ) -> SilverConfig:
     """A Bronze table for the stream with the given rows, in schemas of its own,
     and a config to load it into Silver."""
@@ -60,7 +60,7 @@ def silver_config(
         checkpoint_root=str(tmp_path / "checkpoints"),
         pipeline_version=1,
     )
-    bronze.write.saveAsTable(config.bronze_table(stream))
+    bronze.write.saveAsTable(config.bronze_table(stream=stream))
     return config
 
 
@@ -71,21 +71,27 @@ class FixtureSec:
 
     BASE_URL = "https://data.sec.gov"
 
-    def get_submissions(self, cik: int) -> SecDocument:
-        name = f"CIK{SecService.format_cik(cik)}.json"
-        return self._get(f"submissions_{name}", f"/submissions/{name}")
+    def get_submissions(self, *, cik: int) -> SecDocument:
+        name = f"CIK{SecService.format_cik(cik=cik)}.json"
+        return self._get(fixture=f"submissions_{name}", path=f"/submissions/{name}")
 
-    def get_submissions_history_file(self, name: str) -> SecDocument:
-        return self._get(f"submissions_history_{name}", f"/submissions/{name}")
+    def get_submissions_history_file(self, *, name: str) -> SecDocument:
+        return self._get(
+            fixture=f"submissions_history_{name}", path=f"/submissions/{name}"
+        )
 
-    def get_company_facts(self, cik: int) -> SecDocument:
-        name = f"CIK{SecService.format_cik(cik)}.json"
-        return self._get(f"companyfacts_{name}", f"/api/xbrl/companyfacts/{name}")
+    def get_company_facts(self, *, cik: int) -> SecDocument:
+        name = f"CIK{SecService.format_cik(cik=cik)}.json"
+        return self._get(
+            fixture=f"companyfacts_{name}", path=f"/api/xbrl/companyfacts/{name}"
+        )
 
-    def _get(self, fixture: str, path: str) -> SecDocument:
+    def _get(self, *, fixture: str, path: str) -> SecDocument:
         file = FIXTURES / fixture
         if not file.exists():
-            raise SecNotFoundError(f"GET {path} returned 404", self.BASE_URL + path)
+            raise SecNotFoundError(
+                message=f"GET {path} returned 404", url=self.BASE_URL + path
+            )
         return SecDocument(
             url=self.BASE_URL + path, content=file.read_bytes(), last_modified=None
         )
@@ -101,7 +107,7 @@ def unfrozen_history_files() -> list[str]:
         )
         names += [
             name
-            for name in SecService.submissions_history_files(document)
+            for name in SecService.submissions_history_files(document=document)
             if not (FIXTURES / f"submissions_history_{name}").exists()
         ]
     return names
@@ -110,13 +116,15 @@ def unfrozen_history_files() -> list[str]:
 class Landing:
     """A landing folder filled by the real downloader from the fixtures."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, *, root: Path) -> None:
         self.root = root
 
-    def ingest(self, run: IngestRun) -> IngestResult:
-        companies = Universe.load().companies_for(EdgarIngestionService.SOURCE)
-        service = EdgarIngestionService(FixtureSec(), LocalStorage(self.root), run)
-        return service.ingest(companies)
+    def ingest(self, *, run: IngestRun) -> IngestResult:
+        companies = Universe.load().companies_for(source=EdgarIngestionService.SOURCE)
+        service = EdgarIngestionService(
+            source=FixtureSec(), storage=LocalStorage(root=self.root), run=run
+        )
+        return service.ingest(companies=companies)
 
 
 @pytest.fixture(scope="session")
@@ -151,37 +159,41 @@ def spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
 def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     """One downloader run over every fixture company. Shared and read only: tests
     that add files make their own Landing."""
-    landed = Landing(tmp_path_factory.mktemp("landing"))
-    landed.ingest(RUN)
+    landed = Landing(root=tmp_path_factory.mktemp("landing"))
+    landed.ingest(run=RUN)
     return landed
 
 
 def edgar_rows(
-    spark: SparkSession, root: Path, glob: str = "edgar/*/*/*.json"
+    *, spark: SparkSession, root: Path, glob: str = "edgar/*/*/*.json"
 ) -> DataFrame:
     """Bronze EDGAR rows for the files under root that match glob, as the Bronze
     stream would write them (read in batch, without Auto Loader)."""
     raw = spark.read.format("binaryFile").load(str(root / glob))
-    return BronzeLoader.edgar_files(raw)
+    return BronzeLoader.edgar_files(raw=raw)
 
 
-def manifest_rows(spark: SparkSession, root: Path) -> DataFrame:
+def manifest_rows(*, spark: SparkSession, root: Path) -> DataFrame:
     """ops.ingest_manifest rows for the manifests under root."""
     raw = spark.read.schema(MANIFEST_SCHEMA).json(
         str(root / LandingLayout.MANIFEST_GLOB)
     )
-    return BronzeLoader.manifest(raw)
+    return BronzeLoader.manifest(raw=raw)
 
 
 @pytest.fixture(scope="session")
 def bronze_submissions(spark: SparkSession, landing: Landing) -> DataFrame:
     """Bronze rows for the landed submissions and history files."""
-    glob = LandingLayout.file_glob(Source.EDGAR, EdgarDataset.SUBMISSIONS)
-    return edgar_rows(spark, landing.root, glob).cache()
+    glob = LandingLayout.file_glob(
+        source=Source.EDGAR, dataset=EdgarDataset.SUBMISSIONS
+    )
+    return edgar_rows(spark=spark, root=landing.root, glob=glob).cache()
 
 
 @pytest.fixture(scope="session")
 def bronze_companyfacts(spark: SparkSession, landing: Landing) -> DataFrame:
     """Bronze rows for the landed Company Facts files."""
-    glob = LandingLayout.file_glob(Source.EDGAR, EdgarDataset.COMPANYFACTS)
-    return edgar_rows(spark, landing.root, glob).cache()
+    glob = LandingLayout.file_glob(
+        source=Source.EDGAR, dataset=EdgarDataset.COMPANYFACTS
+    )
+    return edgar_rows(spark=spark, root=landing.root, glob=glob).cache()

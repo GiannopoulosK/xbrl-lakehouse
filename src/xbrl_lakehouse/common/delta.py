@@ -17,16 +17,16 @@ class DeltaHistory:
     STREAMING_UPDATE = "STREAMING UPDATE"
     MERGE = "MERGE"
 
-    def __init__(self, spark: SparkSession, table: str) -> None:
+    def __init__(self, *, spark: SparkSession, table: str) -> None:
         self._spark = spark
-        self._table = TableDefinition.quote_name(table)
+        self._table = TableDefinition.quote_name(full_name=table)
 
     def latest_version(self) -> int:
         latest = self._spark.sql(f"DESCRIBE HISTORY {self._table} LIMIT 1").collect()
         return int(latest[0]["version"])
 
     def totals(
-        self, since: int, operations: Collection[str], metrics: Sequence[str]
+        self, *, since: int, operations: Collection[str], metrics: Sequence[str]
     ) -> dict[str, int]:
         """The sum of each operation metric over the commits after version `since`
         whose operation is one of `operations`. A metric a commit lacks counts 0."""

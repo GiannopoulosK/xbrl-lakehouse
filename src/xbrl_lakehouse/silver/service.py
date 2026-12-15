@@ -1,11 +1,11 @@
 import logging
-from collections.abc import Callable
 from functools import partial
 
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
 from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.common.keys import KeyHash
+from xbrl_lakehouse.silver.protocols import SilverParser
 from xbrl_lakehouse.silver.schemas import (
     COMPANYFACTS_JSON,
     FILING_ARRAYS,
@@ -24,12 +24,12 @@ class BronzeParser:
     DataFrame transforms, tested locally on the fixtures."""
 
     @staticmethod
-    def text(column: Column) -> Column:
+    def text(*, column: Column) -> Column:
         """EDGAR writes "" for a missing value. Silver uses null."""
         return sf.nullif(sf.trim(column), sf.lit(""))
 
     @staticmethod
-    def provenance(pipeline_version: int) -> list[Column]:
+    def provenance(*, pipeline_version: int) -> list[Column]:
         """The provenance columns, from the Bronze row's own columns."""
         return [
             sf.col("file_path").alias("source_file_path"),
@@ -54,7 +54,7 @@ class SubmissionsParser(BronzeParser):
     PERIODIC_FORMS = ("10-K", "10-K405", "10-KT", "10-Q", "10-QT", "20-F", "40-F")
 
     @staticmethod
-    def filings(bronze: DataFrame, pipeline_version: int) -> DataFrame:
+    def filings(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
         """One row per filing listed in a submissions or history file."""
         text = SubmissionsParser.text
         arrays = sf.when(
@@ -68,11 +68,11 @@ class SubmissionsParser(BronzeParser):
             sf.col("dataset").isin(SubmissionsParser.MAIN, SubmissionsParser.HISTORY)
         ).select("*", sf.explode(zipped).alias("f"))
 
-        def field(name: str) -> Column:
+        def field(*, name: str) -> Column:
             return sf.col("f")[name]
 
-        form = text(field("form"))
-        accession = text(field("accessionNumber"))
+        form = text(column=field(name="form"))
+        accession = text(column=field(name="accessionNumber"))
         cik = sf.col("entity_id").cast("bigint").cast("string")
         filing_url = sf.concat(
             sf.lit(SubmissionsParser.FILING_INDEX_URL),
@@ -91,27 +91,29 @@ class SubmissionsParser(BronzeParser):
             form.alias("form_type"),
             sf.regexp_replace(form, "/A$", "").alias("base_form"),
             sf.coalesce(form.endswith("/A"), sf.lit(False)).alias("is_amendment"),
-            sf.try_to_date(text(field("filingDate"))).alias("filing_date"),
-            sf.try_to_timestamp(text(field("acceptanceDateTime"))).alias(
+            sf.try_to_date(text(column=field(name="filingDate"))).alias("filing_date"),
+            sf.try_to_timestamp(text(column=field(name="acceptanceDateTime"))).alias(
                 "acceptance_at"
             ),
-            sf.try_to_date(text(field("reportDate"))).alias("report_date"),
-            text(field("act")).alias("act"),
-            text(field("fileNumber")).alias("file_number"),
-            text(field("items")).alias("items"),
-            field("size").alias("size_bytes"),
-            sf.coalesce(field("isXBRL") == 1, sf.lit(False)).alias("is_xbrl"),
-            sf.coalesce(field("isInlineXBRL") == 1, sf.lit(False)).alias(
+            sf.try_to_date(text(column=field(name="reportDate"))).alias("report_date"),
+            text(column=field(name="act")).alias("act"),
+            text(column=field(name="fileNumber")).alias("file_number"),
+            text(column=field(name="items")).alias("items"),
+            field(name="size").alias("size_bytes"),
+            sf.coalesce(field(name="isXBRL") == 1, sf.lit(False)).alias("is_xbrl"),
+            sf.coalesce(field(name="isInlineXBRL") == 1, sf.lit(False)).alias(
                 "is_inline_xbrl"
             ),
-            text(field("primaryDocument")).alias("primary_document"),
-            text(field("primaryDocDescription")).alias("primary_doc_description"),
+            text(column=field(name="primaryDocument")).alias("primary_document"),
+            text(column=field(name="primaryDocDescription")).alias(
+                "primary_doc_description"
+            ),
             filing_url.alias("filing_url"),
-            *SubmissionsParser.provenance(pipeline_version),
+            *SubmissionsParser.provenance(pipeline_version=pipeline_version),
         )
 
     @staticmethod
-    def entities(bronze: DataFrame, pipeline_version: int) -> DataFrame:
+    def entities(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
         """One row per main submissions file. History files hold no entity data."""
         text = SubmissionsParser.text
         doc = sf.from_json("content", SUBMISSIONS_JSON)
@@ -120,7 +122,7 @@ class SubmissionsParser(BronzeParser):
         former_names = sf.transform(
             doc["formerNames"],
             lambda n: sf.struct(
-                text(n["name"]).alias("name"),
+                text(column=n["name"]).alias("name"),
                 sf.try_to_date(sf.substring(n["from"], 1, 10)).alias("from_date"),
                 sf.try_to_date(sf.substring(n["to"], 1, 10)).alias("to_date"),
             ),
@@ -130,27 +132,27 @@ class SubmissionsParser(BronzeParser):
             & sf.col("entity_id").isNotNull()
         ).select(
             sf.col("entity_id"),
-            text(doc["name"]).alias("name"),
+            text(column=doc["name"]).alias("name"),
             doc["tickers"].alias("tickers"),
             doc["exchanges"].alias("exchanges"),
-            text(doc["fiscalYearEnd"]).alias("fiscal_year_end"),
-            text(doc["entityType"]).alias("entity_type"),
-            text(doc["sic"]).alias("sic"),
-            text(doc["sicDescription"]).alias("sic_description"),
-            text(sf.regexp_replace(doc["category"], "<br>", ", ")).alias(
+            text(column=doc["fiscalYearEnd"]).alias("fiscal_year_end"),
+            text(column=doc["entityType"]).alias("entity_type"),
+            text(column=doc["sic"]).alias("sic"),
+            text(column=doc["sicDescription"]).alias("sic_description"),
+            text(column=sf.regexp_replace(doc["category"], "<br>", ", ")).alias(
                 "filer_category"
             ),
-            text(doc["stateOfIncorporation"]).alias("state_of_incorporation"),
+            text(column=doc["stateOfIncorporation"]).alias("state_of_incorporation"),
             sf.coalesce(
-                text(business["countryCode"]), sf.when(~foreign, sf.lit("US"))
+                text(column=business["countryCode"]), sf.when(~foreign, sf.lit("US"))
             ).alias("country"),
-            text(doc["lei"]).alias("lei"),
+            text(column=doc["lei"]).alias("lei"),
             former_names.alias("former_names"),
-            *SubmissionsParser.provenance(pipeline_version),
+            *SubmissionsParser.provenance(pipeline_version=pipeline_version),
         )
 
     @staticmethod
-    def amendment_links(filings: DataFrame) -> DataFrame:
+    def amendment_links(*, filings: DataFrame) -> DataFrame:
         """amends_accession for every filing: for an amendment of a periodic
         report, the latest original with the same base form and report date filed
         on or before it; null for everything else, and for amendments with no such
@@ -201,6 +203,7 @@ class FactsParser(BronzeParser):
 
     @staticmethod
     def fact_key(
+        *,
         entity_id: Column,
         taxonomy: Column,
         concept: Column,
@@ -222,7 +225,7 @@ class FactsParser(BronzeParser):
         )
 
     @staticmethod
-    def facts(bronze: DataFrame, pipeline_version: int) -> DataFrame:
+    def facts(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
         """One row per fact in a Company Facts file."""
         text = FactsParser.text
         carried = ["file_path", "sha256", "ingest_run_id", "entity_id"]
@@ -251,9 +254,9 @@ class FactsParser(BronzeParser):
             sf.explode("unit_facts").alias("f"),
         )
 
-        period_start = sf.try_to_date(text(sf.col("f.start")))
-        period_end = sf.try_to_date(text(sf.col("f.end")))
-        accession = text(sf.col("f.accn"))
+        period_start = sf.try_to_date(text(column=sf.col("f.start")))
+        period_end = sf.try_to_date(text(column=sf.col("f.end")))
+        accession = text(column=sf.col("f.accn"))
         return facts.where(
             period_end.isNotNull()
             & accession.isNotNull()
@@ -262,13 +265,13 @@ class FactsParser(BronzeParser):
             & sf.col("unit").isNotNull()
         ).select(
             FactsParser.fact_key(
-                sf.col("entity_id"),
-                sf.col("taxonomy"),
-                sf.col("concept"),
-                sf.col("unit"),
-                period_start,
-                period_end,
-                accession,
+                entity_id=sf.col("entity_id"),
+                taxonomy=sf.col("taxonomy"),
+                concept=sf.col("concept"),
+                unit=sf.col("unit"),
+                period_start=period_start,
+                period_end=period_end,
+                accession_number=accession,
             ).alias("fact_key"),
             sf.col("entity_id"),
             sf.col("taxonomy"),
@@ -281,13 +284,13 @@ class FactsParser(BronzeParser):
             sf.when(period_start.isNull(), sf.lit("instant"))
             .otherwise(sf.lit("duration"))
             .alias("period_type"),
-            text(sf.col("f.form")).alias("form_type"),
-            sf.try_to_date(text(sf.col("f.filed"))).alias("filed_date"),
+            text(column=sf.col("f.form")).alias("form_type"),
+            sf.try_to_date(text(column=sf.col("f.filed"))).alias("filed_date"),
             sf.col("f.fy").alias("fiscal_year"),
-            text(sf.col("f.fp")).alias("fiscal_period"),
-            text(sf.col("f.frame")).alias("frame"),
-            text(sf.col("concept_label")).alias("concept_label"),
-            *FactsParser.provenance(pipeline_version),
+            text(column=sf.col("f.fp")).alias("fiscal_period"),
+            text(column=sf.col("f.frame")).alias("frame"),
+            text(column=sf.col("concept_label")).alias("concept_label"),
+            *FactsParser.provenance(pipeline_version=pipeline_version),
         )
 
 
@@ -306,30 +309,34 @@ class SilverLoader:
         SilverStream.SUBMISSIONS: (FILINGS, ENTITIES),
         SilverStream.COMPANYFACTS: (FACTS,),
     }
-    PARSERS: dict[str, Callable[[DataFrame, int], DataFrame]] = {
+    PARSERS: dict[str, SilverParser] = {
         FILINGS.name: SubmissionsParser.filings,
         ENTITIES.name: SubmissionsParser.entities,
         FACTS.name: FactsParser.facts,
     }
 
-    def __init__(self, spark: SparkSession, config: SilverConfig) -> None:
+    def __init__(self, *, spark: SparkSession, config: SilverConfig) -> None:
         self._spark = spark
         self._config = config
 
-    def load(self, stream: SilverStream) -> SilverResult:
+    def load(self, *, stream: SilverStream) -> SilverResult:
         config = self._config
         tables = self.TABLES[stream]
-        names = {table: config.table(table) for table in tables}
+        names = {table: config.table(table=table) for table in tables}
         for table, name in names.items():
-            table.create(self._spark, name)
-        versions = {table: self.table_version(name) for table, name in names.items()}
+            table.create(spark=self._spark, full_name=name)
+        versions = {
+            table: self.table_version(table=name) for table, name in names.items()
+        }
 
-        source = config.bronze_table(stream)
+        source = config.bronze_table(stream=stream)
         logger.info("%s: %s -> v%d", stream, source, config.pipeline_version)
         query = (
             self._spark.readStream.table(source)
-            .writeStream.foreachBatch(partial(SilverLoader.merge_batch, config, stream))
-            .option("checkpointLocation", config.checkpoint(stream))
+            .writeStream.foreachBatch(
+                partial(SilverLoader.merge_batch, config=config, stream=stream)
+            )
+            .option("checkpointLocation", config.checkpoint(stream=stream))
             .trigger(availableNow=True)
             .start()
         )
@@ -339,7 +346,7 @@ class SilverLoader:
         result = SilverResult()
         for table, name in names.items():
             result.inserted[table.name], result.updated[table.name] = self.merged_rows(
-                name, since=versions[table]
+                table=name, since=versions[table]
             )
         if stream is SilverStream.SUBMISSIONS:
             result.amendments_linked = self.link_amendments()
@@ -351,47 +358,58 @@ class SilverLoader:
             )
         return result
 
-    def table_version(self, table: str) -> int:
+    def table_version(self, *, table: str) -> int:
         """The table's latest Delta version."""
-        return DeltaHistory(self._spark, table).latest_version()
+        return DeltaHistory(spark=self._spark, table=table).latest_version()
 
-    def merged_rows(self, table: str, since: int) -> tuple[int, int]:
+    def merged_rows(self, *, table: str, since: int) -> tuple[int, int]:
         """Rows inserted and updated by the MERGEs after version `since`.
 
         Read from the table history: the stream's own progress counts are not
         reliable on serverless, and the merges run where their results cannot be
         returned.
         """
-        totals = DeltaHistory(self._spark, table).totals(
-            since,
-            {DeltaHistory.MERGE},
-            ("numTargetRowsInserted", "numTargetRowsUpdated"),
+        totals = DeltaHistory(spark=self._spark, table=table).totals(
+            since=since,
+            operations={DeltaHistory.MERGE},
+            metrics=("numTargetRowsInserted", "numTargetRowsUpdated"),
         )
         return totals["numTargetRowsInserted"], totals["numTargetRowsUpdated"]
 
     @staticmethod
     def merge_batch(
-        config: SilverConfig, stream: SilverStream, batch: DataFrame, batch_id: int
+        batch: DataFrame,
+        batch_id: int,
+        /,
+        *,
+        config: SilverConfig,
+        stream: SilverStream,
     ) -> None:
         """Merge one batch of Bronze rows into each of the stream's tables. Runs
         inside the stream, so it uses the batch's own session, and on serverless
-        its logs do not reach the task output."""
+        its logs do not reach the task output.
+
+        batch and batch_id are positional only: foreachBatch passes them so."""
         spark = batch.sparkSession
         for table in SilverLoader.TABLES[stream]:
-            rows = SilverLoader.PARSERS[table.name](batch, config.pipeline_version)
+            rows = SilverLoader.PARSERS[table.name](
+                bronze=batch, pipeline_version=config.pipeline_version
+            )
             view = f"silver_{table.name}_batch"
-            table.one_per_key(rows).createOrReplaceTempView(view)
-            target = config.table(table)
+            table.one_per_key(rows=rows).createOrReplaceTempView(view)
+            target = config.table(table=table)
             columns = spark.table(target).columns
-            spark.sql(table.merge_statement(target, view, columns))
+            spark.sql(
+                table.merge_statement(full_name=target, source=view, columns=columns)
+            )
 
     def link_amendments(self) -> int:
         """Set amends_accession where it changed. Returns the rows updated."""
-        target = self._config.table(FILINGS)
+        target = self._config.table(table=FILINGS)
         filings = self._spark.table(target).where(
             sf.col("pipeline_version") == self._config.pipeline_version
         )
-        SubmissionsParser.amendment_links(filings).createOrReplaceTempView(
+        SubmissionsParser.amendment_links(filings=filings).createOrReplaceTempView(
             "silver_amendment_links"
         )
         on = " AND ".join(f"t.`{c}` = s.`{c}`" for c in FILINGS.key)

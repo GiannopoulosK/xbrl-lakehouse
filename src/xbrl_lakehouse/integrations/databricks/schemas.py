@@ -18,7 +18,7 @@ class VolumePath(BaseModel):
     volume: str
 
     @classmethod
-    def parse(cls, path: str) -> "VolumePath":
+    def parse(cls, *, path: str) -> "VolumePath":
         """The volume at the root of path. Paths inside a volume are refused."""
         match = cls.PATTERN.match(path)
         if match is None:
