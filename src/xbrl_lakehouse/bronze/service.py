@@ -10,6 +10,12 @@ from xbrl_lakehouse.bronze.schemas import (
     BronzeResult,
     BronzeStream,
 )
+from xbrl_lakehouse.bronze.tables import (
+    EDGAR_COMPANYFACTS,
+    EDGAR_SUBMISSIONS,
+    INGEST_MANIFEST,
+)
+from xbrl_lakehouse.common.tables import TableDefinition
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +49,18 @@ class BronzeLoader:
         config = self._config
         result = BronzeResult()
         result.rows[config.manifest.name] = self._run(
-            config.manifest, "json", BronzeLoader.manifest, MANIFEST_SCHEMA
+            config.manifest,
+            INGEST_MANIFEST,
+            "json",
+            BronzeLoader.manifest,
+            MANIFEST_SCHEMA,
         )
-        for stream in (config.companyfacts, config.submissions):
+        for stream, table in (
+            (config.companyfacts, EDGAR_COMPANYFACTS),
+            (config.submissions, EDGAR_SUBMISSIONS),
+        ):
             result.rows[stream.name] = self._run(
-                stream, "binaryFile", BronzeLoader.edgar_files
+                stream, table, "binaryFile", BronzeLoader.edgar_files
             )
         return result
 
@@ -124,11 +137,14 @@ class BronzeLoader:
     def _run(
         self,
         stream: BronzeStream,
+        table: TableDefinition,
         file_format: str,
         transform: Callable[[DataFrame], DataFrame],
         schema: StructType | None = None,
     ) -> int:
-        """Append every file not yet loaded to the stream's table, then stop."""
+        """Create the stream's table from its DDL file if it is missing, append
+        every file not yet loaded, then stop."""
+        table.create(self._spark, stream.table)
         source = self._config.source(stream.glob)
         logger.info("%s: %s -> %s", stream.name, source, stream.table)
         query = (

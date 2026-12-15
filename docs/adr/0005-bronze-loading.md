@@ -54,6 +54,11 @@ or load every file and leave the check to the quality rules.
 - The transforms are static methods of `BronzeLoader`, tested locally on files the real
   downloader writes from the fixtures. A local test also runs the streams with Spark's
   own file source in place of Auto Loader, to check that a second run loads nothing.
+- Each table is defined by a DDL file in `bronze/sql/`, including `ops.ingest_manifest`,
+  because Bronze code writes it (ADR 6 has the convention). Each stream creates its
+  table from the file before it starts. Only `file_path`, `sha256` and `manifest_path`
+  are `NOT NULL`, because Spark always fills them; any other constraint could stop the
+  load on a bad file.
 
 ## Consequences
 
@@ -64,7 +69,10 @@ or load every file and leave the check to the quality rules.
   slice companies. Only changed files land again (ADR 3), and Silver reads only new
   rows.
 - Changing a Bronze table's columns needs a migration or a rebuild, because the
-  streams append without schema merging.
+  streams append without schema merging. A rebuild drops the table and its checkpoint,
+  and resets the Silver checkpoints: a Delta stream stops when its source table is
+  recreated. Silver then reads every Bronze row again and its `MERGE` changes nothing,
+  as the dev rebuild on 2026-12-15 showed (18 files reloaded, 0 Silver rows changed).
 
 First runs in dev: 18 files and 18 manifest records, then 0 and 0. Every file
 matched its manifest record by path, size and SHA-256.
