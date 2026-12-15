@@ -33,7 +33,7 @@ DDL_FILES = sorted(
 )
 def test_every_ddl_file_comments_every_column(path: Path) -> None:
     table = TableDefinition(f"xbrl_lakehouse.{path.parent.parent.name}", path.stem)
-    columns = [
+    column_lines = [
         line
         for line in table.ddl.splitlines()
         if re.match(r"\s+\w+\s+[A-Z]", line) and not line.strip().startswith("--")
@@ -41,5 +41,45 @@ def test_every_ddl_file_comments_every_column(path: Path) -> None:
 
     assert table.ddl.count("CREATE TABLE IF NOT EXISTS {table} (") == 1
     assert "USING DELTA" in table.ddl
-    assert columns
-    assert all(" COMMENT '" in line for line in columns)
+    assert table.columns
+    # Every column line is parsed, so create() can add a missing column.
+    assert len(table.columns) == len(column_lines)
+    assert all(" COMMENT '" in definition for _, definition in table.columns)
+    assert not any(definition.endswith(",") for _, definition in table.columns)
+
+
+class InlineTable(TableDefinition):
+    def __init__(self, ddl: str) -> None:
+        super().__init__("xbrl_lakehouse.common", "inline")
+        self._ddl = ddl
+
+    @property
+    def ddl(self) -> str:
+        return self._ddl
+
+
+def test_columns_are_read_in_order_without_trailing_commas() -> None:
+    table = InlineTable(
+        "-- header\n"
+        "CREATE TABLE IF NOT EXISTS {table} (\n"
+        "  id     STRING NOT NULL COMMENT 'Key, with a comma, inside',\n"
+        "  -- a note\n"
+        "\n"
+        "  value  DECIMAL(38,10) COMMENT 'The value'\n"
+        ")\n"
+        "USING DELTA\n"
+    )
+
+    assert table.columns == [
+        ("id", "STRING NOT NULL COMMENT 'Key, with a comma, inside'"),
+        ("value", "DECIMAL(38,10) COMMENT 'The value'"),
+    ]
+
+
+def test_a_line_that_is_not_a_column_is_refused() -> None:
+    table = InlineTable(
+        "CREATE TABLE IF NOT EXISTS {table} (\nCONSTRAINT pk PRIMARY KEY (id)\n)\n"
+    )
+
+    with pytest.raises(ValueError, match="not a column line"):
+        _ = table.columns
