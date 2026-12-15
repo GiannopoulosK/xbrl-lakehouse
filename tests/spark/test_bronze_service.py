@@ -18,11 +18,12 @@ from tests.spark.conftest import (
     Landing,
     column_types,
     created_table,
+    edgar_rows,
+    manifest_rows,
     unfrozen_history_files,
 )
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
-from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
     EDGAR_SUBMISSIONS,
@@ -32,16 +33,6 @@ from xbrl_lakehouse.ingest.schemas import IngestRun
 
 # Every fixture lands, except the history files the fixtures do not include.
 FIXTURE_FILES = sorted(p.name for p in FIXTURES.glob("*.json"))
-
-
-def edgar_rows(spark: SparkSession, root: Path) -> DataFrame:
-    raw = spark.read.format("binaryFile").load(str(root / "edgar/*/*/*.json"))
-    return BronzeLoader.edgar_files(raw)
-
-
-def manifest_rows(spark: SparkSession, root: Path) -> DataFrame:
-    raw = spark.read.schema(MANIFEST_SCHEMA).json(str(root / "manifests/*/*.jsonl"))
-    return BronzeLoader.manifest(raw)
 
 
 def test_transforms_write_exactly_the_table_columns(

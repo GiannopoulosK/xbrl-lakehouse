@@ -8,7 +8,9 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql.types import StructType
 
 from xbrl_lakehouse.bronze.service import BronzeLoader
-from xbrl_lakehouse.common.schemas import Universe
+from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
+from xbrl_lakehouse.common.landing import LandingLayout
+from xbrl_lakehouse.common.schemas import EdgarDataset, Source, Universe
 from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.ingest.schemas import IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
@@ -154,19 +156,32 @@ def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     return landed
 
 
+def edgar_rows(
+    spark: SparkSession, root: Path, glob: str = "edgar/*/*/*.json"
+) -> DataFrame:
+    """Bronze EDGAR rows for the files under root that match glob, as the Bronze
+    stream would write them (read in batch, without Auto Loader)."""
+    raw = spark.read.format("binaryFile").load(str(root / glob))
+    return BronzeLoader.edgar_files(raw)
+
+
+def manifest_rows(spark: SparkSession, root: Path) -> DataFrame:
+    """ops.ingest_manifest rows for the manifests under root."""
+    raw = spark.read.schema(MANIFEST_SCHEMA).json(
+        str(root / LandingLayout.MANIFEST_GLOB)
+    )
+    return BronzeLoader.manifest(raw)
+
+
 @pytest.fixture(scope="session")
 def bronze_submissions(spark: SparkSession, landing: Landing) -> DataFrame:
     """Bronze rows for the landed submissions and history files."""
-    raw = spark.read.format("binaryFile").load(
-        str(landing.root / "edgar/*/*/submissions_*.json")
-    )
-    return BronzeLoader.edgar_files(raw).cache()
+    glob = LandingLayout.file_glob(Source.EDGAR, EdgarDataset.SUBMISSIONS)
+    return edgar_rows(spark, landing.root, glob).cache()
 
 
 @pytest.fixture(scope="session")
 def bronze_companyfacts(spark: SparkSession, landing: Landing) -> DataFrame:
     """Bronze rows for the landed Company Facts files."""
-    raw = spark.read.format("binaryFile").load(
-        str(landing.root / "edgar/*/*/companyfacts_*.json")
-    )
-    return BronzeLoader.edgar_files(raw).cache()
+    glob = LandingLayout.file_glob(Source.EDGAR, EdgarDataset.COMPANYFACTS)
+    return edgar_rows(spark, landing.root, glob).cache()
