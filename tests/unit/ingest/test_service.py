@@ -62,6 +62,8 @@ class FakeSec:
         self.requests.append(key)
         value = self.documents[key]
         if isinstance(value, SecError):
+            # SecClient errors name the URL they concern.
+            value.url = url
             raise value
         return SecDocument(url=url, content=value, last_modified=None)
 
@@ -216,12 +218,18 @@ def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:
         }
     )
 
-    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest(
-        [APPLE, WALMART]
-    )
+    run = run_at(9, "a")
+    result = EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
 
     assert result.failures == ["AAPL companyfacts: no XBRL data"]
     assert result.count(FileStatus.UPLOADED) == 3
+    failed = [r for r in read_manifest(storage, run) if r.status is FileStatus.FAILED]
+    assert len(failed) == 1
+    assert failed[0].dataset == "companyfacts"
+    assert failed[0].entity_id == "0000320193"
+    assert failed[0].source_url == "https://sec.test/companyfacts/320193"
+    assert failed[0].error == "SecNotFoundError: no XBRL data"
+    assert (failed[0].path, failed[0].sha256, failed[0].size_bytes) == (None,) * 3
 
 
 def test_failed_submissions_skip_history_but_not_company_facts(
@@ -270,18 +278,31 @@ def test_access_denied_stops_the_run_but_keeps_the_manifest(
     with pytest.raises(SecAccessDeniedError):
         EdgarIngestionService(sec, storage, run).ingest([APPLE, WALMART])
 
-    assert [r.dataset for r in read_manifest(storage, run)] == ["submissions"]
+    assert [(r.dataset, r.status) for r in read_manifest(storage, run)] == [
+        ("submissions", FileStatus.UPLOADED),
+        ("companyfacts", FileStatus.FAILED),
+    ]
 
 
-def test_no_manifest_when_nothing_was_fetched(storage: LocalStorage) -> None:
+def test_a_run_where_every_download_failed_still_writes_a_manifest(
+    storage: LocalStorage,
+) -> None:
     sec = FakeSec(
         {
             ("submissions", 320193): SecNotFoundError("gone"),
             ("companyfacts", 320193): SecNotFoundError("gone"),
         }
     )
+    run = run_at(9, "a")
 
-    result = EdgarIngestionService(sec, storage, run_at(9, "a")).ingest([APPLE])
+    EdgarIngestionService(sec, storage, run).ingest([APPLE])
+
+    statuses = [r.status for r in read_manifest(storage, run)]
+    assert statuses == [FileStatus.FAILED, FileStatus.FAILED]
+
+
+def test_no_manifest_when_no_company_was_given(storage: LocalStorage) -> None:
+    result = EdgarIngestionService(apple_sec(), storage, run_at(9, "a")).ingest([])
 
     assert result.manifest_location is None
     assert storage.list_files("manifests") == []

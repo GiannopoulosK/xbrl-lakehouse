@@ -1,8 +1,9 @@
 import secrets
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class EdgarDataset(StrEnum):
@@ -16,10 +17,13 @@ class FileStatus(StrEnum):
     UPLOADED = "uploaded"
     # Same SHA-256 as the last upload of this file, so it was not uploaded again.
     UNCHANGED = "unchanged"
+    # The download failed. Recorded so the manifest lists every file a run tried.
+    FAILED = "failed"
 
 
 class ManifestRecord(BaseModel):
-    """One file the downloader fetched. Bronze loads these into ops.ingest_manifest."""
+    """One file the downloader tried to fetch. Bronze loads these into
+    ops.ingest_manifest."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -27,14 +31,32 @@ class ManifestRecord(BaseModel):
     source: str
     dataset: str
     entity_id: str
-    source_url: str
-    # Full location in the landing volume. None when the file was unchanged.
+    # None only for a failure that happened before a URL was known.
+    source_url: str | None
+    # Full location in the landing volume. Only uploaded files have one.
     path: str | None
-    sha256: str
-    size_bytes: int
+    # None for a failed download, which has no content.
+    sha256: str | None
+    size_bytes: int | None
     last_modified: str | None
     fetched_at: datetime
     status: FileStatus
+    # Why the download failed. Absent from manifests written before failures were
+    # recorded.
+    error: str | None = None
+
+    @model_validator(mode="after")
+    def _fields_match_status(self) -> Self:
+        failed = self.status is FileStatus.FAILED
+        if failed != (self.error is not None):
+            raise ValueError("error is set exactly when the status is failed")
+        if not failed and (
+            self.source_url is None or self.sha256 is None or self.size_bytes is None
+        ):
+            raise ValueError(f"a {self.status} file needs source_url, sha256, size")
+        if (self.status is FileStatus.UPLOADED) != (self.path is not None):
+            raise ValueError("path is set exactly when the status is uploaded")
+        return self
 
 
 class IngestRun(BaseModel):

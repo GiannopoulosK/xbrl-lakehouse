@@ -25,6 +25,6 @@ class SecService:
             submissions = Submissions.model_validate_json(document.content)
         except ValidationError as exc:
             raise SecResponseError(
-                f"{document.url} is not a submissions document: {exc}"
+                f"{document.url} is not a submissions document: {exc}", document.url
             ) from exc
         return [f.name for f in submissions.filings.files]

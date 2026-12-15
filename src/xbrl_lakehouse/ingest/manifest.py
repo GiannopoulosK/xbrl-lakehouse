@@ -49,7 +49,7 @@ class ManifestStore:
         """The most recent uploaded record of each source URL, across all manifests."""
         latest: dict[str, ManifestRecord] = {}
         for record in self.read_all():
-            if record.status is not FileStatus.UPLOADED:
+            if record.status is not FileStatus.UPLOADED or record.source_url is None:
                 continue
             seen = latest.get(record.source_url)
             if seen is None or record.fetched_at > seen.fetched_at:
@@ -60,9 +60,10 @@ class ManifestStore:
         """The uploaded record that holds each record's file: the record itself, or
         for an unchanged file, the latest upload of the same URL with the same hash.
 
-        Raises ValueError if an unchanged file has no such upload.
+        Raises ValueError for a failed download, which has no file, and for an
+        unchanged file with no such upload.
         """
-        uploads: dict[tuple[str, str], ManifestRecord] = {}
+        uploads: dict[tuple[str | None, str | None], ManifestRecord] = {}
         for upload in self.read_all():
             if upload.status is not FileStatus.UPLOADED:
                 continue
@@ -76,10 +77,15 @@ class ManifestStore:
             if record.status is FileStatus.UPLOADED:
                 landed.append(record)
                 continue
+            if record.status is FileStatus.FAILED:
+                raise ValueError(
+                    f"{record.dataset} of {record.entity_id} failed in run "
+                    f"{record.ingest_run_id}: {record.error}"
+                )
             earlier = uploads.get((record.source_url, record.sha256))
             if earlier is None:
                 raise ValueError(
-                    f"{record.source_url} ({record.sha256[:16]}) was never uploaded"
+                    f"{record.source_url} ({record.sha256}) was never uploaded"
                 )
             landed.append(earlier)
         return landed

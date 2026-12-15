@@ -36,7 +36,8 @@ The downloader writes one JSON Lines manifest per run, next to the data:
 ```
 
 - Each record holds the run ID, source, dataset, entity ID, source URL, landed path,
-  SHA-256, size, HTTP `Last-Modified` (data.sec.gov sends none), fetch time and status.
+  SHA-256, size, HTTP `Last-Modified` (data.sec.gov sends none), fetch time, status
+  and, for a failure, the error.
 - **Skip rule:** a file is uploaded unless its SHA-256 equals the last *uploaded* hash
   from the same source URL. Unchanged files are still recorded, with
   status `unchanged` and no path, so each run lists everything it checked. A file that
@@ -44,6 +45,11 @@ The downloader writes one JSON Lines manifest per run, next to the data:
   version.
 - Past state comes from reading every earlier manifest in the volume. That is a few
   small files per day, which is fine for years at this scale.
+- **Failures** (added 2026-12-15): a download that fails is recorded with status
+  `failed`, the error, and no path, hash or size, so a company missing from a run
+  shows in `ops.ingest_manifest` and not only in the run's log. The run moves on to the
+  next file. A 403 still stops the run, because every later request would be refused
+  too.
 - The manifest is written in a `finally` block, so a run that stops early still records
   the files it uploaded.
 - Uploads use `overwrite=False`, so the volume refuses to replace an existing file.
@@ -67,6 +73,9 @@ starts when the downloader fetches per-filing files: the Financial Statement Dat
 - If a run crashes after an upload but before its manifest is written, the file sits in
   the volume with no record, and the next run uploads it again under a new path. Bronze
   should treat the manifest as the list of valid files, or dedupe on SHA-256.
+- The `error` column was added to `ops.ingest_manifest` after the table existed on
+  dev. Bronze adds it to an existing table on its next run (ADR 11). Manifests written
+  before then have no `error` field, which reads as null.
 - Manifests are readable with any JSON tool, so a run can be inspected without
   Databricks.
 - Downloader dependencies (`httpx`, `pydantic-settings`) are main dependencies, so the

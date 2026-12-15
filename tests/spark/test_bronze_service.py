@@ -13,7 +13,14 @@ from pyspark.sql.types import (
     TimestampType,
 )
 
-from tests.spark.conftest import FIXTURES, RUN, Landing, column_types, created_table
+from tests.spark.conftest import (
+    FIXTURES,
+    RUN,
+    Landing,
+    column_types,
+    created_table,
+    unfrozen_history_files,
+)
 from xbrl_lakehouse.bronze.schemas import MANIFEST_SCHEMA, BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.bronze.tables import (
@@ -104,9 +111,15 @@ def test_spark_hash_and_path_match_the_manifest(
 
 def test_manifest_rows_are_typed(spark: SparkSession, landing: Landing) -> None:
     rows = manifest_rows(spark, landing.root).collect()
+    uploaded = [r for r in rows if r.status == "uploaded"]
+    failed = [r for r in rows if r.status == "failed"]
 
-    assert len(rows) == len(FIXTURE_FILES)
-    assert {r.status for r in rows} == {"uploaded"}
+    assert len(uploaded) == len(FIXTURE_FILES)
+    assert len(failed) == len(unfrozen_history_files()) > 0
+    assert len(rows) == len(uploaded) + len(failed)
+    assert all(r.error is None and r.sha256 is not None for r in uploaded)
+    assert all(r.error and r.path is None and r.sha256 is None for r in failed)
+    assert {r.dataset for r in failed} == {"submissions_history"}
     assert all(r.fetched_at is not None for r in rows)
     assert all(r[BronzeLoader.RESCUED_COLUMN] is None for r in rows)
     assert {Path(r.manifest_path).name for r in rows} == {f"{RUN.run_id}.jsonl"}
@@ -170,6 +183,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     )
     loader = LocalBronzeLoader(spark, config)
     files = len(FIXTURE_FILES)
+    failed = len(unfrozen_history_files())
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
 
     landing.ingest(RUN)
@@ -184,13 +198,13 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     third = loader.load().rows
 
     assert first == {
-        "ingest_manifest": files,
+        "ingest_manifest": files + failed,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
     }
     assert second == dict.fromkeys(first, 0)
     assert third == {
-        "ingest_manifest": files,
+        "ingest_manifest": files + failed,
         "edgar_companyfacts": 0,
         "edgar_submissions": 0,
     }
@@ -198,4 +212,5 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     assert {r["status"]: r["count"] for r in statuses} == {
         "uploaded": files,
         "unchanged": files,
+        "failed": 2 * failed,
     }

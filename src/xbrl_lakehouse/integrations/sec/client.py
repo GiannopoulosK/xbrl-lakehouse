@@ -70,7 +70,7 @@ class SecClient:
         except httpx.RequestError as exc:
             # Transport errors, and also a body that does not decode or too many
             # redirects: anything that leaves no usable response.
-            raise SecRequestError(f"GET {url} failed: {exc!r}") from exc
+            raise SecRequestError(f"GET {url} failed: {exc!r}", url) from exc
 
         status = response.status_code
         if status == 200:
@@ -81,11 +81,12 @@ class SecClient:
             )
         if status == 403:
             raise SecAccessDeniedError(
-                f"GET {url} returned 403. Check SEC_USER_AGENT and the request rate."
+                f"GET {url} returned 403. Check SEC_USER_AGENT and the request rate.",
+                url,
             )
         if status == 404:
-            raise SecNotFoundError(f"GET {url} returned 404")
-        raise SecRequestError(f"GET {url} returned {status}")
+            raise SecNotFoundError(f"GET {url} returned 404", url)
+        raise SecRequestError(f"GET {url} returned {status}", url)
 
     def close(self) -> None:
         self._adapter.close()

@@ -26,10 +26,10 @@ class EdgarIngestionService:
 
     Files land at edgar/{ingest_date}/{ingest_run_id}/{dataset}_{name}.json and the
     run's manifest at manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3).
-    A failed download is recorded and the run moves on to the next file. A 403
-    stops the run, because every later request would be refused too. The manifest
-    is written even when the run stops early, so uploaded files are never left
-    unrecorded.
+    A failed download is recorded in the manifest with status failed, and the run
+    moves on to the next file. A 403 stops the run, because every later request
+    would be refused too. The manifest is written even when the run stops early,
+    so uploaded files are never left unrecorded.
     """
 
     SOURCE = "edgar"
@@ -58,6 +58,7 @@ class EdgarIngestionService:
         self._latest = {
             url: record.sha256
             for url, record in self._manifests.latest_uploads().items()
+            if record.sha256 is not None
         }
         try:
             for company in companies:
@@ -105,10 +106,11 @@ class EdgarIngestionService:
     ) -> SecDocument | None:
         try:
             document = fetch()
-        except SecAccessDeniedError:
-            raise
         except SecError as exc:
             self._fail(company, dataset, exc)
+            self._record_failure(company, dataset, exc)
+            if isinstance(exc, SecAccessDeniedError):
+                raise
             return None
         record = self._store(company, dataset, filename, document)
         self._result.records.append(record)
@@ -125,6 +127,26 @@ class EdgarIngestionService:
     def _fail(self, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
         logger.error("%s %s: %s", company.ticker, dataset, exc)
         self._result.failures.append(f"{company.ticker} {dataset}: {exc}")
+
+    def _record_failure(
+        self, company: Company, dataset: EdgarDataset, exc: SecError
+    ) -> None:
+        self._result.records.append(
+            ManifestRecord(
+                ingest_run_id=self._run.run_id,
+                source=self.SOURCE,
+                dataset=dataset,
+                entity_id=SecService.format_cik(company.cik),
+                source_url=exc.url,
+                path=None,
+                sha256=None,
+                size_bytes=None,
+                last_modified=None,
+                fetched_at=self._clock(),
+                status=FileStatus.FAILED,
+                error=f"{type(exc).__name__}: {exc}",
+            )
+        )
 
     def _store(
         self,

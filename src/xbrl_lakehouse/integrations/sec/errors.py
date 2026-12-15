@@ -1,5 +1,9 @@
 class SecError(Exception):
-    """Base class for SEC EDGAR errors."""
+    """Base class for SEC EDGAR errors. url is the document concerned, when known."""
+
+    def __init__(self, message: str, url: str | None = None) -> None:
+        super().__init__(message)
+        self.url = url
 
 
 class SecAccessDeniedError(SecError):

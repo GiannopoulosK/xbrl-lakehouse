@@ -64,7 +64,8 @@ def silver_config(
 
 class FixtureSec:
     """Serves the frozen EDGAR fixtures under their real URLs. A history file that
-    was not frozen is a 404, which the downloader records and moves past."""
+    was not frozen is a 404, which the downloader records as failed and moves
+    past (see unfrozen_history_files)."""
 
     BASE_URL = "https://data.sec.gov"
 
@@ -82,10 +83,26 @@ class FixtureSec:
     def _get(self, fixture: str, path: str) -> SecDocument:
         file = FIXTURES / fixture
         if not file.exists():
-            raise SecNotFoundError(path)
+            raise SecNotFoundError(f"GET {path} returned 404", self.BASE_URL + path)
         return SecDocument(
             url=self.BASE_URL + path, content=file.read_bytes(), last_modified=None
         )
+
+
+def unfrozen_history_files() -> list[str]:
+    """History files the fixture submissions list but that were not frozen. The
+    fixture downloader records each one as a failed download."""
+    names: list[str] = []
+    for path in sorted(FIXTURES.glob("submissions_CIK*.json")):
+        document = SecDocument(
+            url=str(path), content=path.read_bytes(), last_modified=None
+        )
+        names += [
+            name
+            for name in SecService.submissions_history_files(document)
+            if not (FIXTURES / f"submissions_history_{name}").exists()
+        ]
+    return names
 
 
 class Landing:

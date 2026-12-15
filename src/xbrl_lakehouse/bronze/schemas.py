@@ -23,6 +23,7 @@ MANIFEST_SCHEMA = StructType(
         StructField("last_modified", StringType()),
         StructField("fetched_at", TimestampType()),
         StructField("status", StringType()),
+        StructField("error", StringType()),
     ]
 )
 
