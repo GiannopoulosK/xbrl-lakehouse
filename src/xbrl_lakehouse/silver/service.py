@@ -4,6 +4,7 @@ from functools import partial
 
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
+from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.silver.schemas import (
     COMPANYFACTS_JSON,
     FILING_ARRAYS,
@@ -352,8 +353,7 @@ class SilverLoader:
 
     def table_version(self, table: str) -> int:
         """The table's latest Delta version."""
-        latest = self._spark.sql(f"DESCRIBE HISTORY {table} LIMIT 1").collect()
-        return int(latest[0]["version"])
+        return DeltaHistory(self._spark, table).latest_version()
 
     def merged_rows(self, table: str, since: int) -> tuple[int, int]:
         """Rows inserted and updated by the MERGEs after version `since`.
@@ -362,15 +362,12 @@ class SilverLoader:
         reliable on serverless, and the merges run where their results cannot be
         returned.
         """
-        history = self._spark.sql(f"DESCRIBE HISTORY {table}").where(
-            (sf.col("version") > since) & (sf.col("operation") == "MERGE")
+        totals = DeltaHistory(self._spark, table).totals(
+            since,
+            {DeltaHistory.MERGE},
+            ("numTargetRowsInserted", "numTargetRowsUpdated"),
         )
-        inserted = updated = 0
-        for row in history.select("operationMetrics").collect():
-            metrics = row["operationMetrics"] or {}
-            inserted += int(metrics.get("numTargetRowsInserted", 0))
-            updated += int(metrics.get("numTargetRowsUpdated", 0))
-        return inserted, updated
+        return totals["numTargetRowsInserted"], totals["numTargetRowsUpdated"]
 
     @staticmethod
     def merge_batch(

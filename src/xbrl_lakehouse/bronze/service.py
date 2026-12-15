@@ -15,6 +15,7 @@ from xbrl_lakehouse.bronze.tables import (
     EDGAR_SUBMISSIONS,
     INGEST_MANIFEST,
 )
+from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.common.tables import TableDefinition
 
 logger = logging.getLogger(__name__)
@@ -143,8 +144,12 @@ class BronzeLoader:
         schema: StructType | None = None,
     ) -> int:
         """Create the stream's table from its DDL file if it is missing, append
-        every file not yet loaded, then stop."""
+        every file not yet loaded, then stop. Returns the rows appended, from the
+        table history: the stream's own progress counts are not reliable on
+        serverless (ADR 6)."""
         table.create(self._spark, stream.table)
+        history = DeltaHistory(self._spark, stream.table)
+        before = history.latest_version()
         source = self._config.source(stream.glob)
         logger.info("%s: %s -> %s", stream.name, source, stream.table)
         query = (
@@ -154,6 +159,8 @@ class BronzeLoader:
             .toTable(stream.table)
         )
         query.awaitTermination()
-        rows = sum(progress.numInputRows for progress in query.recentProgress)
+        rows = history.totals(
+            before, {DeltaHistory.STREAMING_UPDATE}, ("numOutputRows",)
+        )["numOutputRows"]
         logger.info("%s: %d new rows", stream.name, rows)
         return rows

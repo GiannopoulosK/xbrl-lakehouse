@@ -74,5 +74,9 @@ or load every file and leave the check to the quality rules.
   recreated. Silver then reads every Bronze row again and its `MERGE` changes nothing,
   as the dev rebuild on 2026-12-15 showed (18 files reloaded, 0 Silver rows changed).
 
+- The rows each stream appended are read from the table history (the `numOutputRows`
+  of its `STREAMING UPDATE` commits), not from the stream's progress, which ADR 6 found
+  wrong on serverless. Silver counts its MERGEs the same way (`common/delta.py`).
+
 First runs in dev: 18 files and 18 manifest records, then 0 and 0. Every file
 matched its manifest record by path, size and SHA-256.
