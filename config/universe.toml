@@ -63,6 +63,7 @@ lei = "529900S21EQ1BO4ESM68"
 ticker = "TTE"
 name = "TotalEnergies SE"
 country = "FR"
+fiscal_year_end = "12-31"
 cases = ["missing_operating_income", "non_eur_currency", "non_controlling_interests", "extension_concepts", "derived_total_liabilities"]
 note = "Reports in USD. Tags no operating profit and no total liabilities. Tags two revenue lines: RevenueFromContractsWithCustomers and its own tot:RevenueFromContractsWithCustomersExcludingExciseTax; which is revenue is a mapping decision. The French filing is in French; the English report is the copy filed in the UK (country GB on filings.xbrl.org)."
 
@@ -72,6 +73,7 @@ lei = "549300DAQ1CVT6CXN342"
 ticker = "NOVO B"
 name = "Novo Nordisk A/S"
 country = "DK"
+fiscal_year_end = "12-31"
 cases = ["non_eur_currency", "net_income_without_attribution"]
 note = "Reports in DKK. No non-controlling interests: net income is tagged only as ProfitLoss, never ProfitLossAttributableToOwnersOfParent. Also files quarterly reports, which are not annual."
 
@@ -81,6 +83,7 @@ lei = "724500K5PTPSST86UQ23"
 ticker = "HEIA"
 name = "Heineken N.V."
 country = "NL"
+fiscal_year_end = "12-31"
 cases = ["non_controlling_interests", "excise_taxes_in_revenue", "derived_total_liabilities"]
 note = "Tags Revenue and its own heia:RevenueLessExciseTaxExpense (revenue less excise tax); which is revenue is a mapping decision. Tags no total liabilities."
 
@@ -90,6 +93,7 @@ lei = "2138001CNF45JP5XZK38"
 ticker = "KNEBV"
 name = "KONE Oyj"
 country = "FI"
+fiscal_year_end = "12-31"
 cases = ["non_controlling_interests", "derived_total_liabilities"]
 note = "Tags every core metric with standard IFRS concepts except total liabilities: the plain EU case. Files a Finnish and an English report each year."
 
@@ -99,5 +103,6 @@ lei = "5299001O0WJQYB5GYZ19"
 ticker = "CARL B"
 name = "Carlsberg A/S"
 country = "DK"
+fiscal_year_end = "12-31"
 cases = ["missing_operating_income", "non_eur_currency", "non_controlling_interests", "extension_concepts"]
 note = "Reports in DKK. Tags no operating profit, only its own CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems, which is not operating income. Reports discontinued operations. Also files half-year reports."

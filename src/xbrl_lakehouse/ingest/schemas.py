@@ -12,6 +12,9 @@ class FileStatus(StrEnum):
     UNCHANGED = "unchanged"
     # The download failed. Recorded so the manifest lists every file a run tried.
     FAILED = "failed"
+    # Downloaded but not kept: another copy of the same report was chosen, e.g.
+    # the English one of an ESEF report published in two languages (ADR 13).
+    SKIPPED = "skipped"
 
 
 class ManifestRecord(BaseModel):

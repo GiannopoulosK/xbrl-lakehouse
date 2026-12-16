@@ -14,6 +14,8 @@ class LandingLayout:
     """
 
     MANIFEST_DIR = "manifests"
+    # The entity_id of a file that covers every entity: an ESEF index file.
+    ALL_ENTITIES = "all"
     MANIFEST_GLOB = f"{MANIFEST_DIR}/*/*.jsonl"
 
     @staticmethod

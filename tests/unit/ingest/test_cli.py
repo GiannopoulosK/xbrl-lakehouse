@@ -25,6 +25,42 @@ def test_parser_reads_edgar_options() -> None:
     assert args.local_dir == Path("out")
 
 
+def test_parser_reads_esef_options() -> None:
+    args = IngestCli.build_parser().parse_args(
+        ["esef", "--lei", "2138001CNF45JP5XZK38", "--local-dir", "out", "-v"]
+    )
+
+    assert args.source == "esef"
+    assert args.lei == ["2138001CNF45JP5XZK38"]
+    assert args.local_dir == Path("out")
+    assert args.verbose
+
+
+def test_unknown_lei_is_refused_before_any_download(tmp_path: Path) -> None:
+    config = tmp_path / "universe.toml"
+    config.write_text(
+        'fiscal_years = [2025]\n[[companies]]\nsource = "esef"\n'
+        'lei = "2138001CNF45JP5XZK38"\nticker = "KNEBV"\nname = "KONE Oyj"\n'
+        'country = "FI"\nfiscal_year_end = "12-31"\n'
+    )
+
+    assert (
+        IngestCli.main(
+            argv=[
+                "esef",
+                "--config",
+                str(config),
+                "--lei",
+                "529900S21EQ1BO4ESM68",
+                "--local-dir",
+                str(tmp_path / "landing"),
+            ]
+        )
+        == IngestCli.BAD_ARGUMENTS
+    )
+    assert not (tmp_path / "landing").exists()
+
+
 def test_local_dir_and_landing_root_are_exclusive() -> None:
     with pytest.raises(SystemExit):
         IngestCli.build_parser().parse_args(
@@ -149,7 +185,9 @@ def test_a_403_exits_3_with_a_summary(
     )
     assert manifest_statuses(tmp_path=tmp_path) == ["uploaded", "failed"]
     summary = caplog.records[-1].getMessage()
-    assert "stopped: 1 uploaded, 0 unchanged, 1 failed. Manifest: " in summary
+    assert (
+        "stopped: 1 uploaded, 0 unchanged, 0 skipped, 1 failed. Manifest: " in summary
+    )
     assert "manifests/" in summary
 
 

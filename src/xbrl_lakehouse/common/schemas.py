@@ -12,6 +12,7 @@ class Source(StrEnum):
     """A filing source: the first part of a landed file's path (ADR 3)."""
 
     EDGAR = "edgar"
+    ESEF = "esef"
 
 
 class EdgarDataset(StrEnum):
@@ -25,6 +26,15 @@ class EdgarDataset(StrEnum):
     # A quarter of the SEC Financial Statement Data Sets: every filer's
     # filings of that quarter in one ZIP, fetched only where a company needs it.
     FSDS = "fsds"
+
+
+class EsefDataset(StrEnum):
+    """The filings.xbrl.org files the downloader fetches (ADR 13)."""
+
+    # A yearly index file: every filing with a period end in that year.
+    INDEX = "index"
+    # One filing's facts, as filings.xbrl.org converts its report.
+    XBRL_JSON = "xbrl_json"
 
 
 # A Financial Statement Data Sets quarter as the SEC names its file, e.g. 2025q1.
@@ -59,6 +69,9 @@ class EsefCompany(BaseModel):
     name: str
     # Where the company is listed and reports, ISO 3166 alpha-2.
     country: str = Field(pattern=r"^[A-Z]{2}$")
+    # Last day of its financial year, MM-DD: filings for other period ends are
+    # interim reports, which are not downloaded (ADR 13).
+    fiscal_year_end: str = Field(pattern=r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
     cases: tuple[str, ...] = ()
     note: str = ""
 

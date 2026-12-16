@@ -22,6 +22,7 @@ lei = "{lei}"
 ticker = "E"
 name = "Company {lei}"
 country = "NL"
+fiscal_year_end = "12-31"
 """
 
 

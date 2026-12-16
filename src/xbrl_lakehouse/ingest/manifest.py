@@ -50,9 +50,14 @@ class ManifestStore:
 
     def latest_uploads(self) -> dict[str, ManifestRecord]:
         """The most recent uploaded record of each source URL, across all manifests."""
+        return self.latest_records(statuses={FileStatus.UPLOADED})
+
+    def latest_records(self, *, statuses: set[FileStatus]) -> dict[str, ManifestRecord]:
+        """The most recent record of each source URL with one of the statuses,
+        across all manifests."""
         latest: dict[str, ManifestRecord] = {}
         for record in self.read_all():
-            if record.status is not FileStatus.UPLOADED or record.source_url is None:
+            if record.status not in statuses or record.source_url is None:
                 continue
             seen = latest.get(record.source_url)
             if seen is None or record.fetched_at > seen.fetched_at:
@@ -64,6 +69,7 @@ class ManifestStore:
     ) -> list[ManifestRecord]:
         """The uploaded record that holds each record's file: the record itself, or
         for an unchanged file, the latest upload of the same URL with the same hash.
+        A skipped file was never kept, so it has none and is left out.
 
         Raises ValueError for a failed download, which has no file, and for an
         unchanged file with no such upload.
@@ -81,6 +87,8 @@ class ManifestStore:
         for record in records:
             if record.status is FileStatus.UPLOADED:
                 landed.append(record)
+                continue
+            if record.status is FileStatus.SKIPPED:
                 continue
             if record.status is FileStatus.FAILED:
                 raise ValueError(

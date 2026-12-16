@@ -6,6 +6,7 @@ from pathlib import Path
 
 from xbrl_lakehouse.common.logs import Logs
 from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, Universe
+from xbrl_lakehouse.ingest.esef_service import EsefIngestionService
 from xbrl_lakehouse.ingest.protocols import Storage
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
@@ -15,6 +16,8 @@ from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.settings import SecSettings
+from xbrl_lakehouse.integrations.xbrl_filings.client import XbrlFilingsClient
+from xbrl_lakehouse.integrations.xbrl_filings.settings import XbrlFilingsSettings
 
 logger = logging.getLogger(__name__)
 
@@ -28,16 +31,19 @@ class IngestCli:
     BAD_ARGUMENTS = 2
     RUN_STOPPED = 3
 
+    EXIT_STATUS = """exit status:
+  0  every file was downloaded (or found unchanged)
+  1  some downloads failed; the rest of the run completed
+  2  bad arguments, or a company not in the universe file
+  3  the run stopped early: a 403 from the SEC, or a storage error
+"""
     EXAMPLES = """examples:
   xbrl-ingest edgar                    every EDGAR company in config/universe.toml
   xbrl-ingest edgar --cik 320193       one company
   xbrl-ingest edgar --local-dir out/   a local folder instead of the volume
+  xbrl-ingest esef                     every ESEF company's annual reports
+  xbrl-ingest esef --lei 2138001CNF45JP5XZK38
 
-exit status:
-  0  every file was downloaded (or found unchanged)
-  1  some downloads failed; the rest of the run completed
-  2  bad arguments, or a CIK not in the universe file
-  3  the run stopped early: a 403 from the SEC, or a storage error
 """
 
     @staticmethod
@@ -52,26 +58,42 @@ exit status:
         edgar = sources.add_parser(
             EdgarIngestionService.SOURCE,
             help="SEC submissions, Company Facts and listed data sets quarters",
-            epilog=IngestCli.EXAMPLES,
+            epilog=IngestCli.EXAMPLES + IngestCli.EXIT_STATUS,
             formatter_class=argparse.RawDescriptionHelpFormatter,
             allow_abbrev=False,
         )
         edgar.add_argument(
-            "--config", type=Path, default=DEFAULT_UNIVERSE_PATH, help="universe file"
-        )
-        edgar.add_argument(
             "--cik", type=int, action="append", help="only this CIK (repeatable)"
         )
-        target = edgar.add_mutually_exclusive_group()
-        target.add_argument(
-            "--local-dir", type=Path, help="write to this folder instead of the volume"
+        esef = sources.add_parser(
+            EsefIngestionService.SOURCE,
+            help="ESEF annual reports from filings.xbrl.org (ADR 13)",
+            epilog=IngestCli.EXAMPLES + IngestCli.EXIT_STATUS,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+            allow_abbrev=False,
         )
-        target.add_argument(
-            "--landing-root",
-            type=IngestSettings.parse_landing_root,
-            help="volume root (default: XBRL_LANDING_ROOT or its default)",
-        )
-        edgar.add_argument("-v", "--verbose", action="store_true", help="debug logging")
+        esef.add_argument("--lei", action="append", help="only this LEI (repeatable)")
+        for source in (edgar, esef):
+            source.add_argument(
+                "--config",
+                type=Path,
+                default=DEFAULT_UNIVERSE_PATH,
+                help="universe file",
+            )
+            target = source.add_mutually_exclusive_group()
+            target.add_argument(
+                "--local-dir",
+                type=Path,
+                help="write to this folder instead of the volume",
+            )
+            target.add_argument(
+                "--landing-root",
+                type=IngestSettings.parse_landing_root,
+                help="volume root (default: XBRL_LANDING_ROOT or its default)",
+            )
+            source.add_argument(
+                "-v", "--verbose", action="store_true", help="debug logging"
+            )
         return parser
 
     @staticmethod
@@ -86,7 +108,14 @@ exit status:
                 args.config.resolve(),
             )
             return IngestCli.BAD_ARGUMENTS
-        companies = Universe.load(path=args.config).edgar_companies
+        universe = Universe.load(path=args.config)
+        storage = IngestCli.storage(args=args)
+        run = IngestRun.start()
+        if args.source == EsefIngestionService.SOURCE:
+            return IngestCli.ingest_esef(
+                args=args, universe=universe, storage=storage, run=run
+            )
+        companies = universe.edgar_companies
         if args.cik:
             unknown = set(args.cik) - {c.cik for c in companies}
             if unknown:
@@ -94,17 +123,6 @@ exit status:
                 return IngestCli.BAD_ARGUMENTS
             companies = tuple(c for c in companies if c.cik in args.cik)
 
-        storage: Storage
-        if args.local_dir:
-            storage = LocalStorage(root=args.local_dir)
-        else:
-            root = args.landing_root or IngestSettings().landing_root
-            storage = VolumeStorage(
-                client=DatabricksClient.from_settings(settings=DatabricksSettings()),
-                root=root,
-            )
-
-        run = IngestRun.start()
         logger.info(
             "Run %s: %d companies to %s",
             run.run_id,
@@ -124,13 +142,66 @@ exit status:
         return IngestCli.SOME_FILES_FAILED if result.failures else IngestCli.OK
 
     @staticmethod
+    def ingest_esef(
+        *,
+        args: argparse.Namespace,
+        universe: Universe,
+        storage: Storage,
+        run: IngestRun,
+    ) -> int:
+        companies = universe.esef_companies
+        if args.lei:
+            unknown = set(args.lei) - {c.lei for c in companies}
+            if unknown:
+                logger.error("LEIs not in %s: %s", args.config, sorted(unknown))
+                return IngestCli.BAD_ARGUMENTS
+            companies = tuple(c for c in companies if c.lei in args.lei)
+        logger.info(
+            "Run %s: %d ESEF companies to %s",
+            run.run_id,
+            len(companies),
+            storage.location(path=""),
+        )
+        settings = XbrlFilingsSettings()
+        with XbrlFilingsClient(settings=settings) as client:
+            service = EsefIngestionService(
+                source=client,
+                storage=storage,
+                run=run,
+                first_year=settings.first_index_year,
+            )
+            try:
+                result = service.ingest(companies=companies)
+            except Exception:
+                logger.exception("Run %s stopped early", run.run_id)
+                IngestCli.log_summary(result=service.result, outcome="stopped")
+                return IngestCli.RUN_STOPPED
+        IngestCli.log_summary(result=result, outcome="done")
+        return IngestCli.SOME_FILES_FAILED if result.failures else IngestCli.OK
+
+    @staticmethod
+    def storage(*, args: argparse.Namespace) -> Storage:
+        """The local folder or the landing volume the arguments name."""
+        storage: Storage
+        if args.local_dir:
+            storage = LocalStorage(root=args.local_dir)
+        else:
+            root = args.landing_root or IngestSettings().landing_root
+            storage = VolumeStorage(
+                client=DatabricksClient.from_settings(settings=DatabricksSettings()),
+                root=root,
+            )
+        return storage
+
+    @staticmethod
     def log_summary(*, result: IngestResult, outcome: str) -> None:
         logger.info(
-            "Run %s %s: %d uploaded, %d unchanged, %d failed. Manifest: %s",
+            "Run %s %s: %d uploaded, %d unchanged, %d skipped, %d failed. Manifest: %s",
             result.run.run_id,
             outcome,
             result.count(status=FileStatus.UPLOADED),
             result.count(status=FileStatus.UNCHANGED),
+            result.count(status=FileStatus.SKIPPED),
             len(result.failures),
             result.manifest_location or "not written",
         )

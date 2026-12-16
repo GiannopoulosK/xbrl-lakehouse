@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
+from xbrl_lakehouse.integrations.xbrl_filings.schemas import XbrlFilingsDocument
 
 
 class EdgarSource(Protocol):
@@ -17,6 +18,23 @@ class EdgarSource(Protocol):
     ) -> SecDocument | None:
         """A Financial Statement Data Sets quarter; None if not modified since."""
         ...
+
+
+class EsefSource(Protocol):
+    """The filings.xbrl.org calls the ESEF downloader makes. XbrlFilingsClient
+    provides them. A get returns None when the file is not modified since."""
+
+    def index_url(self, *, year: int) -> str: ...
+
+    def file_url(self, *, path: str) -> str: ...
+
+    def get_index(
+        self, *, year: int, if_modified_since: str | None = None
+    ) -> XbrlFilingsDocument | None: ...
+
+    def get_file(
+        self, *, path: str, if_modified_since: str | None = None
+    ) -> XbrlFilingsDocument | None: ...
 
 
 class Storage(Protocol):

@@ -6,6 +6,9 @@ TARGET ?= dev
 
 JOB ?= pipeline
 
+# The sources make ingest downloads, in order.
+SOURCES ?= edgar esef
+
 # dbt runs outside the project environment: dbt-databricks pins an older
 # databricks-sdk than the project uses. Same versions as the job's dbt task
 # (tests/unit/test_dbt_project.py checks it).
@@ -34,7 +37,7 @@ help:
 	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
 	@echo "run        run a deployed job (JOB=name, default pipeline; TARGET=dev|demo)"
-	@echo "ingest     download EDGAR files to the volume (ARGS=\"--cik 320193\" etc.)"
+	@echo "ingest     download EDGAR and ESEF files to the volume (SOURCES=esef, ARGS=\"--lei ...\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 	@echo "dbt-parse  check the dbt project without a warehouse"
@@ -73,8 +76,11 @@ clean:
 run:
 	databricks bundle run -t $(TARGET) $(JOB)
 
+# Every source runs, even after one fails; the exit status is the last failure's.
 ingest:
-	uv run xbrl-ingest edgar $(ARGS)
+	@status=0; for source in $(SOURCES); do \
+		uv run xbrl-ingest $$source $(ARGS) || status=$$?; \
+	done; exit $$status
 
 shell:
 	uv run ipython -i scripts/shell.py
