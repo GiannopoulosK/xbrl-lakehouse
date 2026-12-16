@@ -5,9 +5,20 @@ import pytest
 from databricks.sdk.errors import AlreadyExists, NotFound, ResourceConflict
 from databricks.sdk.service.catalog import VolumeType
 from databricks.sdk.service.files import DirectoryEntry, DownloadResponse
+from databricks.sdk.service.sql import (
+    EndpointInfo,
+    ResultData,
+    ServiceError,
+    StatementResponse,
+    StatementState,
+    StatementStatus,
+)
 
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
-from xbrl_lakehouse.integrations.databricks.errors import DatabricksResponseError
+from xbrl_lakehouse.integrations.databricks.errors import (
+    DatabricksResponseError,
+    DatabricksSqlError,
+)
 
 
 def missing(*, workspace: MagicMock) -> MagicMock:
@@ -122,3 +133,67 @@ def test_a_missing_directory_is_empty() -> None:
         DatabricksClient(workspace=workspace).list_directory(path="/Volumes/c/s/v/x")
         == []
     )
+
+
+def statement(
+    *,
+    state: StatementState,
+    rows: list[list[str]] | None = None,
+    next_chunk: int | None = None,
+    error: str | None = None,
+) -> StatementResponse:
+    return StatementResponse(
+        statement_id="st-1",
+        status=StatementStatus(
+            state=state, error=ServiceError(message=error) if error else None
+        ),
+        result=ResultData(data_array=rows, next_chunk_index=next_chunk),
+    )
+
+
+def test_execute_sql_waits_for_the_statement_and_reads_every_chunk() -> None:
+    workspace = MagicMock()
+    execution = workspace.statement_execution
+    execution.execute_statement.return_value = statement(state=StatementState.PENDING)
+    execution.get_statement.return_value = statement(
+        state=StatementState.SUCCEEDED, rows=[["a", "1"]], next_chunk=1
+    )
+    # A null comes back as None, which the SDK's type for values leaves out.
+    execution.get_statement_result_chunk_n.return_value = ResultData.from_dict(
+        {"data_array": [["b", None]]}
+    )
+    sleeps: list[float] = []
+    client = DatabricksClient(workspace=workspace, sleep=sleeps.append)
+
+    rows = client.execute_sql(warehouse_id="wh", statement="select 1")
+
+    assert rows == [["a", "1"], ["b", None]]
+    execution.execute_statement.assert_called_once_with(
+        statement="select 1", warehouse_id="wh", wait_timeout="30s"
+    )
+    execution.get_statement_result_chunk_n.assert_called_once_with("st-1", 1)
+    assert sleeps == [DatabricksClient.SQL_POLL_SECONDS]
+
+
+def test_execute_sql_raises_when_the_statement_fails() -> None:
+    workspace = MagicMock()
+    workspace.statement_execution.execute_statement.return_value = statement(
+        state=StatementState.FAILED, error="TABLE_OR_VIEW_NOT_FOUND"
+    )
+    client = DatabricksClient(workspace=workspace)
+
+    with pytest.raises(DatabricksSqlError, match="TABLE_OR_VIEW_NOT_FOUND"):
+        client.execute_sql(warehouse_id="wh", statement="select * from missing")
+
+
+def test_warehouse_id_by_name() -> None:
+    workspace = MagicMock()
+    workspace.warehouses.list.return_value = [
+        EndpointInfo(id="w1", name="Other"),
+        EndpointInfo(id="w2", name="Serverless Starter Warehouse"),
+    ]
+    client = DatabricksClient(workspace=workspace)
+
+    assert client.warehouse_id(name="Serverless Starter Warehouse") == "w2"
+    with pytest.raises(DatabricksResponseError, match="no SQL warehouse"):
+        client.warehouse_id(name="Missing")

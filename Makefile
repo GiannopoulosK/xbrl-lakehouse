@@ -15,16 +15,16 @@ SOURCES ?= edgar esef ecb
 DBT := uvx --python 3.12 --from dbt-core==1.12.7 --with dbt-databricks==1.13.1 dbt
 DBT_PROJECT := --project-dir dbt --profiles-dir dbt/profiles
 
-# The target's Silver, ops and Gold schema names and its SQL warehouse ID, as the
-# bundle resolves them: dev_<user>_silver in dev, silver in demo. Evaluated only
-# by the recipes that use it.
+# The target's Silver, ops and Gold schema names, its SQL warehouse ID and its
+# catalog, as the bundle resolves them: dev_<user>_silver in dev, silver in demo.
+# Evaluated only by the recipes that use it.
 BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/null \
 	| uv run --quiet python -c "import json, sys; d = json.load(sys.stdin); \
 	s = d['resources']['schemas']; \
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
-	d['variables']['warehouse_id']['value'])" 2>/dev/null)
+	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -42,6 +42,7 @@ help:
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 	@echo "dbt-parse  check the dbt project without a warehouse"
 	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
+	@echo "idempotency  run the job again and check Silver and Gold did not change (TARGET=dev|demo)"
 
 install:
 	uv sync
@@ -99,3 +100,16 @@ dbt-build:
 	DBT_SCHEMA=$(word 3,$(VALUES)) DBT_HTTP_PATH=/sql/1.0/warehouses/$(word 4,$(VALUES)) \
 		$(DBT) build $(DBT_PROJECT) \
 		--vars '{silver_schema: $(word 1,$(VALUES)), ops_schema: $(word 2,$(VALUES))}'
+
+# Validation criterion 3: snapshot Silver and Gold, run the job, snapshot again
+# and compare. Meaningful only when nothing has landed since the last run.
+IDEMPOTENCY_DIR := build/idempotency
+idempotency:
+	$(eval VALUES := $(BUNDLE_VALUES))
+	$(if $(word 5,$(VALUES)),,$(error Could not read the $(TARGET) schemas and warehouse from the bundle; see make validate TARGET=$(TARGET)))
+	$(eval SNAPSHOT := uv run python scripts/check_idempotency.py snapshot --catalog $(word 5,$(VALUES)) \
+		--schema $(word 1,$(VALUES)) --schema $(word 3,$(VALUES)) --warehouse-id $(word 4,$(VALUES)))
+	$(SNAPSHOT) --output $(IDEMPOTENCY_DIR)/before.json
+	$(MAKE) run TARGET=$(TARGET)
+	$(SNAPSHOT) --output $(IDEMPOTENCY_DIR)/after.json
+	uv run python scripts/check_idempotency.py compare $(IDEMPOTENCY_DIR)/before.json $(IDEMPOTENCY_DIR)/after.json
