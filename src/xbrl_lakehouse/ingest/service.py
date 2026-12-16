@@ -22,10 +22,12 @@ logger = logging.getLogger(__name__)
 
 
 class EdgarIngestionService:
-    """Downloads submissions, their history files and Company Facts for one run.
+    """Downloads submissions, their history files and Company Facts for one run,
+    and the Financial Statement Data Sets quarters a company lists (ADR 12).
 
-    Files land at edgar/{ingest_date}/{ingest_run_id}/{dataset}_{name}.json and the
-    run's manifest at manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3).
+    Files land at edgar/{ingest_date}/{ingest_run_id}/{dataset}_{name}.json (a
+    data sets quarter as fsds_{quarter}.zip) and the run's manifest at
+    manifests/{ingest_date}/{ingest_run_id}.jsonl (ADR 3).
     A failed download is recorded in the manifest with status failed, and the run
     moves on to the next file. Two kinds of error stop the run: a 403, because
     every later request would be refused too, and any storage error, because the
@@ -49,7 +51,9 @@ class EdgarIngestionService:
         self._run = run
         self._clock = clock
         self._manifests = ManifestStore(storage=storage)
-        self._latest: dict[str, str] = {}
+        self._latest: dict[str, ManifestRecord] = {}
+        # Data sets quarters this run has tried: one ZIP serves every company.
+        self._quarters: set[str] = set()
         self._result = IngestResult(run=run)
 
     @staticmethod
@@ -69,7 +73,7 @@ class EdgarIngestionService:
 
     def ingest(self, *, companies: Iterable[Company]) -> IngestResult:
         self._latest = {
-            url: record.sha256
+            url: record
             for url, record in self._manifests.latest_uploads().items()
             if record.sha256 is not None
         }
@@ -112,6 +116,54 @@ class EdgarIngestionService:
             filename=f"CIK{cik}.json",
             fetch=partial(self._source.get_company_facts, cik=company.cik),
         )
+        for quarter in company.fsds_quarters:
+            if quarter not in self._quarters:
+                self._quarters.add(quarter)
+                self._fetch_financial_statements(company=company, quarter=quarter)
+
+    def _fetch_financial_statements(self, *, company: Company, quarter: str) -> None:
+        """A data sets quarter, asked for only if changed since its last upload.
+        An unchanged one is recorded with that upload's hash and size."""
+        earlier = next(
+            (
+                r
+                for r in self._latest.values()
+                if r.dataset == EdgarDataset.FSDS
+                and r.path is not None
+                and r.path.endswith(f"/{EdgarDataset.FSDS}_{quarter}.zip")
+            ),
+            None,
+        )
+        try:
+            document = self._source.get_financial_statements(
+                quarter=quarter,
+                if_modified_since=earlier.last_modified if earlier else None,
+            )
+        except SecError as exc:
+            self._fail(company=company, dataset=EdgarDataset.FSDS, exc=exc)
+            if isinstance(exc, SecAccessDeniedError):
+                raise
+            return
+        if document is None:
+            if earlier is None:
+                raise RuntimeError(f"{quarter}: not modified, but never downloaded")
+            record = earlier.model_copy(
+                update={
+                    "ingest_run_id": self._run.run_id,
+                    "path": None,
+                    "fetched_at": self._clock(),
+                    "status": FileStatus.UNCHANGED,
+                }
+            )
+        else:
+            record = self._store(
+                company=company,
+                dataset=EdgarDataset.FSDS,
+                filename=f"{quarter}.zip",
+                document=document,
+            )
+        self._log(company=company, record=record, filename=f"{quarter}.zip")
+        self._result.records.append(record)
 
     def _history_files(
         self, *, company: Company, submissions: SecDocument
@@ -144,15 +196,19 @@ class EdgarIngestionService:
             company=company, dataset=dataset, filename=filename, document=document
         )
         self._result.records.append(record)
+        self._log(company=company, record=record, filename=filename)
+        return document
+
+    @staticmethod
+    def _log(*, company: Company, record: ManifestRecord, filename: str) -> None:
         logger.info(
             "%s %s %s: %s (%d bytes)",
             company.ticker,
-            dataset,
+            record.dataset,
             filename,
             record.status,
             record.size_bytes,
         )
-        return document
 
     def _fail(self, *, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
         """Log the error, count it, and record it in the manifest as failed."""
@@ -186,13 +242,13 @@ class EdgarIngestionService:
         sha256 = hashlib.sha256(document.content).hexdigest()
         path: str | None = None
         status = FileStatus.UNCHANGED
-        if self._latest.get(document.url) != sha256:
+        latest = self._latest.get(document.url)
+        if latest is None or latest.sha256 != sha256:
             relative = self.file_path(run=self._run, dataset=dataset, filename=filename)
             self._storage.write(path=relative, data=document.content)
             path = self._storage.location(path=relative)
             status = FileStatus.UPLOADED
-            self._latest[document.url] = sha256
-        return ManifestRecord(
+        record = ManifestRecord(
             ingest_run_id=self._run.run_id,
             source=self.SOURCE,
             dataset=dataset,
@@ -205,6 +261,9 @@ class EdgarIngestionService:
             fetched_at=self._clock(),
             status=status,
         )
+        if status is FileStatus.UPLOADED:
+            self._latest[document.url] = record
+        return record
 
     def _write_manifest(self) -> None:
         if not self._result.records:

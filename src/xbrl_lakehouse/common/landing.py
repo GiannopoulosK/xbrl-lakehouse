@@ -27,10 +27,10 @@ class LandingLayout:
         return f"{LandingLayout.MANIFEST_DIR}/{ingest_date}/{run_id}.jsonl"
 
     @staticmethod
-    def file_glob(*, source: str, dataset: str) -> str:
-        """Every landed JSON file of the dataset. A dataset whose name extends
+    def file_glob(*, source: str, dataset: str, extension: str = "json") -> str:
+        """Every landed file of the dataset. A dataset whose name extends
         another one (submissions_history after submissions) matches it too."""
-        return f"{source}/*/*/{dataset}_*.json"
+        return f"{source}/*/*/{dataset}_*.{extension}"
 
     # Groups of file_pattern, numbered as regexp_extract counts them.
     INGEST_DATE_GROUP = 1
@@ -39,8 +39,10 @@ class LandingLayout:
     NAME_GROUP = 4
 
     @staticmethod
-    def file_pattern(*, source: str, datasets: Iterable[str]) -> str:
-        """A regex for the end of a landed JSON file's path. Its groups are the
+    def file_pattern(
+        *, source: str, datasets: Iterable[str], extension: str = "json"
+    ) -> str:
+        """A regex for the end of a landed file's path. Its groups are the
         ingest date, run ID, dataset and name, in that order (the *_GROUP
         numbers). Plain groups, so Java regex (Spark) and Python read it alike.
         Longer dataset names are tried first, so submissions_history_x is not
@@ -48,5 +50,5 @@ class LandingLayout:
         names = "|".join(re.escape(d) for d in sorted(datasets, key=len, reverse=True))
         return (
             rf"/{re.escape(source)}/(\d{{4}}-\d{{2}}-\d{{2}})"
-            rf"/([^/]+)/({names})_([^/]+)\.json$"
+            rf"/([^/]+)/({names})_([^/]+)\.{re.escape(extension)}$"
         )

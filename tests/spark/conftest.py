@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 from delta import configure_spark_with_delta_pip
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import DataFrame, SparkSession, functions as sf
 from pyspark.sql.types import StructType
 
+from xbrl_lakehouse.bronze.financial_statements import FinancialStatementsLoader
 from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.common.landing import LandingLayout
@@ -84,6 +85,15 @@ class FixtureSec:
         name = f"CIK{SecService.format_cik(cik=cik)}.json"
         return self._get(
             fixture=f"companyfacts_{name}", path=f"/api/xbrl/companyfacts/{name}"
+        )
+
+    def get_financial_statements(
+        self, *, quarter: str, if_modified_since: str | None = None
+    ) -> SecDocument | None:
+        """A frozen, trimmed data sets quarter; never "not modified"."""
+        return self._get(
+            fixture=f"fsds_{quarter}.zip",
+            path=f"/files/dera/data/financial-statement-data-sets/{quarter}.zip",
         )
 
     def _get(self, *, fixture: str, path: str) -> SecDocument:
@@ -167,6 +177,20 @@ def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     landed = Landing(root=tmp_path_factory.mktemp("landing"))
     landed.ingest(run=RUN)
     return landed
+
+
+def fsds_rows(*, spark: SparkSession, root: Path) -> DataFrame:
+    """bronze.edgar_fsds rows for the quarter ZIPs landed under root, as
+    FinancialStatementsLoader appends them, for the universe's companies."""
+    ciks = {c.cik for c in Universe.load().companies}
+    rows = [
+        row
+        for path in sorted(root.glob("edgar/*/*/fsds_*.zip"))
+        for row in FinancialStatementsLoader.rows(path=str(path), ciks=ciks)
+    ]
+    return spark.createDataFrame(rows, FinancialStatementsLoader.SCHEMA).withColumn(
+        "loaded_at", sf.current_timestamp()
+    )
 
 
 def edgar_rows(

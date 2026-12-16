@@ -51,7 +51,7 @@ exit status:
 
         edgar = sources.add_parser(
             EdgarIngestionService.SOURCE,
-            help="SEC submissions and Company Facts",
+            help="SEC submissions, Company Facts and listed data sets quarters",
             epilog=IngestCli.EXAMPLES,
             formatter_class=argparse.RawDescriptionHelpFormatter,
             allow_abbrev=False,

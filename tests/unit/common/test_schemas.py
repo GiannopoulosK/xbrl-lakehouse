@@ -64,3 +64,18 @@ def test_rejects_an_empty_year_list(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError, match="fiscal_years"):
         Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
+
+
+def test_data_sets_quarters_are_named_as_the_sec_names_them(tmp_path: Path) -> None:
+    good = (
+        "fiscal_years = [2025]\n"
+        + COMPANY.format(cik=1)
+        + 'fsds_quarters = ["2025q1"]\n'
+    )
+    bad = good.replace("2025q1", "2025-Q1")
+
+    assert Universe.load(path=write_universe(tmp_path=tmp_path, body=good)).companies[
+        0
+    ].fsds_quarters == ("2025q1",)
+    with pytest.raises(ValidationError, match="fsds_quarters"):
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=bad))

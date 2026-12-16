@@ -48,3 +48,7 @@ ticker = "XOM"
 name = "Exxon Mobil Corporation"
 cases = ["missing_operating_income", "non_controlling_interests"]
 note = "Tags no operating income subtotal, so that metric is an explicit null with a reason."
+# From the FY2022 10-K on, its revenue line ("Sales and other operating revenue")
+# is tagged only with a dimension, which Company Facts leaves out (ADR 12). The
+# quarters of those 10-Ks; add the next one when its data set is published.
+fsds_quarters = ["2023q1", "2024q1", "2025q1", "2026q1"]

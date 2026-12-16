@@ -9,9 +9,11 @@ from tests.spark.conftest import (
     FIXTURES,
     Landing,
     edgar_rows,
+    fsds_rows,
     manifest_rows,
     unfrozen_history_files,
 )
+from xbrl_lakehouse.bronze.financial_statements import FinancialStatementsLoader
 from xbrl_lakehouse.bronze.quality import BronzeQualityChecker
 from xbrl_lakehouse.bronze.rules import (
     DOWNLOAD_RULES,
@@ -23,6 +25,7 @@ from xbrl_lakehouse.quality.schemas import RuleResult
 from xbrl_lakehouse.quality.service import QualityRunner
 
 FILES = len(list(FIXTURES.glob("*.json")))
+QUARTERS = len(list(FIXTURES.glob("fsds_*.zip")))
 
 
 def failed(*, results: list[RuleResult]) -> dict[str, int]:
@@ -38,8 +41,9 @@ def test_a_clean_download_fails_only_on_the_files_that_could_not_be_fetched(
 ) -> None:
     edgar = edgar_rows(spark=spark, root=landing.root)
     manifest = manifest_rows(spark=spark, root=landing.root)
+    fsds = fsds_rows(spark=spark, root=landing.root)
 
-    results = BronzeQualityChecker.results(edgar=edgar, manifest=manifest)
+    results = BronzeQualityChecker.results(edgar=edgar, manifest=manifest, fsds=fsds)
 
     missing = len(unfrozen_history_files())
     assert [r.rule.rule_id for r in results] == [
@@ -56,8 +60,13 @@ def test_a_clean_download_fails_only_on_the_files_that_could_not_be_fetched(
         "latest_download_failed": missing,
     }
     assert checked(results=results)["file_hash_mismatch"] == FILES
-    assert checked(results=results)["uploaded_file_not_loaded"] == FILES + missing
-    assert checked(results=results)["latest_download_failed"] == FILES + missing
+    # Data sets quarters count as loaded, but have no landed-file checks.
+    assert checked(results=results)["uploaded_file_not_loaded"] == (
+        FILES + QUARTERS + missing
+    )
+    assert checked(results=results)["latest_download_failed"] == (
+        FILES + QUARTERS + missing
+    )
     assert all(
         r.rule.layer == "bronze" and r.rule.severity == "warning" for r in results
     )
@@ -101,7 +110,9 @@ def test_each_rule_catches_its_case(
     )
     manifest = manifest.unionByName(fixed)
 
-    results = BronzeQualityChecker.results(edgar=edgar, manifest=manifest)
+    results = BronzeQualityChecker.results(
+        edgar=edgar, manifest=manifest, fsds=fsds_rows(spark=spark, root=landing.root)
+    )
 
     assert failed(results=results) == {
         # The two extra files have no upload record.
@@ -180,6 +191,10 @@ def test_run_records_the_results_and_logs_failing_rules(
     save(
         rows=manifest_rows(spark=spark, root=landing.root), table=config.manifest.table
     )
+    loader = FinancialStatementsLoader(spark=spark, config=config)
+    assert loader.load() > 0
+    # Each quarter is loaded once.
+    assert loader.load() == 0
     caplog.set_level(logging.WARNING)
 
     results = BronzeQualityChecker(spark=spark, config=config).run()

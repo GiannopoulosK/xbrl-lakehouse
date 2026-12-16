@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
+    EDGAR_FSDS,
     EDGAR_SUBMISSIONS,
     INGEST_MANIFEST,
 )
@@ -106,6 +107,11 @@ class BronzeConfig(BaseModel):
         )
 
     @property
+    def fsds_table(self) -> str:
+        """Financial Statement Data Sets lines, loaded in batch after the streams."""
+        return self.table(schema=self.bronze_schema, definition=EDGAR_FSDS)
+
+    @property
     def streams(self) -> tuple[BronzeStream, ...]:
         """Every stream, in load order: the manifest first, so the files a run
         lands are never in Bronze before the manifest that lists them."""
@@ -113,6 +119,7 @@ class BronzeConfig(BaseModel):
 
 
 class BronzeResult(BaseModel):
-    """Rows each stream appended in one run, by stream name."""
+    """Rows each stream appended in one run, by stream name, and the data sets
+    lines as edgar_fsds."""
 
     rows: dict[str, int] = Field(default_factory=dict)

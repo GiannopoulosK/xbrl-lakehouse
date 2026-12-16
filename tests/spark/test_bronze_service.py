@@ -33,6 +33,8 @@ from xbrl_lakehouse.ingest.schemas import IngestRun
 
 # Every fixture lands, except the history files the fixtures do not include.
 FIXTURE_FILES = sorted(p.name for p in FIXTURES.glob("*.json"))
+# Data sets quarters: in the manifest, but loaded by FinancialStatementsLoader.
+QUARTERS = len(list(FIXTURES.glob("fsds_*.zip")))
 
 
 def test_transforms_write_exactly_the_table_columns(
@@ -101,7 +103,7 @@ def test_manifest_rows_are_typed(spark: SparkSession, landing: Landing) -> None:
     uploaded = [r for r in rows if r.status == "uploaded"]
     failed = [r for r in rows if r.status == "failed"]
 
-    assert len(uploaded) == len(FIXTURE_FILES)
+    assert len(uploaded) == len(FIXTURE_FILES) + QUARTERS
     assert len(failed) == len(unfrozen_history_files()) > 0
     assert len(rows) == len(uploaded) + len(failed)
     assert all(r.error is None and r.sha256 is not None for r in uploaded)
@@ -175,6 +177,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     loader = LocalBronzeLoader(spark=spark, config=config)
     files = len(FIXTURE_FILES)
     failed = len(unfrozen_history_files())
+    downloads = files + QUARTERS + failed
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
 
     streams = (config.manifest, config.companyfacts, config.submissions)
@@ -197,7 +200,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     after_third = table_rows()
 
     assert first == {
-        "ingest_manifest": files + failed,
+        "ingest_manifest": downloads,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
     }
@@ -206,12 +209,12 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     assert second == dict.fromkeys(first, 0)
     assert after_second == after_first
     assert third == {
-        "ingest_manifest": files + failed,
+        "ingest_manifest": downloads,
         "edgar_companyfacts": 0,
         "edgar_submissions": 0,
     }
     assert after_third == {
-        "ingest_manifest": 2 * (files + failed),
+        "ingest_manifest": 2 * downloads,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
     }
@@ -221,7 +224,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     assert edgar.select("file_path").distinct().count() == files
     statuses = spark.table(config.manifest.table).groupBy("status").count().collect()
     assert {r["status"]: r["count"] for r in statuses} == {
-        "uploaded": files,
-        "unchanged": files,
+        "uploaded": files + QUARTERS,
+        "unchanged": files + QUARTERS,
         "failed": 2 * failed,
     }

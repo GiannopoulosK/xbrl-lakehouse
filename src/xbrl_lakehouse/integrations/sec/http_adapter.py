@@ -99,12 +99,12 @@ class HttpAdapter:
         self._retry = retry
         self._sleep = sleep
 
-    def get(self, *, url: str) -> httpx.Response:
+    def get(self, *, url: str, headers: dict[str, str] | None = None) -> httpx.Response:
         attempt = 0
         while True:
             self._limiter.wait()
             try:
-                response = self._client.get(url)
+                response = self._client.get(url, headers=headers)
             except RETRYABLE_ERRORS as exc:
                 if attempt >= self._retry.max_retries:
                     raise

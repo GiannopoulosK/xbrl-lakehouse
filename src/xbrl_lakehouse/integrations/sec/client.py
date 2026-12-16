@@ -1,6 +1,6 @@
 import re
 from types import TracebackType
-from typing import Self
+from typing import Self, overload
 
 import httpx
 
@@ -15,6 +15,7 @@ from xbrl_lakehouse.integrations.sec.http_adapter import (
     RetryPolicy,
 )
 from xbrl_lakehouse.integrations.sec.schemas import (
+    FSDS_QUARTER_PATTERN,
     SUBMISSIONS_HISTORY_FILE_PATTERN,
     SecDocument,
 )
@@ -23,7 +24,8 @@ from xbrl_lakehouse.integrations.sec.settings import SecSettings
 
 
 class SecClient:
-    """The data.sec.gov endpoints the pipeline uses.
+    """The data.sec.gov endpoints the pipeline uses, and the bulk files on
+    www.sec.gov.
 
     Responses come back as raw bytes: Bronze stores exactly what the SEC returned,
     and parsing happens later, in Silver.
@@ -36,6 +38,7 @@ class SecClient:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._base_url = str(settings.base_url).rstrip("/")
+        self._files_base_url = str(settings.files_base_url).rstrip("/")
         self._adapter = HttpAdapter(
             client=httpx.Client(
                 headers={"User-Agent": settings.user_agent},
@@ -65,9 +68,41 @@ class SecClient:
             url=f"{self._base_url}/api/xbrl/companyfacts/CIK{SecService.format_cik(cik=cik)}.json"
         )
 
-    def _get(self, *, url: str) -> SecDocument:
+    def get_financial_statements(
+        self, *, quarter: str, if_modified_since: str | None = None
+    ) -> SecDocument | None:
+        """One quarter of the Financial Statement Data Sets: a ZIP of every
+        filer's sub, num, tag and pre files. None when the file has not changed
+        since if_modified_since (a Last-Modified value of an earlier download):
+        the ZIPs are large, and the SEC rarely republishes one."""
+        if not re.fullmatch(FSDS_QUARTER_PATTERN, quarter):
+            raise ValueError(f"not a data sets quarter: {quarter}")
+        url = (
+            f"{self._files_base_url}/files/dera/data/financial-statement-data-sets/"
+            f"{quarter}.zip"
+        )
+        headers = (
+            {"If-Modified-Since": if_modified_since} if if_modified_since else None
+        )
+        return self._get(url=url, headers=headers, conditional=True)
+
+    @overload
+    def _get(self, *, url: str) -> SecDocument: ...
+
+    @overload
+    def _get(
+        self, *, url: str, headers: dict[str, str] | None, conditional: bool
+    ) -> SecDocument | None: ...
+
+    def _get(
+        self,
+        *,
+        url: str,
+        headers: dict[str, str] | None = None,
+        conditional: bool = False,
+    ) -> SecDocument | None:
         try:
-            response = self._adapter.get(url=url)
+            response = self._adapter.get(url=url, headers=headers)
         except httpx.RequestError as exc:
             # Transport errors, and also a body that does not decode or too many
             # redirects: anything that leaves no usable response.
@@ -76,6 +111,8 @@ class SecClient:
             ) from exc
 
         status = response.status_code
+        if status == 304 and conditional:
+            return None
         if status == 200:
             return SecDocument(
                 url=url,

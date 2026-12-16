@@ -6,9 +6,11 @@ from collections.abc import Sequence
 from pydantic import ValidationError
 from pyspark.sql import SparkSession
 
+from xbrl_lakehouse.bronze.financial_statements import FinancialStatementsLoader
 from xbrl_lakehouse.bronze.quality import BronzeQualityChecker
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.bronze.tables import EDGAR_FSDS
 from xbrl_lakehouse.common.logs import Logs
 
 logger = logging.getLogger(__name__)
@@ -68,6 +70,10 @@ class BronzeCli:
         config = BronzeCli.parse_config(argv=argv)
         spark = SparkSession.builder.getOrCreate()
         result = BronzeLoader(spark=spark, config=config).load()
+        # After the streams: it reads the manifest they load.
+        result.rows[EDGAR_FSDS.name] = FinancialStatementsLoader(
+            spark=spark, config=config
+        ).load()
         logger.info(
             "Bronze done: %s",
             ", ".join(f"{name} +{rows}" for name, rows in result.rows.items()),

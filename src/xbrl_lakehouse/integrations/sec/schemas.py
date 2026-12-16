@@ -2,6 +2,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 # EDGAR's name for a submissions history file, e.g. CIK0000104169-submissions-001.json.
 SUBMISSIONS_HISTORY_FILE_PATTERN = r"^CIK\d{10}-submissions-\d{3}\.json$"
+# A Financial Statement Data Sets quarter, as the SEC names its ZIP, e.g. 2025q1.
+FSDS_QUARTER_PATTERN = r"^\d{4}q[1-4]$"
 
 
 class SecDocument(BaseModel):

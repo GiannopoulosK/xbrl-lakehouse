@@ -1,7 +1,7 @@
 import tomllib
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
 
@@ -22,6 +22,13 @@ class EdgarDataset(StrEnum):
     # Older filings that do not fit in the submissions document.
     SUBMISSIONS_HISTORY = "submissions_history"
     COMPANYFACTS = "companyfacts"
+    # A quarter of the SEC Financial Statement Data Sets: every filer's
+    # filings of that quarter in one ZIP, fetched only where a company needs it.
+    FSDS = "fsds"
+
+
+# A Financial Statement Data Sets quarter as the SEC names its file, e.g. 2025q1.
+FsdsQuarter = Annotated[str, Field(pattern=r"^\d{4}q[1-4]$")]
 
 
 class Company(BaseModel):
@@ -33,6 +40,9 @@ class Company(BaseModel):
     name: str
     cases: tuple[str, ...] = ()
     note: str = ""
+    # Financial Statement Data Sets quarters to fetch: those holding a filing
+    # whose figures Company Facts leaves out (ADR 12).
+    fsds_quarters: tuple[FsdsQuarter, ...] = ()
 
 
 class Universe(BaseModel):

@@ -42,12 +42,17 @@ def submissions(*history: str, cik: int, note: str = "") -> bytes:
 
 
 class FakeSec:
-    """Serves documents by key: ("submissions", cik), ("companyfacts", cik) or a
-    history file name. A value that is an exception is raised instead."""
+    """Serves documents by key: ("submissions", cik), ("companyfacts", cik),
+    ("fsds", quarter) or a history file name. A value that is an exception is
+    raised instead."""
 
     def __init__(self, *, documents: dict[object, bytes | SecError]) -> None:
         self.documents = documents
         self.requests: list[object] = []
+        # Last-Modified of each data sets quarter, and the If-Modified-Since
+        # value of each request for one.
+        self.modified: dict[str, str] = {}
+        self.conditions: list[str | None] = []
 
     def get_submissions(self, *, cik: int) -> SecDocument:
         return self._get(
@@ -61,6 +66,20 @@ class FakeSec:
         return self._get(
             key=("companyfacts", cik), url=f"https://sec.test/companyfacts/{cik}"
         )
+
+    def get_financial_statements(
+        self, *, quarter: str, if_modified_since: str | None = None
+    ) -> SecDocument | None:
+        """Served with Last-Modified from `modified`; None when it matches
+        if_modified_since, as the SEC answers 304."""
+        key = ("fsds", quarter)
+        self.conditions.append(if_modified_since)
+        last_modified = self.modified.get(quarter)
+        if if_modified_since is not None and if_modified_since == last_modified:
+            self.requests.append(key)
+            return None
+        document = self._get(key=key, url=f"https://sec.test/fsds/{quarter}.zip")
+        return document.model_copy(update={"last_modified": last_modified})
 
     def _get(self, *, key: object, url: str) -> SecDocument:
         self.requests.append(key)
@@ -224,6 +243,101 @@ def test_a_file_that_changes_back_is_uploaded_again(storage: LocalStorage) -> No
     ).ingest(companies=[APPLE])
 
     assert result.records[1].status is FileStatus.UPLOADED
+
+
+def exxon_with_quarters(*quarters: str) -> Company:
+    return Company(
+        source="edgar",
+        cik=34088,
+        ticker="XOM",
+        name="Exxon Mobil Corporation",
+        fsds_quarters=quarters,
+    )
+
+
+def fsds_sec(*companies: Company) -> FakeSec:
+    documents: dict[object, bytes | SecError] = {("fsds", "2025q1"): b"zip"}
+    for company in companies:
+        documents[("submissions", company.cik)] = submissions(cik=company.cik)
+        documents[("companyfacts", company.cik)] = b"facts"
+    sec = FakeSec(documents=documents)
+    sec.modified["2025q1"] = "Thu, 10 Apr 2025 17:48:03 GMT"
+    return sec
+
+
+def test_a_data_sets_quarter_is_fetched_once_for_every_company_that_lists_it(
+    storage: LocalStorage,
+) -> None:
+    exxon = exxon_with_quarters("2025q1")
+    apple = APPLE.model_copy(update={"fsds_quarters": ("2025q1",)})
+    sec = fsds_sec(exxon, apple)
+    run = run_at(hour=9, suffix="a")
+
+    EdgarIngestionService(source=sec, storage=storage, run=run).ingest(
+        companies=[exxon, apple]
+    )
+
+    assert sec.requests.count(("fsds", "2025q1")) == 1
+    assert storage.read(path="edgar/2026-12-14/run-a/fsds_2025q1.zip") == b"zip"
+    (record,) = [
+        r for r in read_manifest(storage=storage, run=run) if r.dataset == "fsds"
+    ]
+    assert (record.entity_id, record.status, record.last_modified) == (
+        "0000034088",
+        FileStatus.UPLOADED,
+        "Thu, 10 Apr 2025 17:48:03 GMT",
+    )
+
+
+def test_an_unchanged_quarter_is_not_downloaded_again(storage: LocalStorage) -> None:
+    exxon = exxon_with_quarters("2025q1")
+    sec = fsds_sec(exxon)
+    first = EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=9, suffix="a")
+    ).ingest(companies=[exxon])
+    second_run = run_at(hour=10, suffix="b")
+
+    second = EdgarIngestionService(
+        source=sec, storage=storage, run=second_run, clock=lambda: FETCHED_AT
+    ).ingest(companies=[exxon])
+
+    assert sec.conditions == [None, "Thu, 10 Apr 2025 17:48:03 GMT"]
+    assert storage.list_files(prefix="edgar/2026-12-14/run-b") == []
+    uploaded = next(r for r in first.records if r.dataset == "fsds")
+    unchanged = next(r for r in second.records if r.dataset == "fsds")
+    assert unchanged.model_dump(
+        exclude={"path", "status", "ingest_run_id", "fetched_at"}
+    ) == (
+        uploaded.model_dump(exclude={"path", "status", "ingest_run_id", "fetched_at"})
+    )
+    assert (unchanged.status, unchanged.path, unchanged.ingest_run_id) == (
+        FileStatus.UNCHANGED,
+        None,
+        "run-b",
+    )
+    assert unchanged.fetched_at == FETCHED_AT
+    assert ManifestStore(storage=storage).landed_files(records=[unchanged]) == [
+        uploaded
+    ]
+
+
+def test_a_republished_quarter_is_uploaded_again(storage: LocalStorage) -> None:
+    exxon = exxon_with_quarters("2025q1")
+    sec = fsds_sec(exxon)
+    EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=9, suffix="a")
+    ).ingest(companies=[exxon])
+    sec.modified["2025q1"] = "Fri, 27 Dec 2025 18:11:49 GMT"
+    sec.documents[("fsds", "2025q1")] = b"zip, republished"
+
+    EdgarIngestionService(
+        source=sec, storage=storage, run=run_at(hour=10, suffix="b")
+    ).ingest(companies=[exxon])
+
+    assert (
+        storage.read(path="edgar/2026-12-14/run-b/fsds_2025q1.zip")
+        == b"zip, republished"
+    )
 
 
 def test_a_failed_file_does_not_stop_the_run(storage: LocalStorage) -> None:

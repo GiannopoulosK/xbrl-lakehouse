@@ -168,3 +168,45 @@ def test_a_trailing_slash_in_the_base_url_is_ignored() -> None:
 def test_settings_cap_the_request_rate_at_the_sec_limit() -> None:
     with pytest.raises(ValidationError):
         make_settings(max_requests_per_second=11)
+
+
+def test_a_data_sets_quarter_comes_from_www_sec_gov() -> None:
+    client, seen = make_client(
+        handler=lambda request: httpx.Response(200, content=b"PK zip")
+    )
+
+    document = client.get_financial_statements(quarter="2025q1")
+
+    assert seen[0].url == (
+        "https://www.sec.gov/files/dera/data/financial-statement-data-sets/2025q1.zip"
+    )
+    assert "If-Modified-Since" not in seen[0].headers
+    assert document is not None
+    assert document.content == b"PK zip"
+
+
+def test_an_unmodified_quarter_is_none() -> None:
+    since = "Thu, 10 Apr 2025 17:48:03 GMT"
+    client, seen = make_client(handler=lambda request: httpx.Response(304))
+
+    document = client.get_financial_statements(
+        quarter="2025q1", if_modified_since=since
+    )
+
+    assert document is None
+    assert seen[0].headers["If-Modified-Since"] == since
+
+
+def test_a_304_to_a_plain_request_is_an_error() -> None:
+    client, _ = make_client(handler=lambda request: httpx.Response(304))
+
+    with pytest.raises(SecRequestError, match="304"):
+        client.get_company_facts(cik=320193)
+
+
+def test_a_quarter_name_is_checked_before_any_request() -> None:
+    client, seen = make_client(handler=lambda request: httpx.Response(200))
+
+    with pytest.raises(ValueError, match="quarter"):
+        client.get_financial_statements(quarter="2025Q5")
+    assert seen == []

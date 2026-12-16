@@ -9,6 +9,7 @@ from xbrl_lakehouse.bronze.rules import (
     MANIFEST_RULES,
 )
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
+from xbrl_lakehouse.bronze.tables import EDGAR_FSDS
 from xbrl_lakehouse.ingest.schemas import FileStatus
 from xbrl_lakehouse.quality.rules import Rule
 from xbrl_lakehouse.quality.schemas import RuleResult
@@ -52,9 +53,10 @@ class BronzeQualityChecker:
         )
 
     @staticmethod
-    def manifest_records(*, manifest: DataFrame, edgar: DataFrame) -> DataFrame:
-        """Manifest rows, with `loaded`: whether a Bronze row has the path."""
-        loaded = edgar.select(sf.col("file_path").alias("path")).distinct()
+    def manifest_records(*, manifest: DataFrame, loaded_paths: DataFrame) -> DataFrame:
+        """Manifest rows, with `loaded`: whether a Bronze row has the path
+        (loaded_paths: the file_path of every Bronze row)."""
+        loaded = loaded_paths.select(sf.col("file_path").alias("path")).distinct()
         return (
             manifest.join(loaded.withColumn("is_loaded", sf.lit(True)), "path", "left")
             .withColumn("loaded", sf.coalesce(sf.col("is_loaded"), sf.lit(False)))
@@ -93,25 +95,34 @@ class BronzeQualityChecker:
 
     @staticmethod
     def checks(
-        *, edgar: DataFrame, manifest: DataFrame
+        *, edgar: DataFrame, manifest: DataFrame, fsds: DataFrame
     ) -> list[tuple[DataFrame, Sequence[Rule]]]:
-        """Each row set with the rules that run on it."""
+        """Each row set with the rules that run on it. The landed-file rules read
+        file content, so they cover the JSON files; a data sets quarter (fsds,
+        bronze.edgar_fsds rows) counts only as loaded."""
+        loaded_paths = edgar.select("file_path").unionByName(fsds.select("file_path"))
         return [
             (
                 BronzeQualityChecker.landed_files(edgar=edgar, manifest=manifest),
                 LANDED_FILE_RULES,
             ),
             (
-                BronzeQualityChecker.manifest_records(manifest=manifest, edgar=edgar),
+                BronzeQualityChecker.manifest_records(
+                    manifest=manifest, loaded_paths=loaded_paths
+                ),
                 MANIFEST_RULES,
             ),
             (BronzeQualityChecker.latest_downloads(manifest=manifest), DOWNLOAD_RULES),
         ]
 
     @staticmethod
-    def results(*, edgar: DataFrame, manifest: DataFrame) -> list[RuleResult]:
+    def results(
+        *, edgar: DataFrame, manifest: DataFrame, fsds: DataFrame
+    ) -> list[RuleResult]:
         results: list[RuleResult] = []
-        for rows, rules in BronzeQualityChecker.checks(edgar=edgar, manifest=manifest):
+        for rows, rules in BronzeQualityChecker.checks(
+            edgar=edgar, manifest=manifest, fsds=fsds
+        ):
             results += QualityRunner.count(rows=rows, rules=rules)
         return results
 
@@ -123,8 +134,11 @@ class BronzeQualityChecker:
             self._spark.table(config.submissions.table)
         )
         manifest = self._spark.table(config.manifest.table)
+        # Missing only if the data sets loader has never run on this target.
+        EDGAR_FSDS.create(spark=self._spark, full_name=config.fsds_table)
+        fsds = self._spark.table(config.fsds_table)
         results: list[RuleResult] = []
-        for rows, rules in self.checks(edgar=edgar, manifest=manifest):
+        for rows, rules in self.checks(edgar=edgar, manifest=manifest, fsds=fsds):
             counted = QualityRunner.count(rows=rows, rules=rules)
             results += counted
             for rule, result in zip(rules, counted, strict=True):

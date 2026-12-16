@@ -12,6 +12,12 @@ class EdgarSource(Protocol):
 
     def get_company_facts(self, *, cik: int) -> SecDocument: ...
 
+    def get_financial_statements(
+        self, *, quarter: str, if_modified_since: str | None = None
+    ) -> SecDocument | None:
+        """A Financial Statement Data Sets quarter; None if not modified since."""
+        ...
+
 
 class Storage(Protocol):
     """Where downloaded files go: the landing volume, or a local folder.
