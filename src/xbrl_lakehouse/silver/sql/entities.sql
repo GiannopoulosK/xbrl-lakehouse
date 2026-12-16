@@ -1,6 +1,6 @@
 -- silver.entities: one row per reporting entity (ADR 6).
 -- Merge key: pipeline_version, entity_id.
--- {table} is replaced with the quoted catalog.schema.table name (SilverTable.create).
+-- {table} is replaced with the quoted catalog.schema.table name (TableDefinition.create).
 CREATE TABLE IF NOT EXISTS {table} (
   entity_id               STRING    NOT NULL COMMENT 'CIK, 10 digits',
   name                    STRING    COMMENT 'Current name',

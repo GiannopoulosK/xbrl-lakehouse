@@ -1,6 +1,6 @@
 -- silver.filings: one row per EDGAR filing of an entity (ADR 6).
 -- Merge key: pipeline_version, entity_id, accession_number.
--- {table} is replaced with the quoted catalog.schema.table name (SilverTable.create).
+-- {table} is replaced with the quoted catalog.schema.table name (TableDefinition.create).
 CREATE TABLE IF NOT EXISTS {table} (
   entity_id                STRING    NOT NULL COMMENT 'CIK, 10 digits',
   accession_number         STRING    NOT NULL COMMENT 'EDGAR accession number',
