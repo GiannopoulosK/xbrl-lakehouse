@@ -34,13 +34,20 @@
       value_changed boolean
   )
   comment 'Latest value of each entity, metric and period among filings public on or before as_of_date'
-  return
+  return {{ financials_as_of(history, 'as_of_date') }}
+{% endmacro %}
+
+{#
+  The function's query, also run by the revision acceptance test: as_of_date is
+  a SQL date expression or the function's parameter name.
+#}
+{% macro financials_as_of(history, as_of_date) %}
       select
           entity_id, metric, period_start, period_end, fiscal_year_label, value,
           currency, null_reason, accession_number, form_type, filed_date,
           version_seq, value_changed
       from {{ history }}
-      where filed_date <= as_of_date
+      where filed_date <= {{ as_of_date }}
       qualify row_number() over (
           partition by entity_id, metric, period_end
           order by value is not null desc, version_seq desc
