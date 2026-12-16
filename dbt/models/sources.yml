@@ -14,3 +14,5 @@ sources:
         description: One row per reporting entity
       - name: facts
         description: One row per value reported in a filing
+      - name: exchange_rates
+        description: One row per currency and day, the ECB euro reference rate (ADR 15)

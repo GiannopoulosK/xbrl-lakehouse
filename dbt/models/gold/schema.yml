@@ -260,6 +260,75 @@ models:
       - name: period_end
         description: Last day of the fiscal year
 
+  - name: mart_company_comparison
+    description: >
+      Companies side by side (ADR 15). One row per company, metric and fiscal
+      year: the latest value (fct_financials) in its reporting currency and in
+      EUR. Balance sheet values use the ECB closing rate of the period end,
+      income statement values the average of the daily ECB rates over the
+      fiscal year. Values in EUR are not converted; without a rate, eur_value is
+      null.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "entity_id || '|' || metric || '|' || fiscal_year_label"
+    columns:
+      - name: financial_key
+        description: entity_id, metric and period_end, as in fct_financials
+        data_tests: [unique, not_null]
+      - name: entity_id
+        description: CIK, 10 digits, or LEI for an ESEF filer
+        data_tests: [not_null]
+      - name: company_name
+        description: Company name, from dim_company
+      - name: ticker
+        description: First ticker EDGAR lists, if any (none for ESEF filers)
+      - name: metric
+        description: Canonical metric
+      - name: fiscal_year_label
+        description: Fiscal year the period ends in
+      - name: fiscal_period
+        description: Label, e.g. FY2025
+      - name: period_type
+        description: duration (income statement) or instant (balance sheet)
+      - name: period_start
+        description: First day of the fiscal year; null for instants
+      - name: period_end
+        description: Last day of the fiscal year, or the balance sheet date
+      - name: value
+        description: Latest value in full units of the reporting currency; null when null_reason is set
+      - name: currency
+        description: ISO 4217 reporting currency of the value (silver unit)
+      - name: null_reason
+        description: not_reported or conflict when value is null
+      - name: eur_value
+        description: The value in EUR, value divided by eur_rate, to the cent. Null without a rate
+      - name: eur_rate
+        description: >
+          Units of the reporting currency per 1 EUR, as the ECB quotes them: the
+          closing rate, or the average of the daily rates over the fiscal year. 1
+          for a value in EUR. Null when no ECB rate covers the period
+      - name: rate_basis
+        description: closing (instant), average (duration), or none (a value in EUR). Null without a rate
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [closing, average, none]
+      - name: rate_date
+        description: >
+          The ECB date of the closing rate (the period end or the last working
+          day before it), or the last date in the average. Null for EUR
+      - name: rate_count
+        description: Daily rates averaged; 1 for a closing rate, null for EUR
+      - name: is_revised
+        description: True when the latest value differs from the original
+      - name: accession_number
+        description: Filing of the latest value
+      - name: filed_date
+        description: Date that filing became public
+      - name: filing_url
+        description: Where to read that filing
+
 unit_tests:
   - name: history_orders_versions_by_knowledge_time
     description: >
@@ -369,3 +438,38 @@ unit_tests:
         - {metric: total_liabilities, fiscal_year_label: 2024, coverage_status: derived, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
         - {metric: total_liabilities, fiscal_year_label: 2025, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
         - {metric: total_liabilities, fiscal_year_label: 2026, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
+
+  - name: comparison_converts_at_closing_and_average_rates
+    description: >
+      A balance sheet date on a Saturday takes the Friday rate; a fiscal year
+      takes the mean of its daily rates; EUR is not converted; a currency
+      without rates, and a year the rates do not cover, have no EUR value.
+    model: mart_company_comparison
+    given:
+      - input: source('silver', 'exchange_rates')
+        rows:
+          - {currency: USD, rate_date: "2025-09-26", rate: 1.10, pipeline_version: 1}
+          - {currency: USD, rate_date: "2025-09-29", rate: 1.20, pipeline_version: 1}
+          - {currency: USD, rate_date: "2024-07-01", rate: 1.07, pipeline_version: 1}
+          - {currency: DKK, rate_date: "2025-01-02", rate: 7.0, pipeline_version: 1}
+          - {currency: DKK, rate_date: "2025-07-01", rate: 8.0, pipeline_version: 1}
+          - {currency: DKK, rate_date: "2025-12-31", rate: 9.0, pipeline_version: 1}
+          - {currency: DKK, rate_date: "2025-12-31", rate: 1.0, pipeline_version: 2}
+      - input: ref('fct_financials')
+        rows:
+          - {financial_key: usd_assets, entity_id: "1", metric: total_assets, period_type: instant, period_end: "2025-09-27", fiscal_year_label: 2025, value: 220, currency: USD}
+          - {financial_key: usd_revenue_2024, entity_id: "1", metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", fiscal_year_label: 2024, value: 107, currency: USD}
+          - {financial_key: dkk_revenue, entity_id: "2", metric: revenue, period_type: duration, period_start: "2025-01-01", period_end: "2025-12-31", fiscal_year_label: 2025, value: 800, currency: DKK}
+          - {financial_key: eur_cash, entity_id: "3", metric: cash, period_type: instant, period_end: "2025-12-31", fiscal_year_label: 2025, value: 50, currency: EUR}
+          - {financial_key: gbp_cash, entity_id: "4", metric: cash, period_type: instant, period_end: "2025-12-31", fiscal_year_label: 2025, value: 70, currency: GBP}
+      - input: ref('dim_company')
+        rows:
+          - {entity_id: "1", name: Example US}
+          - {entity_id: "2", name: Example DK}
+    expect:
+      rows:
+        - {financial_key: usd_assets, company_name: Example US, eur_value: 200.00, eur_rate: 1.10, rate_basis: closing, rate_date: "2025-09-26", rate_count: 1}
+        - {financial_key: usd_revenue_2024, company_name: Example US, eur_value: null, eur_rate: null, rate_basis: null, rate_date: null, rate_count: null}
+        - {financial_key: dkk_revenue, company_name: Example DK, eur_value: 100.00, eur_rate: 8.0, rate_basis: average, rate_date: "2025-12-31", rate_count: 3}
+        - {financial_key: eur_cash, company_name: null, eur_value: 50.00, eur_rate: 1, rate_basis: none, rate_date: null, rate_count: null}
+        - {financial_key: gbp_cash, company_name: null, eur_value: null, eur_rate: null, rate_basis: null, rate_date: null, rate_count: null}
