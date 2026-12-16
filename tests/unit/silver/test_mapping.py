@@ -47,6 +47,7 @@ def test_the_shipped_mapping_covers_every_metric() -> None:
 # would silently rewrite that version in silver.metric_mapping (ADR 8).
 RELEASED_MAPPINGS = {
     1: "65b088f75490442e627cd6a84c41cac07f4826b22390ae749ed0e0c4bac23ff6",
+    2: "cee28c8ae8cb8df3ea5dec3f9e8f9287e7de285d5d309857e2853d3e669d0787",
 }
 
 

@@ -124,6 +124,23 @@ def test_one_row_per_entity_metric_period_and_filing(values: list[Row]) -> None:
     assert len(keys) == len(set(keys))
 
 
+def test_exxon_revenue_is_never_its_total_revenues_and_other_income(
+    values: list[Row],
+) -> None:
+    """From its FY2019 10-K on, Exxon's Revenues is "Total revenues and other
+    income"; its own mapping rows take Revenues only for periods up to 2018 (the
+    fixture holds FY2022 on), so the sales line is missing rather than wrong."""
+    total = value_of(
+        rows=values,
+        entity=EXXON,
+        metric="revenue",
+        end="2024-12-31",
+        accession="0000034088-25-000010",
+    )
+
+    assert (total.value, total.null_reason) == (None, "not_reported")
+
+
 def test_the_value_key_hashes_entity_metric_period_and_filing(
     values: list[Row],
 ) -> None:
@@ -597,20 +614,21 @@ def test_builder_replaces_its_rows_and_records_quality_results(
     for table, rows in ((FACTS, facts), (FILINGS, filings)):
         rows.write.saveAsTable(config.table(table=table))
 
+    shipped = len(MetricMapping.load().rows)
     first = MetricsBuilder(spark=spark, config=config).build()
     second = MetricsBuilder(
         spark=spark, config=config.model_copy(update={"run_id": "run-2"})
     ).build()
 
     assert first == second
-    assert first.mapping_rows == 12
+    assert first.mapping_rows == shipped
     assert first.values > 0
     assert first.derived > 0
     assert first.nulls["not_reported"] > 0
     assert spark.table(config.table(table=METRIC_VALUES)).count() == (
         first.values + sum(first.nulls.values())
     )
-    assert spark.table(config.table(table=METRIC_MAPPING)).count() == 12
+    assert spark.table(config.table(table=METRIC_MAPPING)).count() == shipped
     results = spark.table(config.ops_table(table=DQ_RESULTS))
     # The candidate rules, conflicting_values, metric_not_reported and
     # report_without_own_year.

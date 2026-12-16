@@ -25,10 +25,11 @@ the changes.
 ## Decision
 
 - **Mapping v1** is `src/xbrl_lakehouse/silver/mapping/metric_mapping.csv`: 12
-  us-gaap rows covering the eight metrics. `MetricMappingRow` validates each row
-  (the ID is `metric:taxonomy:concept[:entity]`, the period type is the metric's, an
-  extension concept is company-specific) and `MetricMapping` the whole file (one
-  version, one row per metric, entity and priority). The task writes it to
+  us-gaap rows covering the eight metrics; v2 adds two Exxon rows (see
+  Consequences). `MetricMappingRow` validates each row (the ID is
+  `metric:taxonomy:concept[:entity]`, the period type is the metric's, an extension
+  concept is company-specific) and `MetricMapping` the whole file (one version, one
+  row per metric, entity and priority). The task writes it to
   `silver.metric_mapping`, replacing the rows of its version.
 - **Concepts were chosen from the data** (dev, 10-K facts, 5 companies):
   - revenue: `Revenues` (1), `RevenueFromContractWithCustomerExcludingAssessedTax`
@@ -81,12 +82,14 @@ the changes.
   edit without a bump fails CI instead of rewriting the stored rows of that version.
 - Exxon reports no operating income subtotal, so its `operating_income` is null.
   Honeywell reports no total liabilities line, so its `total_liabilities` is derived.
-- Exxon's `Revenues` is its "total revenues and other income", which includes
-  income that is not revenue. A company-specific row (step 10) should replace it;
-  since 2026-12-15 such a row does (it used to give a `conflict` null instead).
-  The row will map "Sales and other operating revenue". Company Facts has that
-  line only for FY2017-2021 (`RevenueFromContractWithCustomerExcludingAssessedTax`);
-  in other years Exxon tags it with its own concept, which Company Facts leaves
-  out. So the row waits for FSDS, and Exxon revenue stays `Revenues` until then.
+- Exxon's revenue is its "Sales and other operating revenue" line (decided
+  2026-12-15). What Exxon tags as `Revenues` changed: the sales line in its 10-Ks
+  up to FY2018, "Total revenues and other income" (which includes equity-affiliate
+  and other income) from FY2019 on. Mapping v2 (2026-12-16) adds two Exxon rows that
+  replace the global revenue rows: `RevenueFromContractWithCustomerExcludingAssessedTax`
+  first, the sales line in the FY2019-FY2021 10-Ks, then `Revenues` for periods up
+  to 2018. From the FY2022 10-K on the sales line is tagged only as `Revenues` with
+  a `ProductOrService` dimension, which Company Facts leaves out, so FY2022 on is a
+  `not_reported` null until FSDS supplies it (step 10).
 - Plans stay small only because the inputs are tables: each step reads its input
   more than once, and the rules run in one projection (ADR 9).
