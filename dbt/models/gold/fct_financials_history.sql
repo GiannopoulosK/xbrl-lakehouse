@@ -46,13 +46,13 @@ versioned as (
         -- otherwise the higher accession number wins (spec rule 4).
         row_number() over (
             partition by entity_id, canonical_metric, period_end
-            order by known_date, amendment, accession_number
+            order by known_date, amendment, accession_number, metric_value_key
         ) as version_seq,
         -- The last earlier version that has a value: a null (not reported, or a
         -- conflict) is not a value, so it neither changes nor resets the value.
         last(value, true) over (
             partition by entity_id, canonical_metric, period_end
-            order by known_date, amendment, accession_number
+            order by known_date, amendment, accession_number, metric_value_key
             rows between unbounded preceding and 1 preceding
         ) as previous_value
     from joined

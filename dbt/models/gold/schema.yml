@@ -5,6 +5,12 @@ models:
     description: >
       Full filing history. One row per entity, metric, fiscal period and filing
       that reported a value for it, or an explicit null with its reason.
+    data_tests:
+      # Silver's key also holds period_start; Gold orders the versions of a period
+      # by its end, so two rows of one filing would make version_seq arbitrary.
+      - unique:
+          arguments:
+            column_name: "entity_id || '|' || metric || '|' || period_end || '|' || accession_number"
     columns:
       - name: history_key
         description: SHA-256 of entity, metric, period and accession number (silver metric_value_key)
@@ -67,7 +73,9 @@ models:
       - name: is_primary_period
         description: True when the period is the filing's own fiscal year; false for comparatives
       - name: version_seq
-        description: Order of the filings for this entity, metric and period, by filing date then accession number
+        description: >
+          Order of the filings for this entity, metric and period: by filing date;
+          on the same day an amendment after its original, then by accession number
       - name: value_changed
         description: >
           True when the value differs from the last earlier version that has a
