@@ -15,8 +15,9 @@ from tests.spark.conftest import (
     silver_config,
 )
 from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.silver.parsers import SubmissionsParser
 from xbrl_lakehouse.silver.schemas import SilverStream
-from xbrl_lakehouse.silver.service import SilverLoader, SubmissionsParser
+from xbrl_lakehouse.silver.service import SilverLoader
 from xbrl_lakehouse.silver.tables import ENTITIES, FILINGS, SilverTable
 
 GOPRO = "0001500435"

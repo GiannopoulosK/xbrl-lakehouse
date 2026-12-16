@@ -125,6 +125,7 @@ class SilverStream(StrEnum):
 
     SUBMISSIONS = "submissions"
     COMPANYFACTS = "companyfacts"
+    FSDS = "fsds"
 
 
 class SilverConfig(BaseModel):

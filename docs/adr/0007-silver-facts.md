@@ -37,9 +37,9 @@ file has a different value.
 - **Fact key.** SHA-256 of entity, taxonomy, concept, unit, period start (empty for an
   instant), period end and accession number, as the spec defines it, joined with `|`
   (`common.keys.KeyHash`, which builds `metric_value_key` the same way). Company
-  Facts has no dimensions, so the key leaves them out until a source that has them
-  (ESEF) needs them. The accession number in the key keeps every filing's version of a value as its
-  own row.
+  Facts has no dimensions, so the key leaves them out. A data sets fact with
+  dimensions (ADR 12) adds them as one more part; one without hashes as above. The
+  accession number in the key keeps every filing's version of a value as its own row.
 - **Insert only.** A filing does not change once filed, so a key keeps its first row. A
   newer file with a different value for an existing key does not overwrite it. That
   would be a data problem, which a quality rule will report (step 11). Within a batch,

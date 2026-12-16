@@ -62,11 +62,32 @@ resources:
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 
-        # Rebuilds silver.metric_values once both Silver streams are done.
+        # What Company Facts leaves out, from the data sets (ADR 12). After
+        # silver_facts, not beside it: both merge into silver.facts.
+        - task_key: silver_fsds
+          depends_on:
+            - task_key: silver_facts
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-silver
+            parameters:
+              - --stream
+              - fsds
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
+        # Rebuilds silver.metric_values once every Silver stream is done.
         - task_key: silver_metrics
           depends_on:
             - task_key: silver_submissions
-            - task_key: silver_facts
+            - task_key: silver_fsds
           environment_key: default
           python_wheel_task:
             package_name: xbrl_lakehouse

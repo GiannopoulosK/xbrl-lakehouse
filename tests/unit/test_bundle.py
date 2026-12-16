@@ -7,6 +7,8 @@ import yaml
 
 from xbrl_lakehouse.bronze.cli import BronzeCli
 from xbrl_lakehouse.ingest.settings import IngestSettings
+from xbrl_lakehouse.silver.cli import SilverCli
+from xbrl_lakehouse.silver.schemas import SilverStream
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,3 +74,26 @@ def test_the_bronze_task_runs_the_bronze_cli_with_arguments_it_accepts() -> None
     assert config.landing_root == variable_defaults()["landing_root"]
     assert config.checkpoint_root == "/Volumes/xbrl_lakehouse/ops/checkpoints"
     assert config.run_id == "123"
+
+
+def test_every_silver_stream_has_a_task_that_metrics_waits_for() -> None:
+    tasks = load_yaml(path=ROOT / "resources" / "pipeline.job.yml")["resources"][
+        "jobs"
+    ]["pipeline"]["tasks"]
+    streams = {
+        t["task_key"]: SilverCli.parse_args(argv=resolved_parameters(task_key=key))
+        for t in tasks
+        if (key := t["task_key"]).startswith("silver_") and key != "silver_metrics"
+    }
+    needs = {
+        t["task_key"]: [d["task_key"] for d in t.get("depends_on", [])] for t in tasks
+    }
+
+    def upstream(*, key: str) -> set[str]:
+        return {d for n in needs[key] for d in {n} | upstream(key=n)}
+
+    assert {stream for stream, _ in streams.values()} == set(SilverStream)
+    assert set(streams) <= upstream(key="silver_metrics")
+    for _, config in streams.values():
+        assert (config.catalog, config.bronze_schema) == ("xbrl_lakehouse", "bronze")
+        assert config.silver_schema == "silver"

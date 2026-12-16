@@ -16,8 +16,9 @@ from tests.spark.conftest import (
     silver_config,
 )
 from xbrl_lakehouse.bronze.service import BronzeLoader
+from xbrl_lakehouse.silver.parsers import FactsParser
 from xbrl_lakehouse.silver.schemas import SilverStream
-from xbrl_lakehouse.silver.service import FactsParser, SilverLoader
+from xbrl_lakehouse.silver.service import SilverLoader
 from xbrl_lakehouse.silver.tables import FACTS
 
 APPLE = "0000320193"

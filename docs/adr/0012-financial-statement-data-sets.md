@@ -66,10 +66,18 @@ How Exxon's dimensional sales line enters:
   yet in the table on the driver, streaming its lines, and appends it in one write.
   The quality rule `uploaded_file_not_loaded` counts a loaded quarter; the
   landed-file rules (hash, UTF-8, layout) cover the JSON files only.
-- **Silver** (next) adds to `silver.facts` only what Company Facts lacks: facts with
-  dimensions and custom concepts (taxonomy `ext`), never co-registrant rows. FSDS
-  states a period as an end date and a number of quarters; the start is derived,
-  exact for fiscal years that end on a month end.
+- **Silver.** A third Silver stream, `fsds`, adds to `silver.facts` only what
+  Company Facts lacks: facts with dimensions and facts of custom concepts (taxonomy
+  `ext`), never co-registrant rows. The dimensions are a new `dimensions` column,
+  the `segments` field without its last `;`, and join the fact key (ADR 7). Each
+  line is split by its file's header, so a column is found by name; a line with
+  fewer fields is skipped. A batch reads its quarters' lines again from Bronze, as
+  `num.txt` needs `sub.txt` for the entity, form and filing date. FSDS states a
+  period as an end date and a number of quarters; the start is derived, exact for
+  fiscal years that end on a month end. Labels come from `tag.txt` for custom
+  concepts only, the tags Bronze keeps. The `silver_fsds` task runs after
+  `silver_facts`, not beside it, as both merge into `silver.facts`. Until the
+  mapping names dimensions, the resolver leaves facts with dimensions out.
 - **Mapping** (next) gets a `dimensions` column. Global rows match only facts
   without dimensions; a company-specific row may name an exact dimension member,
   after review, with low confidence and the statement line quoted in its rationale.
@@ -77,7 +85,7 @@ How Exxon's dimensional sales line enters:
 ## Consequences
 
 - Exxon revenue from FY2022 stays a `not_reported` null (mapping v2, ADR 8) until
-  the Silver and mapping parts are in.
+  the mapping part is in.
 - The universe file must be updated once a year per listed company; the coverage
   report shows a gap that is missed.
 - Bronze does not check a quarter's hash against the manifest after loading; the

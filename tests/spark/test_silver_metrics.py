@@ -11,6 +11,7 @@ from tests.spark.conftest import column_types, created_table
 from xbrl_lakehouse.quality.rules import CANDIDATE_FACT_RULES
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.metrics import MetricResolver, MetricsBuilder
+from xbrl_lakehouse.silver.parsers import FactsParser, SubmissionsParser
 from xbrl_lakehouse.silver.schemas import (
     CanonicalMetric,
     MetricMapping,
@@ -18,7 +19,6 @@ from xbrl_lakehouse.silver.schemas import (
     MetricResolution,
     MetricsConfig,
 )
-from xbrl_lakehouse.silver.service import FactsParser, SubmissionsParser
 from xbrl_lakehouse.silver.tables import (
     FACTS,
     FACTS_QUARANTINE,
@@ -308,6 +308,7 @@ def fact_row(**overrides: Any) -> dict[str, Any]:
         "taxonomy": "us-gaap",
         "concept": "Revenues",
         "unit": "USD",
+        "dimensions": None,
         "period_start": date(2024, 1, 1),
         "period_end": date(2024, 12, 31),
         "accession_number": "0000000001-25-000001",
@@ -396,6 +397,31 @@ def test_only_reports_with_facts_for_their_own_year_expect_every_metric(
     not_reported = result.values.where(sf.col("null_reason") == "not_reported")
     assert {r.entity_id for r in not_reported.collect()} == {complete}
     assert not_reported.count() == len(CanonicalMetric) - 1  # revenue is reported
+
+
+def test_a_fact_with_dimensions_is_never_a_candidate(
+    spark: SparkSession, filings: DataFrame, mapping: DataFrame
+) -> None:
+    """A segment of a mapped concept is not its total (ADR 12)."""
+    facts = synthetic(
+        fact_row(fact_key="total", value=Decimal("100")),
+        fact_row(
+            fact_key="segment",
+            value=Decimal("60"),
+            dimensions="ProductOrService=SalesAndOtherOperatingRevenue",
+        ),
+        spark=spark,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
+
+    assert [r.fact_key for r in result.candidates.collect()] == ["total"]
+    assert [r.value for r in result.values.collect()] == [Decimal("100")]
 
 
 def test_different_values_at_one_priority_are_a_conflict(

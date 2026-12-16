@@ -104,8 +104,14 @@ class MetricResolver:
 
         A duration that ends before it starts is kept, so the hard rule
         period_end_before_start quarantines it instead of it vanishing here.
+
+        Facts with dimensions are left out: a mapping row does not name any yet,
+        so a dimensional fact would stand in for the concept's total (ADR 12).
         """
-        annual = facts.where(sf.col("form_type").isin(*MetricResolver.ANNUAL_FORMS))
+        annual = facts.where(
+            sf.col("form_type").isin(*MetricResolver.ANNUAL_FORMS)
+            & sf.col("dimensions").isNull()
+        )
         days = sf.datediff("period_end", "period_start") + 1
         durations = annual.where(
             (sf.col("period_type") == "duration")
