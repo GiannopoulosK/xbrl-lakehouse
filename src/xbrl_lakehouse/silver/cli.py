@@ -26,7 +26,7 @@ class SilverCli:
             required=True,
             type=SilverStream,
             choices=list(SilverStream),
-            help="Bronze table to read: edgar_<stream>, or esef_xbrl_json",
+            help="Bronze table to read: edgar_<stream>, esef_xbrl_json or ecb_exr",
         )
         parser.add_argument("--catalog", required=True)
         parser.add_argument("--bronze-schema", required=True)

@@ -737,3 +737,76 @@ class EsefParser(BronzeParser):
             .alias("former_names"),
             *parser.provenance(pipeline_version=pipeline_version),
         )
+
+
+class ExchangeRatesParser(BronzeParser):
+    """Turns bronze.ecb_exr files into silver.exchange_rates rows (ADR 15).
+
+    A file is the ECB Data Portal's CSV of one year: a header line, then one
+    line per currency and day. Each line is split by its file's header, so a
+    column is found by name. Only the euro reference rates are kept: daily
+    (FREQ D), against the euro, the spot reference rate (SP00), as published
+    (A). A line whose value does not parse as a positive number states no rate
+    (the portal writes NaN for a day without one) and is dropped.
+    """
+
+    @staticmethod
+    def records(*, bronze: DataFrame) -> DataFrame:
+        """Each line after the header, as a map from the header names to the
+        line's fields: `r`. A line with another number of fields is skipped.
+
+        The lines are exploded with nothing else computed from the file's text,
+        and each joined to its file's header line afterwards. An expression of
+        the text beside the explode (the header) would be evaluated again for
+        every line: a year file has about 8,000 lines of 440 KB of text."""
+        lines = bronze.where(sf.col("content").isNotNull()).select(
+            "file_path",
+            "sha256",
+            "ingest_run_id",
+            sf.posexplode(sf.split(sf.col("content"), r"\r?\n")).alias(
+                "position", "line"
+            ),
+        )
+        headers = lines.where(sf.col("position") == 0).select(
+            "file_path", sf.split(sf.col("line"), ",").alias("header")
+        )
+        body = lines.where(sf.col("position") > 0).join(headers, "file_path")
+        fields = sf.split(sf.col("line"), ",")
+        # Inside the when, not after a filter: Spark may build the map before it
+        # filters, and a map of a short line fails the query.
+        record = sf.when(
+            sf.size(fields) == sf.size(sf.col("header")),
+            sf.map_from_arrays(sf.col("header"), fields),
+        )
+        return body.select(
+            "file_path", "sha256", "ingest_run_id", record.alias("r")
+        ).where(sf.col("r").isNotNull())
+
+    @staticmethod
+    def rates(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
+        parser = ExchangeRatesParser
+
+        def field(*, name: str) -> Column:
+            return parser.text(column=sf.col("r")[name])
+
+        rate = field(name="OBS_VALUE").try_cast("decimal(20,8)")
+        return (
+            parser.records(bronze=bronze)
+            .where(
+                (field(name="FREQ") == "D")
+                & (field(name="CURRENCY_DENOM") == "EUR")
+                & (field(name="EXR_TYPE") == "SP00")
+                & (field(name="EXR_SUFFIX") == "A")
+            )
+            .select(
+                field(name="CURRENCY").alias("currency"),
+                sf.try_to_date(field(name="TIME_PERIOD")).alias("rate_date"),
+                rate.alias("rate"),
+                *parser.provenance(pipeline_version=pipeline_version),
+            )
+            .where(
+                sf.col("currency").isNotNull()
+                & sf.col("rate_date").isNotNull()
+                & (sf.col("rate") > 0)
+            )
+        )

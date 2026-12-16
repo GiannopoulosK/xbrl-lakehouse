@@ -92,25 +92,25 @@ class BronzeRule:
 LANDED_FILE_RULES = (
     BronzeRule.warning(
         rule_id="file_without_manifest_record",
-        table_name="bronze.edgar_*, bronze.esef_*",
+        table_name="bronze.edgar_*, bronze.esef_*, bronze.ecb_*",
         description="Every landed file has an uploaded record in a run manifest",
         check=LandedFileRules.without_manifest_record,
     ),
     BronzeRule.warning(
         rule_id="file_hash_mismatch",
-        table_name="bronze.edgar_*, bronze.esef_*",
+        table_name="bronze.edgar_*, bronze.esef_*, bronze.ecb_*",
         description="A landed file's SHA-256 is the one its manifest record states",
         check=LandedFileRules.hash_mismatch,
     ),
     BronzeRule.warning(
         rule_id="content_not_utf8",
-        table_name="bronze.edgar_*, bronze.esef_*",
+        table_name="bronze.edgar_*, bronze.esef_*, bronze.ecb_*",
         description="A landed file is valid UTF-8, so Bronze keeps its text",
         check=LandedFileRules.content_not_utf8,
     ),
     BronzeRule.warning(
         rule_id="path_outside_layout",
-        table_name="bronze.edgar_*, bronze.esef_*",
+        table_name="bronze.edgar_*, bronze.esef_*, bronze.ecb_*",
         description="A landed file's path gives its dataset, entity, date and run (ADR 3)",
         check=LandedFileRules.path_outside_layout,
     ),

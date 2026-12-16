@@ -106,6 +106,26 @@ resources:
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 
+        # ECB euro reference rates (ADR 15): their own table, beside the filings.
+        - task_key: silver_ecb
+          depends_on:
+            - task_key: bronze
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-silver
+            parameters:
+              - --stream
+              - ecb
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
         # Rebuilds silver.metric_values once every Silver stream is done.
         - task_key: silver_metrics
           depends_on:
@@ -128,6 +148,7 @@ resources:
         - task_key: gold
           depends_on:
             - task_key: silver_metrics
+            - task_key: silver_ecb
           environment_key: dbt
           dbt_task:
             project_directory: ../dbt

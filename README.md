@@ -31,12 +31,13 @@ writes them to the landing volume with a manifest per run (ADR 3).
      `/Volumes/xbrl_lakehouse/landing/raw_files`.
 2. Once per workspace, create the catalog and landing volume: `make bootstrap`.
 3. Download: `make ingest` for every company in `config/universe.toml`, EDGAR
-   (SEC) then ESEF (filings.xbrl.org). `make ingest SOURCES=edgar ARGS="--cik 320193"`
+   (SEC) then ESEF (filings.xbrl.org), then the ECB's euro reference rates, one file
+   per year (ADR 15). `make ingest SOURCES=edgar ARGS="--cik 320193"`
    downloads one US company, `make ingest SOURCES=esef ARGS="--lei 2138001CNF45JP5XZK38"`
    one EU company. `ARGS="--local-dir out/"` writes to a local folder instead of the
    volume.
 
-Files land at `{landing_root}/{edgar,esef}/{date}/{run_id}/` and only when their content
+Files land at `{landing_root}/{edgar,esef,ecb}/{date}/{run_id}/` and only when their content
 changed since the last upload; the manifest at `{landing_root}/manifests/{date}/{run_id}.jsonl`
 lists every file the run tried, as `uploaded`, `unchanged`, `skipped` (an ESEF report's
 other language copies, ADR 13) or `failed`. The exit status

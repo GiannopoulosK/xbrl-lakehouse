@@ -6,6 +6,9 @@ import pytest
 from xbrl_lakehouse.ingest.cli import IngestCli
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.storage import LocalStorage
+from xbrl_lakehouse.integrations.ecb.errors import EcbNoDataError
+from xbrl_lakehouse.integrations.ecb.schemas import EcbDocument
+from xbrl_lakehouse.integrations.ecb.settings import EcbSettings
 from xbrl_lakehouse.integrations.sec.errors import (
     SecAccessDeniedError,
     SecError,
@@ -212,3 +215,54 @@ def test_a_missing_universe_file_is_a_clear_error(
 def test_abbreviated_flags_are_refused() -> None:
     with pytest.raises(SystemExit):
         IngestCli.build_parser().parse_args(["edgar", "--local", "out"])
+
+
+class StubEcbClient:
+    """Stands in for EcbClient: rates for 2025 only."""
+
+    def __call__(self, settings: EcbSettings) -> "StubEcbClient":
+        return self
+
+    def __enter__(self) -> "StubEcbClient":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def year_url(self, *, year: int) -> str:
+        return f"https://ecb.test/{year}"
+
+    def get_year(
+        self, *, year: int, if_modified_since: str | None = None
+    ) -> EcbDocument | None:
+        if year != 2025:
+            raise EcbNoDataError(message="no rates", url=self.year_url(year=year))
+        return EcbDocument(
+            url=self.year_url(year=year), content=b"KEY\n", last_modified=None
+        )
+
+
+def test_the_ecb_source_lands_one_file_per_year(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ECB_FIRST_YEAR", "2024")
+    monkeypatch.setattr("xbrl_lakehouse.ingest.cli.EcbClient", StubEcbClient())
+    config = tmp_path / "universe.toml"
+    config.write_text(UNIVERSE)
+
+    status = IngestCli.main(
+        argv=["ecb", "--config", str(config), "--local-dir", str(tmp_path / "landing")]
+    )
+
+    assert status == IngestCli.OK
+    assert manifest_statuses(tmp_path=tmp_path) == ["uploaded"]
+    files = LocalStorage(root=tmp_path / "landing").list_files(prefix="ecb")
+    assert [f.rsplit("/", 1)[1] for f in files] == ["exr_2025.csv"]
+
+
+def test_sigterm_stops_the_run_like_an_error() -> None:
+    """SystemExit reaches the services' handler, which writes the manifest."""
+    with pytest.raises(SystemExit) as stopped:
+        IngestCli.terminate(15, None)
+
+    assert stopped.value.code == 143

@@ -13,6 +13,8 @@ class Source(StrEnum):
 
     EDGAR = "edgar"
     ESEF = "esef"
+    # Not a filing source: the euro reference rates, for the EUR comparison (ADR 15).
+    ECB = "ecb"
 
 
 class EdgarDataset(StrEnum):
@@ -35,6 +37,14 @@ class EsefDataset(StrEnum):
     INDEX = "index"
     # One filing's facts, as filings.xbrl.org converts its report.
     XBRL_JSON = "xbrl_json"
+
+
+class EcbDataset(StrEnum):
+    """The ECB files the downloader fetches (ADR 15)."""
+
+    # A calendar year of daily euro reference rates, every currency: the ECB's
+    # EXR (exchange rates) dataset.
+    EXR = "exr"
 
 
 # A Financial Statement Data Sets quarter as the SEC names its file, e.g. 2025q1.

@@ -1,11 +1,14 @@
 import argparse
 import logging
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from types import FrameType
 
 from xbrl_lakehouse.common.logs import Logs
 from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, Universe
+from xbrl_lakehouse.ingest.ecb_service import EcbIngestionService
 from xbrl_lakehouse.ingest.esef_service import EsefIngestionService
 from xbrl_lakehouse.ingest.protocols import Storage
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestResult, IngestRun
@@ -14,6 +17,8 @@ from xbrl_lakehouse.ingest.settings import IngestSettings
 from xbrl_lakehouse.ingest.storage import LocalStorage, VolumeStorage
 from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
+from xbrl_lakehouse.integrations.ecb.client import EcbClient
+from xbrl_lakehouse.integrations.ecb.settings import EcbSettings
 from xbrl_lakehouse.integrations.sec.client import SecClient
 from xbrl_lakehouse.integrations.sec.settings import SecSettings
 from xbrl_lakehouse.integrations.xbrl_filings.client import XbrlFilingsClient
@@ -43,6 +48,7 @@ class IngestCli:
   xbrl-ingest edgar --local-dir out/   a local folder instead of the volume
   xbrl-ingest esef                     every ESEF company's annual reports
   xbrl-ingest esef --lei 2138001CNF45JP5XZK38
+  xbrl-ingest ecb                      euro reference rates, by year
 
 """
 
@@ -73,7 +79,14 @@ class IngestCli:
             allow_abbrev=False,
         )
         esef.add_argument("--lei", action="append", help="only this LEI (repeatable)")
-        for source in (edgar, esef):
+        ecb = sources.add_parser(
+            EcbIngestionService.SOURCE,
+            help="ECB euro reference rates, one file per year (ADR 15)",
+            epilog=IngestCli.EXAMPLES + IngestCli.EXIT_STATUS,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+            allow_abbrev=False,
+        )
+        for source in (edgar, esef, ecb):
             source.add_argument(
                 "--config",
                 type=Path,
@@ -97,9 +110,19 @@ class IngestCli:
         return parser
 
     @staticmethod
+    def terminate(signum: int, frame: FrameType | None, /) -> None:
+        """Turn SIGTERM (a timeout, a cancelled CI job) into SystemExit, so a
+        stopped run still writes its manifest: without one, its uploaded files
+        would be orphans, flagged in Bronze and uploaded again next time.
+
+        Positional only: signal calls a handler with the number and frame."""
+        raise SystemExit(128 + signum)
+
+    @staticmethod
     def main(*, argv: Sequence[str] | None = None) -> int:
         args = IngestCli.build_parser().parse_args(argv)
         Logs.configure(verbose=args.verbose)
+        signal.signal(signal.SIGTERM, IngestCli.terminate)
 
         if not args.config.is_file():
             logger.error(
@@ -115,6 +138,8 @@ class IngestCli:
             return IngestCli.ingest_esef(
                 args=args, universe=universe, storage=storage, run=run
             )
+        if args.source == EcbIngestionService.SOURCE:
+            return IngestCli.ingest_ecb(storage=storage, run=run)
         companies = universe.edgar_companies
         if args.cik:
             unknown = set(args.cik) - {c.cik for c in companies}
@@ -172,6 +197,28 @@ class IngestCli:
             )
             try:
                 result = service.ingest(companies=companies)
+            except Exception:
+                logger.exception("Run %s stopped early", run.run_id)
+                IngestCli.log_summary(result=service.result, outcome="stopped")
+                return IngestCli.RUN_STOPPED
+        IngestCli.log_summary(result=result, outcome="done")
+        return IngestCli.SOME_FILES_FAILED if result.failures else IngestCli.OK
+
+    @staticmethod
+    def ingest_ecb(*, storage: Storage, run: IngestRun) -> int:
+        logger.info(
+            "Run %s: ECB reference rates to %s", run.run_id, storage.location(path="")
+        )
+        settings = EcbSettings()
+        with EcbClient(settings=settings) as client:
+            service = EcbIngestionService(
+                source=client,
+                storage=storage,
+                run=run,
+                first_year=settings.first_year,
+            )
+            try:
+                result = service.ingest()
             except Exception:
                 logger.exception("Run %s stopped early", run.run_id)
                 IngestCli.log_summary(result=service.result, outcome="stopped")

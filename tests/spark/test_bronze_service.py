@@ -13,6 +13,8 @@ from pyspark.sql.types import (
 )
 
 from tests.spark.conftest import (
+    ECB_FIXTURES,
+    ECB_RUN,
     ESEF_FIXTURES,
     ESEF_RUN,
     FIXTURES,
@@ -20,6 +22,7 @@ from tests.spark.conftest import (
     Landing,
     column_types,
     created_table,
+    ecb_rows,
     edgar_rows,
     esef_rows,
     manifest_rows,
@@ -28,6 +31,7 @@ from tests.spark.conftest import (
 from xbrl_lakehouse.bronze.schemas import BronzeConfig
 from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.bronze.tables import (
+    ECB_EXR,
     EDGAR_COMPANYFACTS,
     EDGAR_SUBMISSIONS,
     ESEF_INDEX,
@@ -202,6 +206,46 @@ def test_esef_rows_match_their_manifest_records(
     assert statuses == {"uploaded"}
 
 
+ECB_FILES = sorted(p.name for p in ECB_FIXTURES.glob("exr_*.csv"))
+
+
+def test_ecb_transform_writes_exactly_the_table_columns(
+    spark: SparkSession, ecb_landing: Landing
+) -> None:
+    files = column_types(schema=ecb_rows(spark=spark, root=ecb_landing.root).schema)
+
+    assert files == column_types(schema=created_table(spark=spark, table=ECB_EXR))
+
+
+def test_every_landed_ecb_file_is_one_row_for_all_entities(
+    spark: SparkSession, ecb_landing: Landing
+) -> None:
+    rows = ecb_rows(spark=spark, root=ecb_landing.root).collect()
+
+    assert sorted(Path(r.file_path).name for r in rows) == ECB_FILES
+    for row in rows:
+        assert (row.dataset, row.entity_id) == ("exr", "all")
+        assert row.ingest_run_id == ECB_RUN.run_id
+        original = (ECB_FIXTURES / Path(row.file_path).name).read_bytes()
+        assert row.content == original.decode("utf-8")
+    manifest = manifest_rows(spark=spark, root=ecb_landing.root).collect()
+    assert {(r.path, r.sha256) for r in manifest} == {
+        (r.file_path, r.sha256) for r in rows
+    }
+
+
+def test_an_ecb_file_outside_the_layout_has_no_entity(
+    spark: SparkSession, tmp_path: Path
+) -> None:
+    (tmp_path / "ecb").mkdir()
+    (tmp_path / "ecb" / "rates.csv").write_text("KEY\n")
+
+    raw = spark.read.format("binaryFile").load(str(tmp_path / "ecb" / "*.csv"))
+    row = BronzeLoader.ecb_files(raw=raw).collect()[0]
+
+    assert (row.dataset, row.entity_id, row.ingest_run_id) == (None, None, None)
+
+
 class LocalBronzeLoader(BronzeLoader):
     """BronzeLoader with Spark's own file source instead of Auto Loader, which
     exists only on Databricks. The rest of the stream (transform, checkpoint,
@@ -243,12 +287,14 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
 
     esef = len(ESEF_INDEXES) + len(ESEF_REPORTS)
+    ecb = len(ECB_FILES)
 
     def table_rows() -> dict[str, int]:
         return {s.name: spark.table(s.table).count() for s in config.streams}
 
     landing.ingest(run=RUN)
     landing.ingest_esef(run=ESEF_RUN)
+    landing.ingest_ecb(run=ECB_RUN)
     first = loader.load().rows
     after_first = table_rows()
     second = loader.load().rows
@@ -265,33 +311,44 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
             started_at=datetime(2026, 12, 15, 9, 5, tzinfo=UTC),
         )
     )
+    landing.ingest_ecb(
+        run=IngestRun(
+            run_id="20261215T091000Z-ecb2",
+            started_at=datetime(2026, 12, 15, 9, 10, tzinfo=UTC),
+        )
+    )
     third = loader.load().rows
     after_third = table_rows()
 
     assert first == {
-        "ingest_manifest": downloads + esef,
+        "ingest_manifest": downloads + esef + ecb,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
         "esef_index": len(ESEF_INDEXES),
         "esef_xbrl_json": len(ESEF_REPORTS),
+        "ecb_exr": ecb,
     }
     # The counts the loader reports are the rows the tables gained.
     assert after_first == first
     assert second == dict.fromkeys(first, 0)
     assert after_second == after_first
+    # The ECB years were fetched after they ended: final, not asked for again,
+    # so the ECB run records nothing and writes no manifest.
     assert third == {
         "ingest_manifest": downloads + esef,
         "edgar_companyfacts": 0,
         "edgar_submissions": 0,
         "esef_index": 0,
         "esef_xbrl_json": 0,
+        "ecb_exr": 0,
     }
     assert after_third == {
-        "ingest_manifest": 2 * (downloads + esef),
+        "ingest_manifest": 2 * (downloads + esef) + ecb,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
         "esef_index": len(ESEF_INDEXES),
         "esef_xbrl_json": len(ESEF_REPORTS),
+        "ecb_exr": ecb,
     }
     edgar = spark.table(config.companyfacts.table).union(
         spark.table(config.submissions.table)
@@ -299,7 +356,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     assert edgar.select("file_path").distinct().count() == files
     statuses = spark.table(config.manifest.table).groupBy("status").count().collect()
     assert {r["status"]: r["count"] for r in statuses} == {
-        "uploaded": files + QUARTERS + esef,
+        "uploaded": files + QUARTERS + esef + ecb,
         "unchanged": files + QUARTERS + esef,
         "failed": 2 * failed,
     }

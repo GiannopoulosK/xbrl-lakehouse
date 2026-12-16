@@ -119,6 +119,10 @@ ENTITIES = SilverTable(name="entities", key=("pipeline_version", "entity_id"))
 FACTS = SilverTable(
     name="facts", key=("pipeline_version", "fact_key"), insert_only=True
 )
+# The ECB reference rates (ADR 15). A newer file's rate replaces an older one.
+EXCHANGE_RATES = SilverTable(
+    name="exchange_rates", key=("pipeline_version", "currency", "rate_date")
+)
 
 # Rebuilt in full by the metrics task (ADR 8): no merge keys.
 METRIC_MAPPING = TableDefinition(package="xbrl_lakehouse.silver", name="metric_mapping")

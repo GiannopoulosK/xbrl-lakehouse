@@ -10,6 +10,7 @@ EDGAR_SUBMISSIONS = TableDefinition(
 )
 ESEF_INDEX = TableDefinition(package="xbrl_lakehouse.bronze", name="esef_index")
 ESEF_XBRL_JSON = TableDefinition(package="xbrl_lakehouse.bronze", name="esef_xbrl_json")
+ECB_EXR = TableDefinition(package="xbrl_lakehouse.bronze", name="ecb_exr")
 INGEST_MANIFEST = TableDefinition(
     package="xbrl_lakehouse.bronze", name="ingest_manifest"
 )

@@ -14,10 +14,13 @@ from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.common.schemas import EdgarDataset, Source, Universe
 from xbrl_lakehouse.common.tables import TableDefinition
+from xbrl_lakehouse.ingest.ecb_service import EcbIngestionService
 from xbrl_lakehouse.ingest.esef_service import EsefIngestionService
 from xbrl_lakehouse.ingest.schemas import IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
+from xbrl_lakehouse.integrations.ecb.errors import EcbNoDataError
+from xbrl_lakehouse.integrations.ecb.schemas import EcbDocument
 from xbrl_lakehouse.integrations.sec.errors import SecNotFoundError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 from xbrl_lakehouse.integrations.sec.service import SecService
@@ -27,6 +30,7 @@ from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "edgar"
 ESEF_FIXTURES = FIXTURES.parent / "esef"
+ECB_FIXTURES = FIXTURES.parent / "ecb"
 RUN = IngestRun(
     run_id="20261214T142743Z-fixture1",
     started_at=datetime(2026, 12, 14, 14, 27, 43, tzinfo=UTC),
@@ -36,6 +40,11 @@ RUN = IngestRun(
 ESEF_RUN = IngestRun(
     run_id="20261214T143000Z-esef1",
     started_at=datetime(2026, 12, 14, 14, 30, tzinfo=UTC),
+)
+
+ECB_RUN = IngestRun(
+    run_id="20261214T143500Z-ecb1",
+    started_at=datetime(2026, 12, 14, 14, 35, tzinfo=UTC),
 )
 
 
@@ -165,6 +174,23 @@ class FixtureEsef:
         )
 
 
+class FixtureEcb:
+    """Serves the frozen ECB fixtures, one file per year. A year without one
+    has no rates."""
+
+    def year_url(self, *, year: int) -> str:
+        return f"https://data-api.ecb.europa.eu/service/data/EXR/{year}"
+
+    def get_year(
+        self, *, year: int, if_modified_since: str | None = None
+    ) -> EcbDocument | None:
+        url = self.year_url(year=year)
+        file = ECB_FIXTURES / f"exr_{year}.csv"
+        if not file.exists():
+            raise EcbNoDataError(message=f"GET {url}: no rates", url=url)
+        return EcbDocument(url=url, content=file.read_bytes(), last_modified=None)
+
+
 def unfrozen_history_files() -> list[str]:
     """History files the fixture submissions list but that were not frozen. The
     fixture downloader records each one as a failed download."""
@@ -209,6 +235,17 @@ class Landing:
             clock=lambda: run.started_at,
         )
         return service.ingest(companies=Universe.load().esef_companies)
+
+    def ingest_ecb(self, *, run: IngestRun) -> IngestResult:
+        """The ECB downloader over the ECB fixtures, stamped like ingest."""
+        service = EcbIngestionService(
+            source=FixtureEcb(),
+            storage=LocalStorage(root=self.root),
+            run=run,
+            first_year=2024,
+            clock=lambda: run.started_at,
+        )
+        return service.ingest()
 
 
 @pytest.fixture(scope="session")
@@ -257,6 +294,15 @@ def esef_landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     return landed
 
 
+@pytest.fixture(scope="session")
+def ecb_landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
+    """One ECB downloader run over the ECB fixtures, in a landing of its own.
+    Shared and read only."""
+    landed = Landing(root=tmp_path_factory.mktemp("ecb_landing"))
+    landed.ingest_ecb(run=ECB_RUN)
+    return landed
+
+
 def fsds_rows(*, spark: SparkSession, root: Path) -> DataFrame:
     """bronze.edgar_fsds rows for the quarter ZIPs landed under root, as
     FinancialStatementsLoader appends them, for the universe's companies."""
@@ -287,6 +333,13 @@ def esef_rows(
     streams would write them."""
     raw = spark.read.format("binaryFile").load(str(root / glob))
     return BronzeLoader.esef_files(raw=raw)
+
+
+def ecb_rows(*, spark: SparkSession, root: Path) -> DataFrame:
+    """Bronze ECB rows for the rates files under root, as the Bronze stream
+    would write them."""
+    raw = spark.read.format("binaryFile").load(str(root / "ecb/*/*/*.csv"))
+    return BronzeLoader.ecb_files(raw=raw)
 
 
 def manifest_rows(*, spark: SparkSession, root: Path) -> DataFrame:

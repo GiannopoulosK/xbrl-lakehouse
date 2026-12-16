@@ -6,6 +6,7 @@ from pyspark.sql import DataFrame, SparkSession, functions as sf
 from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.silver.parsers import (
     EsefParser,
+    ExchangeRatesParser,
     FactsParser,
     FinancialStatementsParser,
     SubmissionsParser,
@@ -16,7 +17,13 @@ from xbrl_lakehouse.silver.schemas import (
     SilverResult,
     SilverStream,
 )
-from xbrl_lakehouse.silver.tables import ENTITIES, FACTS, FILINGS, SilverTable
+from xbrl_lakehouse.silver.tables import (
+    ENTITIES,
+    EXCHANGE_RATES,
+    FACTS,
+    FILINGS,
+    SilverTable,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +40,8 @@ class SilverLoader:
 
     Three streams write silver.facts: Company Facts, the data sets for what
     Company Facts leaves out (ADR 12), and ESEF reports (ADR 13), which also
-    write filings and entities.
+    write filings and entities. The ECB stream writes the exchange rates
+    (ADR 15).
     """
 
     PARSERS: dict[SilverStream, dict[SilverTable, SilverParser]] = {
@@ -48,6 +56,7 @@ class SilverLoader:
             ENTITIES: EsefParser.entities,
             FACTS: EsefParser.facts,
         },
+        SilverStream.ECB: {EXCHANGE_RATES: ExchangeRatesParser.rates},
     }
 
     def __init__(self, *, spark: SparkSession, config: SilverConfig) -> None:

@@ -7,7 +7,7 @@ TARGET ?= dev
 JOB ?= pipeline
 
 # The sources make ingest downloads, in order.
-SOURCES ?= edgar esef
+SOURCES ?= edgar esef ecb
 
 # dbt runs outside the project environment: dbt-databricks pins an older
 # databricks-sdk than the project uses. Same versions as the job's dbt task
@@ -37,7 +37,7 @@ help:
 	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
 	@echo "run        run a deployed job (JOB=name, default pipeline; TARGET=dev|demo)"
-	@echo "ingest     download EDGAR and ESEF files to the volume (SOURCES=esef, ARGS=\"--lei ...\" etc.)"
+	@echo "ingest     download EDGAR, ESEF and ECB files to the volume (SOURCES=esef, ARGS=\"--lei ...\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 	@echo "dbt-parse  check the dbt project without a warehouse"

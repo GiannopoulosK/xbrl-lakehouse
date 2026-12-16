@@ -9,6 +9,7 @@ from tests.spark.conftest import (
     ESEF_FIXTURES,
     FIXTURES,
     Landing,
+    ecb_rows,
     edgar_rows,
     esef_rows,
     fsds_rows,
@@ -88,6 +89,19 @@ def test_a_clean_esef_download_passes_every_rule(
     assert checked(results=results)["path_outside_layout"] == len(
         list(ESEF_FIXTURES.glob("*.json"))
     )
+
+
+def test_a_clean_ecb_download_passes_every_rule(
+    spark: SparkSession, ecb_landing: Landing
+) -> None:
+    files = ecb_rows(spark=spark, root=ecb_landing.root)
+    manifest = manifest_rows(spark=spark, root=ecb_landing.root)
+    no_fsds = fsds_rows(spark=spark, root=ecb_landing.root)
+
+    results = BronzeQualityChecker.results(files=files, manifest=manifest, fsds=no_fsds)
+
+    assert set(failed(results=results).values()) == {0}
+    assert checked(results=results)["path_outside_layout"] == 2
 
 
 def test_each_rule_catches_its_case(

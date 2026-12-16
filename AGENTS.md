@@ -26,7 +26,7 @@ make format      # apply ruff fixes and formatting
 make validate    # validate the bundle (TARGET=dev|demo, default dev)
 make deploy      # deploy the bundle to TARGET
 make run         # run a deployed job on TARGET (JOB=pipeline by default)
-make ingest      # download EDGAR and ESEF files for config/universe.toml to the volume
+make ingest      # download EDGAR, ESEF and ECB files (config/universe.toml) to the volume
 make shell       # IPython with the clients and config preloaded (scripts/shell.py)
 make bootstrap   # create the catalog and landing volume if missing (once per workspace)
 make dbt-parse   # check the dbt project (Gold) without a warehouse

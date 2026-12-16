@@ -1,4 +1,3 @@
-import hashlib
 import logging
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable
@@ -6,8 +5,8 @@ from datetime import UTC, datetime
 
 from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.common.schemas import EsefCompany, EsefDataset, Source
-from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import EsefSource, Storage
+from xbrl_lakehouse.ingest.recorder import RunRecorder
 from xbrl_lakehouse.ingest.schemas import (
     FileStatus,
     IngestResult,
@@ -62,23 +61,20 @@ class EsefIngestionService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._source = source
-        self._storage = storage
         self._run = run
         self._first_year = first_year
-        self._clock = clock
-        self._manifests = ManifestStore(storage=storage)
-        self._uploads: dict[str, ManifestRecord] = {}
+        self._recorder = RunRecorder(
+            source=self.SOURCE, storage=storage, run=run, clock=clock
+        )
         self._latest: dict[str, ManifestRecord] = {}
-        self._result = IngestResult(run=run)
 
     @property
     def result(self) -> IngestResult:
         """The run so far: complete after ingest returns, partial if it raised."""
-        return self._result
+        return self._recorder.result
 
     def ingest(self, *, companies: Iterable[EsefCompany]) -> IngestResult:
-        self._uploads = self._manifests.latest_uploads()
-        self._latest = self._manifests.latest_records(
+        self._latest = self._recorder.start(
             statuses={FileStatus.UPLOADED, FileStatus.UNCHANGED, FileStatus.SKIPPED}
         )
         by_lei = {c.lei: c for c in companies}
@@ -101,18 +97,9 @@ class EsefIngestionService:
                         copies=sorted(copies, key=lambda f: f.filing_id),
                     )
         except BaseException as exc:
-            try:
-                self._write_manifest()
-            except Exception as manifest_exc:
-                exc.add_note(
-                    f"The manifest for run {self._run.run_id} could not be written "
-                    f"either ({manifest_exc!r}): "
-                    f"{self._result.count(status=FileStatus.UPLOADED)}"
-                    " uploaded files have no manifest record."
-                )
+            self._recorder.finish_stopped(exc=exc)
             raise
-        self._write_manifest()
-        return self._result
+        return self._recorder.finish()
 
     def _index(self, *, year: int, leis: Collection[str]) -> list[IndexFiling]:
         """The filings of a year's index file by the entities with these LEIs;
@@ -133,10 +120,10 @@ class EsefIngestionService:
         if document is None:
             if earlier is None:
                 raise RuntimeError(f"index {year}: not modified, but never downloaded")
-            record = self._again(record=earlier, status=FileStatus.UNCHANGED)
+            record = self._recorder.again(record=earlier, status=FileStatus.UNCHANGED)
             document = XbrlFilingsDocument(
                 url=url,
-                content=self._read_upload(url=url),
+                content=self._recorder.read_upload(url=url),
                 last_modified=earlier.last_modified,
             )
         else:
@@ -147,7 +134,7 @@ class EsefIngestionService:
                 document=document,
                 keep=True,
             )
-        self._add(record=record, label=f"index {year}")
+        self._recorder.add(record=record, label=f"index {year}")
         try:
             return XbrlFilingsService.index_filings(document=document, leis=leis)
         except XbrlFilingsError as exc:
@@ -202,7 +189,7 @@ class EsefIngestionService:
             if kept is not None and copy.filing_id == kept.filing_id:
                 if document is None:
                     assert e is not None
-                    record = self._again(record=e, status=FileStatus.UNCHANGED)
+                    record = self._recorder.again(record=e, status=FileStatus.UNCHANGED)
                 else:
                     record = self._store(
                         entity_id=company.lei,
@@ -213,7 +200,7 @@ class EsefIngestionService:
                     )
             elif document is None:
                 assert e is not None
-                record = self._again(record=e, status=FileStatus.SKIPPED)
+                record = self._recorder.again(record=e, status=FileStatus.SKIPPED)
             else:
                 record = self._store(
                     entity_id=company.lei,
@@ -222,7 +209,9 @@ class EsefIngestionService:
                     document=document,
                     keep=False,
                 )
-            self._add(record=record, label=f"{company.ticker} {copy.filing_id}")
+            self._recorder.add(
+                record=record, label=f"{company.ticker} {copy.filing_id}"
+            )
 
     @staticmethod
     def _choose(
@@ -262,25 +251,6 @@ class EsefIngestionService:
             )
         return kept
 
-    def _read_upload(self, *, url: str) -> bytes:
-        """The landed bytes of the latest upload of url."""
-        upload = self._uploads.get(url)
-        if upload is None or upload.path is None:
-            raise RuntimeError(f"{url} was never uploaded")
-        root = self._storage.location(path="")
-        return self._storage.read(path=upload.path.removeprefix(root).lstrip("/"))
-
-    def _again(self, *, record: ManifestRecord, status: FileStatus) -> ManifestRecord:
-        """An earlier record of a file this run found not modified."""
-        return record.model_copy(
-            update={
-                "ingest_run_id": self._run.run_id,
-                "path": None,
-                "fetched_at": self._clock(),
-                "status": status,
-            }
-        )
-
     def _store(
         self,
         *,
@@ -290,74 +260,17 @@ class EsefIngestionService:
         document: XbrlFilingsDocument,
         keep: bool,
     ) -> ManifestRecord:
-        """Record a downloaded file; write it to storage if it is kept and differs
-        from its last upload."""
-        sha256 = hashlib.sha256(document.content).hexdigest()
-        path: str | None = None
-        status = FileStatus.SKIPPED
-        if keep:
-            status = FileStatus.UNCHANGED
-            latest = self._uploads.get(document.url)
-            if latest is None or latest.sha256 != sha256:
-                relative = LandingLayout.file_path(
-                    source=self.SOURCE,
-                    ingest_date=self._run.ingest_date,
-                    run_id=self._run.run_id,
-                    dataset=dataset,
-                    name=filename,
-                )
-                self._storage.write(path=relative, data=document.content)
-                path = self._storage.location(path=relative)
-                status = FileStatus.UPLOADED
-        record = ManifestRecord(
-            ingest_run_id=self._run.run_id,
-            source=self.SOURCE,
-            dataset=dataset,
+        return self._recorder.store(
             entity_id=entity_id,
-            source_url=document.url,
-            path=path,
-            sha256=sha256,
-            size_bytes=len(document.content),
+            dataset=dataset,
+            filename=filename,
+            url=document.url,
+            content=document.content,
             last_modified=document.last_modified,
-            fetched_at=self._clock(),
-            status=status,
-        )
-        if status is FileStatus.UPLOADED:
-            self._uploads[document.url] = record
-        return record
-
-    def _add(self, *, record: ManifestRecord, label: str) -> None:
-        self._result.records.append(record)
-        logger.info(
-            "%s: %s (%s bytes)", label, record.status, record.size_bytes or "no"
+            keep=keep,
         )
 
     def _fail(
         self, *, entity_id: str, dataset: EsefDataset, exc: XbrlFilingsError
     ) -> None:
-        """Log the error, count it, and record it in the manifest as failed."""
-        logger.error("%s %s: %s", entity_id, dataset, exc)
-        self._result.failures.append(f"{entity_id} {dataset}: {exc}")
-        self._result.records.append(
-            ManifestRecord(
-                ingest_run_id=self._run.run_id,
-                source=self.SOURCE,
-                dataset=dataset,
-                entity_id=entity_id,
-                source_url=exc.url,
-                path=None,
-                sha256=None,
-                size_bytes=None,
-                last_modified=None,
-                fetched_at=self._clock(),
-                status=FileStatus.FAILED,
-                error=f"{type(exc).__name__}: {exc}",
-            )
-        )
-
-    def _write_manifest(self) -> None:
-        if not self._result.records:
-            return
-        self._result.manifest_location = self._manifests.write(
-            run=self._run, records=self._result.records
-        )
+        self._recorder.fail(entity_id=entity_id, dataset=dataset, url=exc.url, exc=exc)

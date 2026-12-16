@@ -3,6 +3,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from xbrl_lakehouse.bronze.tables import (
+    ECB_EXR,
     EDGAR_COMPANYFACTS,
     EDGAR_FSDS,
     EDGAR_SUBMISSIONS,
@@ -11,7 +12,12 @@ from xbrl_lakehouse.bronze.tables import (
     INGEST_MANIFEST,
 )
 from xbrl_lakehouse.common.landing import LandingLayout
-from xbrl_lakehouse.common.schemas import EdgarDataset, EsefDataset, Source
+from xbrl_lakehouse.common.schemas import (
+    EcbDataset,
+    EdgarDataset,
+    EsefDataset,
+    Source,
+)
 from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
@@ -25,6 +31,7 @@ class FileKind(StrEnum):
     # Whole files, unparsed (binaryFile), the entity from the file name.
     EDGAR_FILE = "edgar_file"
     ESEF_FILE = "esef_file"
+    ECB_FILE = "ecb_file"
 
 
 class BronzeStream(BaseModel):
@@ -121,6 +128,17 @@ class BronzeConfig(BaseModel):
         )
 
     @property
+    def ecb_exr(self) -> BronzeStream:
+        return BronzeStream(
+            definition=ECB_EXR,
+            glob=LandingLayout.file_glob(
+                source=Source.ECB, dataset=EcbDataset.EXR, extension="csv"
+            ),
+            table=self.table(schema=self.bronze_schema, definition=ECB_EXR),
+            kind=FileKind.ECB_FILE,
+        )
+
+    @property
     def manifest(self) -> BronzeStream:
         return BronzeStream(
             definition=INGEST_MANIFEST,
@@ -144,6 +162,7 @@ class BronzeConfig(BaseModel):
             self.submissions,
             self.esef_index,
             self.esef_xbrl_json,
+            self.ecb_exr,
         )
 
     @property

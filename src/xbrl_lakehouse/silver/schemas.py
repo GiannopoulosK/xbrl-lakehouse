@@ -128,12 +128,16 @@ class SilverStream(StrEnum):
     FSDS = "fsds"
     # ESEF reports (ADR 13).
     ESEF = "esef"
+    # ECB euro reference rates (ADR 15).
+    ECB = "ecb"
 
     @property
     def bronze_table(self) -> str:
-        """edgar_<value>, or esef_xbrl_json for ESEF."""
+        """edgar_<value>, esef_xbrl_json for ESEF, or ecb_exr for ECB."""
         if self is SilverStream.ESEF:
             return "esef_xbrl_json"
+        if self is SilverStream.ECB:
+            return "ecb_exr"
         return f"edgar_{self.value}"
 
 

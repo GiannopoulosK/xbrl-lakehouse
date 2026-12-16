@@ -76,7 +76,8 @@ def test_the_bronze_task_runs_the_bronze_cli_with_arguments_it_accepts() -> None
     assert config.run_id == "123"
 
 
-def test_every_silver_stream_has_a_task_that_metrics_waits_for() -> None:
+def test_every_silver_stream_has_a_task_that_gold_waits_for() -> None:
+    """Metrics waits for every filing stream; the ECB rates only feed Gold."""
     tasks = load_yaml(path=ROOT / "resources" / "pipeline.job.yml")["resources"][
         "jobs"
     ]["pipeline"]["tasks"]
@@ -93,7 +94,9 @@ def test_every_silver_stream_has_a_task_that_metrics_waits_for() -> None:
         return {d for n in needs[key] for d in {n} | upstream(key=n)}
 
     assert {stream for stream, _ in streams.values()} == set(SilverStream)
-    assert set(streams) <= upstream(key="silver_metrics")
+    assert set(streams) <= upstream(key="gold")
+    filings = {k for k, (stream, _) in streams.items() if stream != SilverStream.ECB}
+    assert filings <= upstream(key="silver_metrics")
     for _, config in streams.values():
         assert (config.catalog, config.bronze_schema) == ("xbrl_lakehouse", "bronze")
         assert config.silver_schema == "silver"

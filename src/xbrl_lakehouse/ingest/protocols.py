@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from xbrl_lakehouse.integrations.ecb.schemas import EcbDocument
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 from xbrl_lakehouse.integrations.xbrl_filings.schemas import XbrlFilingsDocument
 
@@ -35,6 +36,17 @@ class EsefSource(Protocol):
     def get_file(
         self, *, path: str, if_modified_since: str | None = None
     ) -> XbrlFilingsDocument | None: ...
+
+
+class EcbSource(Protocol):
+    """The ECB Data Portal calls the rates downloader makes. EcbClient provides
+    them. get_year returns None when the file is not modified since."""
+
+    def year_url(self, *, year: int) -> str: ...
+
+    def get_year(
+        self, *, year: int, if_modified_since: str | None = None
+    ) -> EcbDocument | None: ...
 
 
 class Storage(Protocol):

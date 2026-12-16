@@ -40,7 +40,7 @@ class BronzeQualityChecker:
 
     @staticmethod
     def landed_files(*, files: DataFrame, manifest: DataFrame) -> DataFrame:
-        """Bronze file rows, EDGAR and ESEF, with manifest_sha256: the hash in the upload record
+        """Bronze file rows, of every source, with manifest_sha256: the hash in the upload record
         for the same path, null when no manifest has one."""
         uploads = (
             manifest.where(sf.col("status") == FileStatus.UPLOADED.value)
