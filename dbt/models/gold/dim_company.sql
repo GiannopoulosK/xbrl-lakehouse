@@ -1,6 +1,6 @@
 {#
   One row per company. The reporting standard is the taxonomy its metric values
-  come from: us-gaap or ifrs-full.
+  come from: us-gaap or ifrs-full (not ext, a filer's own concepts).
 #}
 with standards as (
     select entity_id, max_by(taxonomy, facts) as reporting_standard
@@ -8,7 +8,7 @@ with standards as (
         select entity_id, taxonomy, count(*) as facts
         from {{ source('silver', 'metric_values') }}
         where pipeline_version = {{ var('pipeline_version') }}
-            and taxonomy is not null
+            and taxonomy in ('us-gaap', 'ifrs-full')
         group by entity_id, taxonomy
     )
     group by entity_id

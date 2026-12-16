@@ -19,6 +19,7 @@ filings as (
         is_amendment,
         amends_accession,
         filing_date,
+        filing_date_source,
         report_date,
         filing_url
     from {{ source('silver', 'filings') }}
@@ -29,6 +30,11 @@ joined as (
     select
         v.*,
         coalesce(f.filing_date, v.filed_date) as known_date,
+        -- EDGAR rows loaded before filing_date_source existed have none.
+        coalesce(
+            f.filing_date_source,
+            case when v.form_type <> 'ESEF annual report' then 'edgar_filing_date' end
+        ) as known_date_source,
         coalesce(f.is_amendment, v.form_type like '%/A') as amendment,
         f.amends_accession,
         f.report_date,
@@ -78,7 +84,7 @@ select
     amendment as is_amendment,
     amends_accession,
     known_date as filed_date,
-    'edgar_filing_date' as filed_date_source,
+    known_date_source as filed_date_source,
     coalesce(period_end = report_date, false) as is_primary_period,
     version_seq,
     coalesce(value <> previous_value, false) as value_changed,

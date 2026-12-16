@@ -37,10 +37,19 @@ def row(**overrides: Any) -> dict[str, Any]:
 def test_the_shipped_mapping_covers_every_metric() -> None:
     mapping = MetricMapping.load()
 
-    assert {r.canonical_metric for r in mapping.rows} == set(CanonicalMetric)
-    assert {r.taxonomy for r in mapping.rows} == {"us-gaap"}
-    # ProfitLoss includes non-controlling interests: deliberately not net income.
-    assert "ProfitLoss" not in {r.concept for r in mapping.rows}
+    for taxonomy in ("us-gaap", "ifrs-full"):
+        covered = {
+            r.canonical_metric
+            for r in mapping.rows
+            if r.taxonomy == taxonomy and r.entity_scope is None
+        }
+        assert covered == set(CanonicalMetric), taxonomy
+    assert {r.taxonomy for r in mapping.rows} == {"us-gaap", "ifrs-full", "ext"}
+    # ProfitLoss includes non-controlling interests: deliberately not net income,
+    # except for a reviewed company without any (Novo Nordisk).
+    assert all(
+        r.entity_scope is not None for r in mapping.rows if r.concept == "ProfitLoss"
+    )
 
 
 # SHA-256 of metric_mapping.csv as released under each mapping_version. The metrics
@@ -50,6 +59,7 @@ RELEASED_MAPPINGS = {
     1: "65b088f75490442e627cd6a84c41cac07f4826b22390ae749ed0e0c4bac23ff6",
     2: "cee28c8ae8cb8df3ea5dec3f9e8f9287e7de285d5d309857e2853d3e669d0787",
     3: "7900eac458594b06851945a8a0d80f484a584715ff79036b52f7c6d0cec63ded",
+    4: "aa6661b8021934d3b8d80734ffe3db93c243886143c5128c54082a62981e5d94",
 }
 
 
@@ -175,3 +185,29 @@ def test_a_company_specific_row_may_share_a_priority_with_a_global_row() -> None
     mapping = MetricMapping.model_validate({"rows": [row(), scoped]})
 
     assert [r.priority for r in mapping.rows] == [1, 1]
+
+
+def test_a_company_row_may_be_scoped_to_an_lei() -> None:
+    lei = "724500K5PTPSST86UQ23"
+
+    parsed = MetricMappingRow.model_validate(
+        row(
+            mapping_id=f"revenue:ext:RevenueLessExciseTaxExpense:{lei}",
+            taxonomy="ext",
+            concept="RevenueLessExciseTaxExpense",
+            entity_scope=lei,
+            mapping_confidence="low",
+        )
+    )
+
+    assert parsed.entity_scope == lei
+
+
+@pytest.mark.parametrize(
+    "scope", ["320193", "724500k5ptpsst86uq23", "724500K5PTPSST86UQ2X"]
+)
+def test_an_entity_scope_must_be_a_cik_or_an_lei(scope: str) -> None:
+    with pytest.raises(ValidationError):
+        MetricMappingRow.model_validate(
+            row(mapping_id=f"revenue:us-gaap:Revenues:{scope}", entity_scope=scope)
+        )

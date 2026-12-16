@@ -16,7 +16,7 @@ models:
         description: SHA-256 of entity, metric, period and accession number (silver metric_value_key)
         data_tests: [unique, not_null]
       - name: entity_id
-        description: CIK, 10 digits
+        description: CIK, 10 digits, or LEI for an ESEF filer
         data_tests:
           - not_null
           - relationships:
@@ -57,10 +57,10 @@ models:
       - name: derived_from
         description: The mapping rows a derived value was computed from
       - name: accession_number
-        description: EDGAR accession number of the reporting filing
+        description: EDGAR accession number, or filings.xbrl.org filing ID, of the reporting filing
         data_tests: [not_null]
       - name: form_type
-        description: Form of the reporting filing, e.g. 10-K or 10-K/A
+        description: Form of the reporting filing, e.g. 10-K, 10-K/A or ESEF annual report
       - name: is_amendment
         description: True for an amendment such as 10-K/A
       - name: amends_accession
@@ -69,7 +69,15 @@ models:
         description: Knowledge time, the date the filing became public
         data_tests: [not_null]
       - name: filed_date_source
-        description: Where filed_date comes from (edgar_filing_date)
+        description: >
+          Where filed_date comes from: edgar_filing_date; for ESEF the publication
+          date filings.xbrl.org records (xbrl_filings_published), else the date it
+          added the filing (xbrl_filings_date_added)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [edgar_filing_date, xbrl_filings_published, xbrl_filings_date_added]
       - name: is_primary_period
         description: True when the period is the filing's own fiscal year; false for comparatives
       - name: version_seq
@@ -144,10 +152,10 @@ models:
             column_name: "entity_id || '|' || metric || '|' || period_end"
     columns:
       - name: entity_id
-        description: CIK, 10 digits
+        description: CIK, 10 digits, or LEI for an ESEF filer
         data_tests: [not_null]
       - name: company_name
-        description: Company name as EDGAR states it
+        description: Company name as the filer states it (EDGAR submissions or the ESEF index)
       - name: fiscal_year_label
         description: Fiscal year, e.g. 2025
       - name: period_end
@@ -213,10 +221,10 @@ models:
     description: One row per company
     columns:
       - name: entity_id
-        description: CIK, 10 digits
+        description: CIK, 10 digits, or LEI for an ESEF filer
         data_tests: [unique, not_null]
       - name: name
-        description: Company name as EDGAR states it
+        description: Company name as the filer states it (EDGAR submissions or the ESEF index)
       - name: ticker
         description: First ticker EDGAR lists, if any
       - name: fiscal_year_end
@@ -242,7 +250,7 @@ models:
             column_name: "entity_id || '|' || fiscal_year_label"
     columns:
       - name: entity_id
-        description: CIK, 10 digits
+        description: CIK, 10 digits, or LEI for an ESEF filer
       - name: fiscal_year_label
         description: Fiscal year, e.g. 2025
       - name: fiscal_period

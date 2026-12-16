@@ -120,12 +120,21 @@ COMPANYFACTS_JSON = StructType(
 
 
 class SilverStream(StrEnum):
-    """A Silver stream: the Bronze table it reads, edgar_<value>. Each runs as its
+    """A Silver stream: the Bronze table it reads (bronze_table). Each runs as its
     own task of the pipeline job, with its own checkpoint."""
 
     SUBMISSIONS = "submissions"
     COMPANYFACTS = "companyfacts"
     FSDS = "fsds"
+    # ESEF reports (ADR 13).
+    ESEF = "esef"
+
+    @property
+    def bronze_table(self) -> str:
+        """edgar_<value>, or esef_xbrl_json for ESEF."""
+        if self is SilverStream.ESEF:
+            return "esef_xbrl_json"
+        return f"edgar_{self.value}"
 
 
 class SilverConfig(BaseModel):
@@ -147,7 +156,12 @@ class SilverConfig(BaseModel):
     pipeline_version: int = PIPELINE_VERSION
 
     def bronze_table(self, *, stream: SilverStream) -> str:
-        return f"{self.catalog}.{self.bronze_schema}.edgar_{stream.value}"
+        return f"{self.catalog}.{self.bronze_schema}.{stream.bronze_table}"
+
+    @property
+    def esef_index_table(self) -> str:
+        """The ESEF index files, read with each batch of ESEF reports."""
+        return f"{self.catalog}.{self.bronze_schema}.esef_index"
 
     def table(self, *, table: TableDefinition) -> str:
         return f"{self.catalog}.{self.silver_schema}.{table.name}"
@@ -216,7 +230,7 @@ class MetricMappingRow(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     mapping_id: str = Field(
-        pattern=r"^[a-z_]+:[a-z-]+:\w+(:\d{10}(:\w+=\w+(;\w+=\w+)*)?)?$"
+        pattern=r"^[a-z_]+:[a-z-]+:\w+(:(\d{10}|[A-Z0-9]{18}\d{2})(:\w+=\w+(;\w+=\w+)*)?)?$"
     )
     taxonomy: Literal["us-gaap", "ifrs-full", "ext"]
     concept: str = Field(pattern=r"^\w+$")
@@ -224,8 +238,10 @@ class MetricMappingRow(BaseModel):
     # states them for one dimensional fact (ADR 12).
     dimensions: str | None = Field(default=None, pattern=r"^\w+=\w+(;\w+=\w+)*$")
     canonical_metric: CanonicalMetric
-    # Empty for every entity; a CIK for a company-specific row.
-    entity_scope: str | None = Field(default=None, pattern=r"^\d{10}$")
+    # Empty for every entity; a CIK or an LEI for a company-specific row.
+    entity_scope: str | None = Field(
+        default=None, pattern=r"^(\d{10}|[A-Z0-9]{18}\d{2})$"
+    )
     period_type: PeriodType
     unit_type: Literal["monetary"]
     sign_multiplier: Literal[1, -1]

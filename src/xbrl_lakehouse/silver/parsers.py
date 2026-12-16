@@ -6,6 +6,7 @@ from xbrl_lakehouse.silver.schemas import (
     FILING_ARRAYS,
     SUBMISSIONS_JSON,
 )
+from xbrl_lakehouse.silver.spark_schemas import ESEF_INDEX_JSON, XBRL_JSON
 from xbrl_lakehouse.silver.tables import FILINGS
 
 
@@ -40,6 +41,7 @@ class SubmissionsParser(BronzeParser):
     MAIN = "submissions"
     HISTORY = "submissions_history"
     FILING_INDEX_URL = "https://www.sec.gov/Archives/edgar/data/"
+    FILING_DATE_SOURCE = "edgar_filing_date"
     # Annual and quarterly reports: the forms whose amendments are linked.
     PERIODIC_FORMS = ("10-K", "10-K405", "10-KT", "10-Q", "10-QT", "20-F", "40-F")
 
@@ -88,6 +90,7 @@ class SubmissionsParser(BronzeParser):
             sf.regexp_replace(form, "/A$", "").alias("base_form"),
             sf.coalesce(form.endswith("/A"), sf.lit(False)).alias("is_amendment"),
             sf.try_to_date(text(column=field(name="filingDate"))).alias("filing_date"),
+            sf.lit(SubmissionsParser.FILING_DATE_SOURCE).alias("filing_date_source"),
             sf.try_to_timestamp(text(column=field(name="acceptanceDateTime"))).alias(
                 "acceptance_at"
             ),
@@ -439,5 +442,298 @@ class FinancialStatementsParser(BronzeParser):
             sf.col("fiscal_period"),
             sf.lit(None).cast("string").alias("frame"),
             sf.col("concept_label"),
+            *parser.provenance(pipeline_version=pipeline_version),
+        )
+
+
+class EsefParser(BronzeParser):
+    """Turns Bronze ESEF reports (xBRL-JSON, ADR 13) into silver.facts,
+    silver.filings and silver.entities rows.
+
+    A report row is first widened with its filing's entry in the index files
+    (`with_index`): the publication date, the period end, the viewer URL and the
+    entity's name are there, not in the report. The filing ID stands in for the
+    accession number, and the LEI for the CIK.
+
+    Facts: numeric facts only (those with a unit), of the report's own entity.
+    xBRL-JSON states a period end as the exclusive midnight after it
+    (2025-01-01T00:00:00/2026-01-01T00:00:00 is the year 2025), so a midnight
+    end is moved back a day. A concept's taxonomy is told by its namespace:
+    ifrs-full, esef_cor, or ext for one the filer defined. Prefixes are dropped
+    from concepts, units (iso4217:EUR is EUR) and dimensions, which are written
+    as the data sets do, Axis=Member pairs separated by ";", sorted by axis.
+    """
+
+    DATASET = "xbrl_json"
+    INDEX_DATASET = "index"
+    FORM_TYPE = "ESEF annual report"
+    SITE = "https://filings.xbrl.org"
+    CUSTOM_TAXONOMY = "ext"
+    TAXONOMIES = (
+        ("ifrs-full", r"^https?://xbrl\.ifrs\.org/taxonomy/[^/]+/ifrs-full$"),
+        ("esef_cor", r"^https?://www\.esma\.europa\.eu/taxonomy/[^/]+/esef_cor$"),
+    )
+    REPORT_NAME = r"/xbrl_json_([^/]+)\.json$"
+    INDEX_NAME = r"/index_([^/]+)\.json$"
+    PREFIX = r"^[^:]*:"
+    MIDNIGHT = r"T00:00:00(\.0+)?(Z|[+-]00:00)?$"
+    PUBLISHED = "xbrl_filings_published"
+    DATE_ADDED = "xbrl_filings_date_added"
+
+    @staticmethod
+    def with_index(*, reports: DataFrame, index: DataFrame) -> DataFrame:
+        """Bronze report rows with `filing_id` (from the file name) and `filing`:
+        its entry in the latest copy of each index file, with `entity_name`.
+        Null when no index file lists it."""
+        parser = EsefParser
+        reports = reports.withColumn(
+            "filing_id",
+            sf.nullif(
+                sf.regexp_extract("file_path", parser.REPORT_NAME, 1), sf.lit("")
+            ),
+        )
+        newest = Window.partitionBy("index_name").orderBy(
+            sf.col("ingest_run_id").desc(), sf.col("file_path").desc()
+        )
+        files = (
+            index.where(
+                (sf.col("dataset") == parser.INDEX_DATASET)
+                & sf.col("content").isNotNull()
+            )
+            .withColumn(
+                "index_name", sf.regexp_extract("file_path", parser.INDEX_NAME, 1)
+            )
+            .withColumn("_rank", sf.row_number().over(newest))
+            .where(sf.col("_rank") == 1)
+            .select(
+                "index_name",
+                sf.col("ingest_run_id").alias("index_run_id"),
+                sf.from_json("content", ESEF_INDEX_JSON).alias("doc"),
+            )
+        )
+        filings = files.select(
+            "index_name", "index_run_id", sf.explode("doc.data").alias("f")
+        ).join(
+            reports.select(sf.col("filing_id").alias("fxo_id")).distinct(),
+            sf.col("f.attributes.fxo_id") == sf.col("fxo_id"),
+            "left_semi",
+        )
+        entities = files.select(
+            sf.col("index_name").alias("entity_index"),
+            sf.explode("doc.included").alias("e"),
+        )
+        entries = filings.join(
+            entities,
+            (sf.col("index_name") == sf.col("entity_index"))
+            & (sf.col("f.relationships.entity.data.id") == sf.col("e.id")),
+            "left",
+        ).select(
+            sf.col("f.attributes.fxo_id").alias("filing_id"),
+            "index_run_id",
+            sf.struct(
+                sf.col("f.attributes.*"),
+                sf.col("e.attributes.name").alias("entity_name"),
+            ).alias("filing"),
+        )
+        # A filing listed by more than one index file: the newest entry.
+        one = Window.partitionBy("filing_id").orderBy(sf.col("index_run_id").desc())
+        latest = (
+            entries.withColumn("_rank", sf.row_number().over(one))
+            .where(sf.col("_rank") == 1)
+            .drop("_rank", "index_run_id")
+        )
+        return reports.join(latest, "filing_id", "left")
+
+    @staticmethod
+    def inclusive_end(*, period: Column) -> Column:
+        """The last day of a period from its xBRL-JSON end: the day before a
+        midnight end, else the date as written."""
+        day = sf.try_to_date(sf.substring(period, 1, 10))
+        return sf.when(
+            period.rlike(EsefParser.MIDNIGHT), sf.date_sub(day, 1)
+        ).otherwise(day)
+
+    @staticmethod
+    def no_prefix(*, column: Column) -> Column:
+        return sf.regexp_replace(column, EsefParser.PREFIX, "")
+
+    @staticmethod
+    def filed(*, filing: Column) -> tuple[Column, Column]:
+        """The filing date and what it is: the publication date the site
+        records, else the date the site added the filing."""
+        text = EsefParser.text
+        published = text(column=filing["published"])
+        added = text(column=filing["date_added"])
+        date = sf.try_to_date(sf.substring(sf.coalesce(published, added), 1, 10))
+        source = sf.when(published.isNotNull(), sf.lit(EsefParser.PUBLISHED)).when(
+            added.isNotNull(), sf.lit(EsefParser.DATE_ADDED)
+        )
+        return date, source
+
+    @staticmethod
+    def report_date() -> Column:
+        """The period end of the report: the index entry's, else the one in the
+        filing ID (LEI-YYYY-MM-DD-...)."""
+        return sf.coalesce(
+            sf.try_to_date(EsefParser.text(column=sf.col("filing.period_end"))),
+            sf.try_to_date(sf.substring(sf.col("filing_id"), 22, 10)),
+        )
+
+    @staticmethod
+    def reports(*, bronze: DataFrame) -> DataFrame:
+        return bronze.where(
+            (sf.col("dataset") == EsefParser.DATASET)
+            & sf.col("entity_id").isNotNull()
+            & sf.col("filing_id").isNotNull()
+        )
+
+    @staticmethod
+    def facts(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
+        """One silver.facts row per numeric fact of a report (with_index rows)."""
+        parser = EsefParser
+        doc = sf.from_json("content", XBRL_JSON)
+        rows = parser.reports(bronze=bronze).select(
+            "file_path",
+            "sha256",
+            "ingest_run_id",
+            "entity_id",
+            "filing_id",
+            "filing",
+            doc["documentInfo"]["namespaces"].alias("namespaces"),
+            sf.explode(doc["facts"]).alias("fact_id", "f"),
+        )
+
+        def dimension(*, name: str) -> Column:
+            return parser.text(
+                column=sf.try_element_at(sf.col("f.dimensions"), sf.lit(name))
+            )
+
+        qname = dimension(name="concept")
+        namespace = sf.try_element_at(
+            sf.col("namespaces"), sf.substring_index(qname, ":", 1)
+        )
+        taxonomy = sf.lit(parser.CUSTOM_TAXONOMY)
+        for name, pattern in reversed(parser.TAXONOMIES):
+            taxonomy = sf.when(namespace.rlike(pattern), sf.lit(name)).otherwise(
+                taxonomy
+            )
+        concept = parser.no_prefix(column=qname)
+        unit = sf.regexp_replace(dimension(name="unit"), r"[^:/]+:", "")
+        period = dimension(name="period")
+        period_start = sf.when(
+            period.contains("/"),
+            sf.try_to_date(sf.substring(sf.substring_index(period, "/", 1), 1, 10)),
+        )
+        period_end = parser.inclusive_end(period=sf.substring_index(period, "/", -1))
+        # Taxonomy-defined dimensions are QNames; the core ones have no prefix.
+        axes = sf.map_filter(sf.col("f.dimensions"), lambda k, _: k.contains(":"))
+        pairs = sf.transform(
+            sf.map_entries(axes),
+            lambda e: sf.concat(
+                parser.no_prefix(column=e["key"]),
+                sf.lit("="),
+                parser.no_prefix(column=e["value"]),
+            ),
+        )
+        dimensions = sf.nullif(sf.array_join(sf.array_sort(pairs), ";"), sf.lit(""))
+        filed_date, _ = parser.filed(filing=sf.col("filing"))
+
+        key_parts = {
+            "entity_id": sf.col("entity_id"),
+            "taxonomy": taxonomy,
+            "concept": concept,
+            "unit": unit,
+            "period_start": period_start,
+            "period_end": period_end,
+            "accession_number": sf.col("filing_id"),
+        }
+        fact_key = sf.when(
+            dimensions.isNull(), FactsParser.fact_key(**key_parts)
+        ).otherwise(KeyHash.sha256(*key_parts.values(), dimensions))
+        return rows.where(
+            unit.isNotNull()
+            & sf.coalesce(concept, sf.lit("")).rlike(r"^\w+$")
+            & period_end.isNotNull()
+            & (parser.no_prefix(column=dimension(name="entity")) == sf.col("entity_id"))
+        ).select(
+            fact_key.alias("fact_key"),
+            sf.col("entity_id"),
+            taxonomy.alias("taxonomy"),
+            concept.alias("concept"),
+            unit.alias("unit"),
+            dimensions.alias("dimensions"),
+            period_start.alias("period_start"),
+            period_end.alias("period_end"),
+            sf.col("filing_id").alias("accession_number"),
+            # Null if it is not a number (the unreadable_value rule quarantines it).
+            sf.col("f.value").try_cast("decimal(38,10)").alias("value"),
+            sf.when(period_start.isNull(), sf.lit("instant"))
+            .otherwise(sf.lit("duration"))
+            .alias("period_type"),
+            sf.lit(parser.FORM_TYPE).alias("form_type"),
+            filed_date.alias("filed_date"),
+            sf.lit(None).cast("int").alias("fiscal_year"),
+            sf.lit(None).cast("string").alias("fiscal_period"),
+            sf.lit(None).cast("string").alias("frame"),
+            sf.lit(None).cast("string").alias("concept_label"),
+            *parser.provenance(pipeline_version=pipeline_version),
+        )
+
+    @staticmethod
+    def filings(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
+        """One silver.filings row per report (with_index rows)."""
+        parser = EsefParser
+        text = parser.text
+        filed_date, filed_source = parser.filed(filing=sf.col("filing"))
+        nothing = sf.lit(None).cast("string")
+        return parser.reports(bronze=bronze).select(
+            sf.col("entity_id"),
+            sf.col("filing_id").alias("accession_number"),
+            sf.lit(parser.FORM_TYPE).alias("form_type"),
+            sf.lit(parser.FORM_TYPE).alias("base_form"),
+            sf.lit(False).alias("is_amendment"),
+            filed_date.alias("filing_date"),
+            filed_source.alias("filing_date_source"),
+            sf.lit(None).cast("timestamp").alias("acceptance_at"),
+            parser.report_date().alias("report_date"),
+            nothing.alias("act"),
+            nothing.alias("file_number"),
+            nothing.alias("items"),
+            sf.lit(None).cast("bigint").alias("size_bytes"),
+            sf.lit(True).alias("is_xbrl"),
+            sf.lit(True).alias("is_inline_xbrl"),
+            sf.substring_index(text(column=sf.col("filing.report_url")), "/", -1).alias(
+                "primary_document"
+            ),
+            nothing.alias("primary_doc_description"),
+            sf.concat(
+                sf.lit(parser.SITE), text(column=sf.col("filing.viewer_url"))
+            ).alias("filing_url"),
+            *parser.provenance(pipeline_version=pipeline_version),
+        )
+
+    @staticmethod
+    def entities(*, bronze: DataFrame, pipeline_version: int) -> DataFrame:
+        """One silver.entities row per report (with_index rows); the merge keeps
+        the newest. The index gives only the name. The filing country is where a
+        copy was filed, not the company's country, so country stays null."""
+        parser = EsefParser
+        nothing = sf.lit(None).cast("string")
+        return parser.reports(bronze=bronze).select(
+            sf.col("entity_id"),
+            parser.text(column=sf.col("filing.entity_name")).alias("name"),
+            sf.lit(None).cast("array<string>").alias("tickers"),
+            sf.lit(None).cast("array<string>").alias("exchanges"),
+            sf.date_format(parser.report_date(), "MMdd").alias("fiscal_year_end"),
+            nothing.alias("entity_type"),
+            nothing.alias("sic"),
+            nothing.alias("sic_description"),
+            nothing.alias("filer_category"),
+            nothing.alias("state_of_incorporation"),
+            nothing.alias("country"),
+            sf.col("entity_id").alias("lei"),
+            sf.lit(None)
+            .cast("array<struct<name:string,from_date:date,to_date:date>>")
+            .alias("former_names"),
             *parser.provenance(pipeline_version=pipeline_version),
         )

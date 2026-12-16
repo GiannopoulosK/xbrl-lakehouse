@@ -13,6 +13,7 @@ from xbrl_lakehouse.quality.rules import (
 from xbrl_lakehouse.quality.schemas import RuleResult
 from xbrl_lakehouse.quality.service import QualityRecorder, QualityRunner
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
+from xbrl_lakehouse.silver.parsers import EsefParser
 from xbrl_lakehouse.silver.schemas import (
     CanonicalMetric,
     MappingConfidence,
@@ -49,10 +50,12 @@ class MetricResolver:
        is an explicit null, not_reported.
     """
 
-    ANNUAL_FORMS = ("10-K", "10-K/A", "10-KT", "10-KT/A")
+    ANNUAL_FORMS = ("10-K", "10-K/A", "10-KT", "10-KT/A", EsefParser.FORM_TYPE)
     # Forms whose own fiscal year must have every metric. Amendments are left
     # out: one that only adds Part III information reports no figures.
-    ANNUAL_REPORTS = ("10-K", "10-KT")
+    ANNUAL_REPORTS = ("10-K", "10-KT", EsefParser.FORM_TYPE)
+    # Annual reports of a whole fiscal year, which must cover their own year end.
+    FULL_YEAR_REPORTS = ("10-K", EsefParser.FORM_TYPE)
     # A fiscal year is 52 or 53 weeks, or 12 months: about 365 days give or take 30.
     MIN_DAYS, MAX_DAYS = 335, 395
     KEY = ("entity_id", "canonical_metric", "period_start", "period_end")
@@ -620,7 +623,9 @@ class MetricsBuilder:
                 checked=resolution.expected.count(),
             )
         )
-        ten_ks = resolution.reports.where(sf.col("base_form") == "10-K")
+        ten_ks = resolution.reports.where(
+            sf.col("base_form").isin(*MetricResolver.FULL_YEAR_REPORTS)
+        )
         results.append(
             QualityRecorder.result(
                 rule=REPORT_WITHOUT_OWN_YEAR,

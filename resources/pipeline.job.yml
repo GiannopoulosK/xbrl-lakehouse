@@ -83,11 +83,33 @@ resources:
               - --checkpoint-root
               - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
 
-        # Rebuilds silver.metric_values once every Silver stream is done.
-        - task_key: silver_metrics
+        # ESEF reports (ADR 13). It merges into silver.facts, as silver_fsds does,
+        # and into silver.filings and silver.entities, as silver_submissions does,
+        # so it runs after both.
+        - task_key: silver_esef
           depends_on:
             - task_key: silver_submissions
             - task_key: silver_fsds
+          environment_key: default
+          python_wheel_task:
+            package_name: xbrl_lakehouse
+            entry_point: xbrl-silver
+            parameters:
+              - --stream
+              - esef
+              - --catalog
+              - ${var.catalog}
+              - --bronze-schema
+              - ${resources.schemas.bronze.name}
+              - --silver-schema
+              - ${resources.schemas.silver.name}
+              - --checkpoint-root
+              - /Volumes/${var.catalog}/${resources.schemas.ops.name}/${resources.volumes.checkpoints.name}
+
+        # Rebuilds silver.metric_values once every Silver stream is done.
+        - task_key: silver_metrics
+          depends_on:
+            - task_key: silver_esef
           environment_key: default
           python_wheel_task:
             package_name: xbrl_lakehouse

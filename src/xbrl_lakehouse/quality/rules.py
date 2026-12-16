@@ -171,6 +171,7 @@ REPORT_WITHOUT_OWN_YEAR = RuleSpec(
     layer=Layer.SILVER,
     severity=Severity.WARNING,
     table_name="silver.filings",
-    description="An original 10-K with annual facts has facts ending on its report"
-    " date; if not, none of its metrics is expected, so none is reported missing",
+    description="An original 10-K or ESEF annual report with annual facts has facts"
+    " ending on its report date; if not, none of its metrics is expected, so none"
+    " is reported missing",
 )

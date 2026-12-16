@@ -5,6 +5,7 @@ from pyspark.sql import DataFrame, SparkSession, functions as sf
 
 from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.silver.parsers import (
+    EsefParser,
     FactsParser,
     FinancialStatementsParser,
     SubmissionsParser,
@@ -30,8 +31,9 @@ class SilverLoader:
     filings table, because an amendment and its original can arrive in different
     files and batches.
 
-    Two streams write silver.facts: Company Facts, and the data sets for what
-    Company Facts leaves out (ADR 12).
+    Three streams write silver.facts: Company Facts, the data sets for what
+    Company Facts leaves out (ADR 12), and ESEF reports (ADR 13), which also
+    write filings and entities.
     """
 
     PARSERS: dict[SilverStream, dict[SilverTable, SilverParser]] = {
@@ -41,6 +43,11 @@ class SilverLoader:
         },
         SilverStream.COMPANYFACTS: {FACTS: FactsParser.facts},
         SilverStream.FSDS: {FACTS: FinancialStatementsParser.facts},
+        SilverStream.ESEF: {
+            FILINGS: EsefParser.filings,
+            ENTITIES: EsefParser.entities,
+            FACTS: EsefParser.facts,
+        },
     }
 
     def __init__(self, *, spark: SparkSession, config: SilverConfig) -> None:
@@ -119,7 +126,8 @@ class SilverLoader:
 
         A data sets batch is widened to whole quarter files, read from the Bronze
         table: a file's num.txt lines need its sub.txt lines, and a batch may
-        hold only part of a file.
+        hold only part of a file. An ESEF batch is widened with each report's
+        entry in the Bronze index files.
 
         batch and batch_id are positional only: foreachBatch passes them so."""
         spark = batch.sparkSession
@@ -127,6 +135,10 @@ class SilverLoader:
             files = batch.select("file_path").distinct()
             batch = spark.table(config.bronze_table(stream=stream)).join(
                 files, "file_path"
+            )
+        if stream is SilverStream.ESEF:
+            batch = EsefParser.with_index(
+                reports=batch, index=spark.table(config.esef_index_table)
             )
         for table, parser in SilverLoader.PARSERS[stream].items():
             rows = parser(bronze=batch, pipeline_version=config.pipeline_version)
