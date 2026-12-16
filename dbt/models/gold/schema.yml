@@ -117,6 +117,70 @@ models:
       The figure as first reported for its own period: per entity, metric and
       period, the earliest filing in which is_primary_period is true.
 
+  - name: rpt_mapping_coverage
+    description: >
+      Mapping coverage report. One row per company, fiscal year and metric: how
+      that year's own annual report gave the value (the concept chosen and its
+      confidence, a derived value, or the reason for a null), and whether the
+      concept changed from the previous year. Covers every fiscal year whose own
+      report gave any metric.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "entity_id || '|' || metric || '|' || period_end"
+    columns:
+      - name: entity_id
+        description: CIK, 10 digits
+        data_tests: [not_null]
+      - name: company_name
+        description: Company name as EDGAR states it
+      - name: fiscal_year_label
+        description: Fiscal year, e.g. 2025
+      - name: period_end
+        description: Last day of the fiscal year
+      - name: metric
+        description: Canonical metric
+      - name: metric_role
+        description: core, supporting or validation only
+      - name: coverage_status
+        description: >
+          reported (from a mapped concept), derived, null (see null_reason), or
+          missing: no value and no reason, which validation criterion 1 forbids
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [reported, derived, "null"]
+      - name: null_reason
+        description: not_reported or conflict, for a null
+      - name: taxonomy
+        description: Taxonomy of the concept chosen
+      - name: concept
+        description: Concept chosen by the mapping's priority order
+      - name: previous_concept
+        description: Concept of the company's last earlier fiscal year that had one
+      - name: concept_changed
+        description: True when concept differs from previous_concept, a comparability risk
+      - name: mapping_confidence
+        description: high, medium or low
+      - name: mapping_id
+        description: Mapping row that produced the value
+      - name: derived_from
+        description: For a derived value, the mapping rows it was computed from
+      - name: value
+        description: Value as first reported, in full units
+      - name: currency
+        description: ISO 4217 currency of the value
+      - name: mapping_version
+        description: Version of the metric mapping used
+      - name: accession_number
+        description: The annual report for this fiscal year
+      - name: form_type
+        description: Its form, e.g. 10-K
+      - name: filed_date
+        description: Its filing date
+      - name: filing_url
+        description: Its EDGAR index page
+
   - name: dim_company
     description: One row per company
     columns:
@@ -227,3 +291,32 @@ unit_tests:
     expect:
       rows:
         - {history_key: b, value: 110, version_count: 3, original_value: 100, original_accession_number: "acc-1", is_revised: true}
+
+  - name: coverage_report_flags_missing_metrics_and_concept_changes
+    description: >
+      Every metric of every covered year gets a row; one with nothing is
+      missing. A null year neither changes the concept nor resets it, and a
+      derived value has no concept to compare.
+    model: rpt_mapping_coverage
+    given:
+      - input: ref('fct_financials_original')
+        rows:
+          - {entity_id: "1", metric: revenue, fiscal_year_label: 2022, period_end: "2022-12-31", value: 100, concept: Revenues, is_derived: false}
+          - {entity_id: "1", metric: revenue, fiscal_year_label: 2023, period_end: "2023-12-31", value: null, null_reason: not_reported, is_derived: false}
+          - {entity_id: "1", metric: revenue, fiscal_year_label: 2024, period_end: "2024-12-31", value: 120, concept: SalesRevenueNet, is_derived: false}
+          - {entity_id: "1", metric: total_liabilities, fiscal_year_label: 2024, period_end: "2024-12-31", value: 50, is_derived: true}
+      - input: ref('dim_metric')
+        rows:
+          - {metric: revenue, role: core}
+          - {metric: total_liabilities, role: core}
+      - input: ref('dim_company')
+        rows:
+          - {entity_id: "1", name: Example}
+    expect:
+      rows:
+        - {metric: revenue, fiscal_year_label: 2022, coverage_status: reported, previous_concept: null, concept_changed: false}
+        - {metric: revenue, fiscal_year_label: 2023, coverage_status: "null", previous_concept: Revenues, concept_changed: false}
+        - {metric: revenue, fiscal_year_label: 2024, coverage_status: reported, previous_concept: Revenues, concept_changed: true}
+        - {metric: total_liabilities, fiscal_year_label: 2022, coverage_status: missing, previous_concept: null, concept_changed: false}
+        - {metric: total_liabilities, fiscal_year_label: 2023, coverage_status: missing, previous_concept: null, concept_changed: false}
+        - {metric: total_liabilities, fiscal_year_label: 2024, coverage_status: derived, previous_concept: null, concept_changed: false}
