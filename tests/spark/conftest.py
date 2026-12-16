@@ -120,9 +120,14 @@ class Landing:
         self.root = root
 
     def ingest(self, *, run: IngestRun) -> IngestResult:
+        """Every download of the run is stamped with the run's start, not the
+        wall clock, so tests can place other runs before or after it."""
         companies = Universe.load().companies_for(source=EdgarIngestionService.SOURCE)
         service = EdgarIngestionService(
-            source=FixtureSec(), storage=LocalStorage(root=self.root), run=run
+            source=FixtureSec(),
+            storage=LocalStorage(root=self.root),
+            run=run,
+            clock=lambda: run.started_at,
         )
         return service.ingest(companies=companies)
 
