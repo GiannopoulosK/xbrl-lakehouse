@@ -7,7 +7,8 @@ TARGET ?= dev
 JOB ?= pipeline
 
 # dbt runs outside the project environment: dbt-databricks pins an older
-# databricks-sdk than the project uses. Same versions as the job's dbt task.
+# databricks-sdk than the project uses. Same versions as the job's dbt task
+# (tests/unit/test_dbt_project.py checks it).
 DBT := uvx --python 3.12 --from dbt-core==1.12.7 --with dbt-databricks==1.13.1 dbt
 DBT_PROJECT := --project-dir dbt --profiles-dir dbt/profiles
 
