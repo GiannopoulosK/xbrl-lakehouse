@@ -28,7 +28,8 @@ its earlier filings again. EDGAR does not say which filing an amendment amends.
 - **Streaming `MERGE`.** The `silver_submissions` task reads `bronze.edgar_submissions` as a stream
   with its own checkpoint and `availableNow`, and merges each batch with
   `foreachBatch`.
-  - Within a batch, `latest` keeps one row per key, from the newest file.
+  - Within a batch, `SilverTable.one_per_key` keeps one row per key, from the
+    newest file.
   - The `MERGE` inserts new keys. It updates a row only when the source file is newer
     than the one the row came from and a data column differs.
   - Replaying a batch, or loading an unchanged newer copy, therefore changes nothing,

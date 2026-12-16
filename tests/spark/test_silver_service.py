@@ -161,7 +161,7 @@ def test_entities_come_from_main_files_only(bronze_submissions: DataFrame) -> No
     assert rows["0000034088"].tickers == []
 
 
-def test_latest_keeps_the_row_from_the_newest_run(spark: SparkSession) -> None:
+def test_one_per_key_keeps_the_row_from_the_newest_run(spark: SparkSession) -> None:
     rows = spark.createDataFrame(
         [
             (1, "1", "a", "20261214T000000Z-1", "/old", "old"),
