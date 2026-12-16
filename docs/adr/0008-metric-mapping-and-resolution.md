@@ -83,5 +83,9 @@ the changes.
 - Exxon's `Revenues` is its "total revenues and other income", which includes
   income that is not revenue. A company-specific row (step 10) should replace it;
   since 2026-12-15 such a row does (it used to give a `conflict` null instead).
+  The row will map "Sales and other operating revenue". Company Facts has that
+  line only for FY2017-2021 (`RevenueFromContractWithCustomerExcludingAssessedTax`);
+  in other years Exxon tags it with its own concept, which Company Facts leaves
+  out. So the row waits for FSDS, and Exxon revenue stays `Revenues` until then.
 - Plans stay small only because the inputs are tables: each step reads its input
   more than once, and the rules run in one projection (ADR 9).
