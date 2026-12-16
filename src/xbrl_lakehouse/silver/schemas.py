@@ -2,6 +2,7 @@ import csv
 from collections import Counter
 from enum import StrEnum
 from importlib import resources
+from importlib.resources.abc import Traversable
 from typing import Any, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -272,9 +273,12 @@ class MetricMapping(BaseModel):
     rows: tuple[MetricMappingRow, ...] = Field(min_length=1)
 
     @classmethod
+    def path(cls) -> Traversable:
+        return resources.files("xbrl_lakehouse.silver") / "mapping" / cls.FILE
+
+    @classmethod
     def load(cls) -> "MetricMapping":
-        path = resources.files("xbrl_lakehouse.silver") / "mapping" / cls.FILE
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = cls.path().read_text(encoding="utf-8").splitlines()
         return cls.model_validate({"rows": list(csv.DictReader(lines))})
 
     @property

@@ -77,7 +77,8 @@ the changes.
 ## Consequences
 
 - A mapping change is a CSV edit, a version bump and a rerun; earlier versions stay
-  in `silver.metric_mapping`.
+  in `silver.metric_mapping`. A unit test pins the CSV's SHA-256 per version, so an
+  edit without a bump fails CI instead of rewriting the stored rows of that version.
 - Exxon reports no operating income subtotal, so its `operating_income` is null.
   Honeywell reports no total liabilities line, so its `total_liabilities` is derived.
 - Exxon's `Revenues` is its "total revenues and other income", which includes

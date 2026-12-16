@@ -1,3 +1,4 @@
+import hashlib
 from typing import Any
 
 import pytest
@@ -35,11 +36,32 @@ def row(**overrides: Any) -> dict[str, Any]:
 def test_the_shipped_mapping_covers_every_metric() -> None:
     mapping = MetricMapping.load()
 
-    assert mapping.version == 1
     assert {r.canonical_metric for r in mapping.rows} == set(CanonicalMetric)
     assert {r.taxonomy for r in mapping.rows} == {"us-gaap"}
     # ProfitLoss includes non-controlling interests: deliberately not net income.
     assert "ProfitLoss" not in {r.concept for r in mapping.rows}
+
+
+# SHA-256 of metric_mapping.csv as released under each mapping_version. The metrics
+# task replaces the stored rows of the CSV's version, so an edit without a bump
+# would silently rewrite that version in silver.metric_mapping (ADR 8).
+RELEASED_MAPPINGS = {
+    1: "65b088f75490442e627cd6a84c41cac07f4826b22390ae749ed0e0c4bac23ff6",
+}
+
+
+def test_a_mapping_change_bumps_the_version() -> None:
+    version = MetricMapping.load().version
+    digest = hashlib.sha256(MetricMapping.path().read_bytes()).hexdigest()
+
+    assert version not in RELEASED_MAPPINGS or RELEASED_MAPPINGS[version] == digest, (
+        f"metric_mapping.csv changed but mapping_version is still {version}: "
+        f"increase it on every row"
+    )
+    assert version in RELEASED_MAPPINGS, (
+        f"new mapping_version {version}: add {version}: {digest!r} to RELEASED_MAPPINGS"
+    )
+    assert version == max(RELEASED_MAPPINGS), "mapping_version went backwards"
 
 
 def test_csv_cells_are_read_as_their_types() -> None:
