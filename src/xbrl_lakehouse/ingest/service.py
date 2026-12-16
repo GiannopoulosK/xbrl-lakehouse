@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from functools import partial
 
 from xbrl_lakehouse.common.landing import LandingLayout
-from xbrl_lakehouse.common.schemas import Company, EdgarDataset, Source
+from xbrl_lakehouse.common.schemas import EdgarCompany, EdgarDataset, Source
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import EdgarSource, Storage
 from xbrl_lakehouse.ingest.schemas import (
@@ -71,7 +71,7 @@ class EdgarIngestionService:
         """The run so far: complete after ingest returns, partial if it raised."""
         return self._result
 
-    def ingest(self, *, companies: Iterable[Company]) -> IngestResult:
+    def ingest(self, *, companies: Iterable[EdgarCompany]) -> IngestResult:
         self._latest = {
             url: record
             for url, record in self._manifests.latest_uploads().items()
@@ -94,7 +94,7 @@ class EdgarIngestionService:
         self._write_manifest()
         return self._result
 
-    def _ingest_company(self, *, company: Company) -> None:
+    def _ingest_company(self, *, company: EdgarCompany) -> None:
         cik = SecService.format_cik(cik=company.cik)
         submissions = self._fetch(
             company=company,
@@ -121,7 +121,9 @@ class EdgarIngestionService:
                 self._quarters.add(quarter)
                 self._fetch_financial_statements(company=company, quarter=quarter)
 
-    def _fetch_financial_statements(self, *, company: Company, quarter: str) -> None:
+    def _fetch_financial_statements(
+        self, *, company: EdgarCompany, quarter: str
+    ) -> None:
         """A data sets quarter, asked for only if changed since its last upload.
         An unchanged one is recorded with that upload's hash and size."""
         earlier = next(
@@ -166,7 +168,7 @@ class EdgarIngestionService:
         self._result.records.append(record)
 
     def _history_files(
-        self, *, company: Company, submissions: SecDocument
+        self, *, company: EdgarCompany, submissions: SecDocument
     ) -> list[str]:
         """The history files a submissions document lists. A document that cannot
         be read is kept as uploaded, and also recorded as failed: its history files
@@ -180,7 +182,7 @@ class EdgarIngestionService:
     def _fetch(
         self,
         *,
-        company: Company,
+        company: EdgarCompany,
         dataset: EdgarDataset,
         filename: str,
         fetch: Callable[[], SecDocument],
@@ -200,7 +202,7 @@ class EdgarIngestionService:
         return document
 
     @staticmethod
-    def _log(*, company: Company, record: ManifestRecord, filename: str) -> None:
+    def _log(*, company: EdgarCompany, record: ManifestRecord, filename: str) -> None:
         logger.info(
             "%s %s %s: %s (%d bytes)",
             company.ticker,
@@ -210,7 +212,9 @@ class EdgarIngestionService:
             record.size_bytes,
         )
 
-    def _fail(self, *, company: Company, dataset: EdgarDataset, exc: SecError) -> None:
+    def _fail(
+        self, *, company: EdgarCompany, dataset: EdgarDataset, exc: SecError
+    ) -> None:
         """Log the error, count it, and record it in the manifest as failed."""
         logger.error("%s %s: %s", company.ticker, dataset, exc)
         self._result.failures.append(f"{company.ticker} {dataset}: {exc}")
@@ -234,7 +238,7 @@ class EdgarIngestionService:
     def _store(
         self,
         *,
-        company: Company,
+        company: EdgarCompany,
         dataset: EdgarDataset,
         filename: str,
         document: SecDocument,

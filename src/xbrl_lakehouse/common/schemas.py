@@ -31,7 +31,9 @@ class EdgarDataset(StrEnum):
 FsdsQuarter = Annotated[str, Field(pattern=r"^\d{4}q[1-4]$")]
 
 
-class Company(BaseModel):
+class EdgarCompany(BaseModel):
+    """A US company, filing with the SEC: identified by its CIK."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     source: Literal["edgar"]
@@ -43,6 +45,25 @@ class Company(BaseModel):
     # Financial Statement Data Sets quarters to fetch: those holding a filing
     # whose figures Company Facts leaves out (ADR 12).
     fsds_quarters: tuple[FsdsQuarter, ...] = ()
+
+
+class EsefCompany(BaseModel):
+    """An EU company, filing ESEF reports (filings.xbrl.org): identified by its
+    LEI, the entity identifier of its filings."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source: Literal["esef"]
+    lei: str = Field(pattern=r"^[A-Z0-9]{18}[0-9]{2}$")
+    ticker: str
+    name: str
+    # Where the company is listed and reports, ISO 3166 alpha-2.
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+    cases: tuple[str, ...] = ()
+    note: str = ""
+
+
+Company = Annotated[EdgarCompany | EsefCompany, Field(discriminator="source")]
 
 
 class Universe(BaseModel):
@@ -62,11 +83,13 @@ class Universe(BaseModel):
 
     @field_validator("companies")
     @classmethod
-    def _unique_ciks(cls, companies: tuple[Company, ...]) -> tuple[Company, ...]:
-        ciks = [c.cik for c in companies]
-        duplicates = sorted({cik for cik in ciks if ciks.count(cik) > 1})
-        if duplicates:
-            raise ValueError(f"duplicate CIKs: {duplicates}")
+    def _unique_ids(cls, companies: tuple[Company, ...]) -> tuple[Company, ...]:
+        ciks = [str(c.cik) for c in companies if isinstance(c, EdgarCompany)]
+        leis = [c.lei for c in companies if isinstance(c, EsefCompany)]
+        for kind, ids in (("CIKs", ciks), ("LEIs", leis)):
+            duplicates = sorted({i for i in ids if ids.count(i) > 1})
+            if duplicates:
+                raise ValueError(f"duplicate {kind}: {duplicates}")
         return companies
 
     @classmethod
@@ -74,5 +97,10 @@ class Universe(BaseModel):
         with path.open("rb") as f:
             return cls.model_validate(tomllib.load(f))
 
-    def companies_for(self, *, source: str) -> tuple[Company, ...]:
-        return tuple(c for c in self.companies if c.source == source)
+    @property
+    def edgar_companies(self) -> tuple[EdgarCompany, ...]:
+        return tuple(c for c in self.companies if isinstance(c, EdgarCompany))
+
+    @property
+    def esef_companies(self) -> tuple[EsefCompany, ...]:
+        return tuple(c for c in self.companies if isinstance(c, EsefCompany))

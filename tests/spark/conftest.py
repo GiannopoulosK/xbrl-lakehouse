@@ -132,7 +132,7 @@ class Landing:
     def ingest(self, *, run: IngestRun) -> IngestResult:
         """Every download of the run is stamped with the run's start, not the
         wall clock, so tests can place other runs before or after it."""
-        companies = Universe.load().companies_for(source=EdgarIngestionService.SOURCE)
+        companies = Universe.load().edgar_companies
         service = EdgarIngestionService(
             source=FixtureSec(),
             storage=LocalStorage(root=self.root),
@@ -182,7 +182,7 @@ def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
 def fsds_rows(*, spark: SparkSession, root: Path) -> DataFrame:
     """bronze.edgar_fsds rows for the quarter ZIPs landed under root, as
     FinancialStatementsLoader appends them, for the universe's companies."""
-    ciks = {c.cik for c in Universe.load().companies}
+    ciks = {c.cik for c in Universe.load().edgar_companies}
     rows = [
         row
         for path in sorted(root.glob("edgar/*/*/fsds_*.zip"))

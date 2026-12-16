@@ -111,10 +111,10 @@ class EdgarFixtureFreezer:
         fixed timestamps, so the same input gives the same bytes."""
         ciks = {
             str(c.cik).encode()
-            for c in self._universe.companies
+            for c in self._universe.edgar_companies
             if quarter in c.fsds_quarters
         }
-        universe = {str(c.cik).encode() for c in self._universe.companies}
+        universe = {str(c.cik).encode() for c in self._universe.edgar_companies}
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             members = {
                 name: archive.read(name).split(b"\n") for name in self.FSDS_MEMBERS

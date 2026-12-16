@@ -86,9 +86,7 @@ exit status:
                 args.config.resolve(),
             )
             return IngestCli.BAD_ARGUMENTS
-        companies = Universe.load(path=args.config).companies_for(
-            source=EdgarIngestionService.SOURCE
-        )
+        companies = Universe.load(path=args.config).edgar_companies
         if args.cik:
             unknown = set(args.cik) - {c.cik for c in companies}
             if unknown:

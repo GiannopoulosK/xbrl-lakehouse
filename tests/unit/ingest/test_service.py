@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from xbrl_lakehouse.common.schemas import Company
+from xbrl_lakehouse.common.schemas import EdgarCompany
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.schemas import FileStatus, IngestRun, ManifestRecord
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
@@ -17,8 +17,8 @@ from xbrl_lakehouse.integrations.sec.errors import (
 )
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 
-APPLE = Company(source="edgar", cik=320193, ticker="AAPL", name="Apple Inc.")
-WALMART = Company(source="edgar", cik=104169, ticker="WMT", name="Walmart Inc.")
+APPLE = EdgarCompany(source="edgar", cik=320193, ticker="AAPL", name="Apple Inc.")
+WALMART = EdgarCompany(source="edgar", cik=104169, ticker="WMT", name="Walmart Inc.")
 FETCHED_AT = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
 WMT_HISTORY = "CIK0000104169-submissions-001.json"
 
@@ -245,8 +245,8 @@ def test_a_file_that_changes_back_is_uploaded_again(storage: LocalStorage) -> No
     assert result.records[1].status is FileStatus.UPLOADED
 
 
-def exxon_with_quarters(*quarters: str) -> Company:
-    return Company(
+def exxon_with_quarters(*quarters: str) -> EdgarCompany:
+    return EdgarCompany(
         source="edgar",
         cik=34088,
         ticker="XOM",
@@ -255,7 +255,7 @@ def exxon_with_quarters(*quarters: str) -> Company:
     )
 
 
-def fsds_sec(*companies: Company) -> FakeSec:
+def fsds_sec(*companies: EdgarCompany) -> FakeSec:
     documents: dict[object, bytes | SecError] = {("fsds", "2025q1"): b"zip"}
     for company in companies:
         documents[("submissions", company.cik)] = submissions(cik=company.cik)

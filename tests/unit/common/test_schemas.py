@@ -15,6 +15,15 @@ ticker = "T{cik}"
 name = "Company {cik}"
 """
 
+ESEF_COMPANY = """
+[[companies]]
+source = "esef"
+lei = "{lei}"
+ticker = "E"
+name = "Company {lei}"
+country = "NL"
+"""
+
 
 def write_universe(*, tmp_path: Path, body: str) -> Path:
     path = tmp_path / "universe.toml"
@@ -26,12 +35,16 @@ def test_repository_universe_covers_the_slice_requirements() -> None:
     universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
 
     assert universe.fiscal_years == (2024, 2025)
-    assert len(universe.companies_for(source="edgar")) == 5
+    assert len(universe.edgar_companies) == 5
+    assert len(universe.esef_companies) == 5
     cases = {case for company in universe.companies for case in company.cases}
     # Phase 1 step 1: the US slice must include each of these situations.
     assert "non_december_year_end" in cases
     assert "non_controlling_interests" in cases
     assert {"amended_filing", "revised_comparatives"} & cases
+    # Phase 2 step 1: and the EU slice these.
+    eu_cases = {case for company in universe.esef_companies for case in company.cases}
+    assert {"missing_operating_income", "non_eur_currency"} <= eu_cases
 
 
 def test_loads_a_minimal_universe(tmp_path: Path) -> None:
@@ -41,8 +54,40 @@ def test_loads_a_minimal_universe(tmp_path: Path) -> None:
 
     universe = Universe.load(path=path)
 
-    assert universe.companies[0].cik == 1
-    assert universe.companies[0].cases == ()
+    assert universe.edgar_companies[0].cik == 1
+    assert universe.edgar_companies[0].cases == ()
+    assert universe.esef_companies == ()
+
+
+def test_loads_an_esef_company_by_its_lei(tmp_path: Path) -> None:
+    lei = "724500K5PTPSST86UQ23"
+    body = (
+        "fiscal_years = [2025]\n" + COMPANY.format(cik=1) + ESEF_COMPANY.format(lei=lei)
+    )
+
+    universe = Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
+
+    assert [c.lei for c in universe.esef_companies] == [lei]
+    assert [c.cik for c in universe.edgar_companies] == [1]
+
+
+@pytest.mark.parametrize(
+    ("lei", "error"),
+    [("724500K5PTPSST86UQ2", "lei"), ("724500k5ptpsst86uq23", "lei")],
+)
+def test_rejects_a_malformed_lei(tmp_path: Path, lei: str, error: str) -> None:
+    body = "fiscal_years = [2025]\n" + ESEF_COMPANY.format(lei=lei)
+
+    with pytest.raises(ValidationError, match=error):
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
+
+
+def test_rejects_duplicate_leis(tmp_path: Path) -> None:
+    company = ESEF_COMPANY.format(lei="724500K5PTPSST86UQ23")
+    body = "fiscal_years = [2025]\n" + company + company
+
+    with pytest.raises(ValidationError, match="duplicate LEIs"):
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))
 
 
 def test_rejects_duplicate_ciks(tmp_path: Path) -> None:
@@ -74,8 +119,7 @@ def test_data_sets_quarters_are_named_as_the_sec_names_them(tmp_path: Path) -> N
     )
     bad = good.replace("2025q1", "2025-Q1")
 
-    assert Universe.load(path=write_universe(tmp_path=tmp_path, body=good)).companies[
-        0
-    ].fsds_quarters == ("2025q1",)
+    universe = Universe.load(path=write_universe(tmp_path=tmp_path, body=good))
+    assert universe.edgar_companies[0].fsds_quarters == ("2025q1",)
     with pytest.raises(ValidationError, match="fsds_quarters"):
         Universe.load(path=write_universe(tmp_path=tmp_path, body=bad))
