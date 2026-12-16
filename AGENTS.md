@@ -90,8 +90,9 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
 - No docstring at the top of a module. Class and function docstrings are fine.
 - External integrations live in `src/xbrl_lakehouse/integrations/<name>/`: `client.py`
   (auth and API calls), and as needed `service.py` (logic specific to that system),
-  `schemas.py`, `settings.py`, `errors.py`, `http_adapter.py`. Workflows that span
-  integrations live in the package that uses them (for example `ingest/`).
+  `schemas.py`, `settings.py`, `errors.py`. The rate-limited, retrying HTTP layer is
+  shared: `integrations/http_adapter.py`. Workflows that span integrations live in
+  the package that uses them (for example `ingest/`).
 
 ## Git
 

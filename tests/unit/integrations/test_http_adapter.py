@@ -4,7 +4,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from xbrl_lakehouse.integrations.sec.http_adapter import (
+from xbrl_lakehouse.integrations.http_adapter import (
     HttpAdapter,
     RateLimiter,
     RetryPolicy,

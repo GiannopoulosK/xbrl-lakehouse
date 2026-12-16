@@ -4,15 +4,15 @@ from typing import Self, overload
 
 import httpx
 
+from xbrl_lakehouse.integrations.http_adapter import (
+    HttpAdapter,
+    RateLimiter,
+    RetryPolicy,
+)
 from xbrl_lakehouse.integrations.sec.errors import (
     SecAccessDeniedError,
     SecNotFoundError,
     SecRequestError,
-)
-from xbrl_lakehouse.integrations.sec.http_adapter import (
-    HttpAdapter,
-    RateLimiter,
-    RetryPolicy,
 )
 from xbrl_lakehouse.integrations.sec.schemas import (
     FSDS_QUARTER_PATTERN,

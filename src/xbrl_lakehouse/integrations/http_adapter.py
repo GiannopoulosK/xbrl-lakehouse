@@ -80,6 +80,7 @@ class RetryPolicy:
 
 class HttpAdapter:
     """Sends GET requests through the rate limiter, retrying transient failures.
+    Shared by the integrations that download over HTTP (SEC, filings.xbrl.org).
 
     Returns the final response, whatever its status: mapping statuses to errors is
     the client's job. Raises the httpx error if the network still fails after the
