@@ -47,3 +47,37 @@ root, where `config/universe.toml` is.
 
 `make shell` opens IPython with an SEC client, a Databricks client and the landing
 volume ready (`scripts/shell.py`), for trying calls by hand.
+
+## Pipeline
+
+`make deploy TARGET=dev` deploys the job; `make run TARGET=dev` runs it. Its tasks:
+`bronze` loads new landed files; `silver_submissions`, `silver_facts`, then
+`silver_fsds` and `silver_esef` merge them into Silver; `silver_ecb` loads the
+exchange rates beside them; `silver_metrics` rebuilds the metric values; `gold`
+runs `dbt build` (models, unit tests and data tests) on the SQL warehouse. Quality
+results go to `ops.dq_results`, rejected facts to `silver.facts_quarantine`.
+
+Gold alone: `make dbt-build TARGET=dev` builds and tests it from the current
+Silver, in the target's schemas and on its warehouse, as the bundle resolves them.
+`make dbt-parse` checks the dbt project without a warehouse.
+
+`make idempotency TARGET=dev` checks that a second run on the same input changes
+nothing: it snapshots the row count and checksum of every Silver and Gold table,
+runs the job, snapshots again and compares (exit status 1 if a table differs).
+
+### Rebuilding from Bronze
+
+Silver and Gold can be rebuilt from Bronze at any time:
+
+1. Drop the target's Silver and Gold tables and views (`DROP TABLE` / `DROP VIEW`
+   in `dev_<user>_silver` and `dev_<user>_gold`).
+2. Delete the Silver stream checkpoints: the `silver/` folder of the checkpoints
+   volume, `/Volumes/xbrl_lakehouse/dev_<user>_ops/checkpoints/silver`.
+3. `make run TARGET=dev`.
+
+With the 10-company slice this takes about 6 minutes end to end (2026-12-16:
+138,703 facts, 2,260 metric values, 264,498 exchange rates). Gold comes out the
+same as the incremental build; `silver.filings` may point at another copy of an
+unchanged submissions file (ADR 6), and `silver.metric_mapping` keeps only the
+current mapping version. Bumping `SilverConfig.PIPELINE_VERSION` (and the dbt
+`pipeline_version` var) rebuilds Silver beside the old rows instead.

@@ -135,3 +135,69 @@ went with the table. Pass.
 `ProductOrService` member (e.g. 2024: 349,585 to 339,247); FY2009-2016 keep their
 values under Exxon's own mapping row. `mapped_concept_changed` warns on two more
 years, both real: Exxon 2019 and 2022.
+
+**Mapping v3 to v4 Gold diff (EU slice added, 2026-12-16).** `silver.metric_values`
+before and after the v4 run (Delta versions 1 and 2), US entities only, every
+column but `mapping_version` and provenance: 1,795 rows on each side, none
+differs. The IFRS rows changed no US value.
+
+## Gate results with all 10 companies (2026-12-16, dev, mapping v4, pipeline v1)
+
+**Criterion 3, two runs on the same input.** `make idempotency`: a snapshot of every
+Silver and Gold table, a job run
+(run 435736284835153),
+another snapshot. All 15 tables (with `silver.exchange_rates` and
+`gold.mart_company_comparison`) kept the same row counts and checksums. Pass.
+
+**Criterion 6, lineage.** Every query of `notebooks/lineage_walkthrough.sql` ran on
+the dev SQL warehouse with its parameter markers, for GoPro net income 2025 (two
+versions, the 10-K/A revision), Exxon revenue 2024 (a data sets fact, ADR 12),
+Novo Nordisk revenue 2025 (an ESEF report) and Walmart total liabilities FY2026
+(derived): each reached its mapping row, its fact, its landed file with the
+manifest's hash and source URL, and its filing URL. Pass. The notebook's widgets
+themselves are still to be run once in the UI.
+
+**Criterion 7, full rebuild from Bronze.** Silver and Gold tables and the Silver
+checkpoints dropped, Bronze and the landed files kept, one job run
+(run 1107756918982606):
+6 minutes 10 seconds end to end (14:07:12 to 14:13:22 UTC), for 138,703 facts,
+18,055 filings, 10 entities, 2,260 metric values and 264,498 exchange rates. Every
+Gold table, and 5 of the 7 Silver ones, came out identical to the incremental
+build. `silver.filings` has the same rows with other provenance (ADR 6), and
+`silver.metric_mapping` holds only the 27 v4 rows (the 15 v3 rows went with the
+table). Pass.
+
+## Quality warnings explained (criterion 5, dev run of 2026-12-16)
+
+Every warning of the latest run, all 10 companies. `balance_sheet_total` passes
+for every company-year.
+
+- **`accounting_equation`, 1: GoPro at 2013-12-31** (10-K 0001500435-15-000007).
+  Total assets 439.671M, total liabilities 367.839M, equity -5.366M: 77.198M
+  apart. The same filing reports exactly 77.198M as
+  `TemporaryEquityCarryingAmountAttributableToParent`: GoPro's convertible
+  preferred stock before its 2014 IPO, presented between liabilities and equity
+  (temporary equity). Neither metric includes it, so the equation cannot hold.
+  Correct as reported; no change.
+- **`implausible_period`, 1 quarantined fact: Walmart cash at 2012-12-31** in its
+  FY2012 10-K (0001193125-12-134679), filed 2012-03-27. A balance cannot be dated
+  after the filing that reports it. The same filing reports the balance sheet's
+  cash at 2012-01-31 (6,550M), which is the value Gold has. The stray fact
+  (6,600M) stays in `silver.facts_quarantine`.
+- **`mapped_concept_changed`, 6: revenue concepts that changed with the
+  taxonomy.** Apple 2018 (`SalesRevenueNet` to `Revenues`) and 2019 (to
+  `RevenueFromContractWithCustomerExcludingAssessedTax`, ASC 606); Honeywell 2012
+  (`Revenues` to `SalesRevenueNet`) and 2018 (ASC 606); Exxon 2019 and 2022
+  (explained under the mapping v1 to v3 diff above). Each is the same statement
+  line under a new concept; the ASC 606 years also changed how revenue is
+  recognised, which the companies disclose. Real, and kept as warnings.
+- **`metric_not_reported`, 43 of 840: nulls with a stated reason.**
+  - Exxon operating income, FY2009-2025 (17): no operating income subtotal.
+  - Honeywell operating income, FY2009-2023 (15): no operating income line on
+    its income statement (ADR 12).
+  - Carlsberg operating income, FY2022-2025 (4): it presents operating profit
+    before special items, which is not mapped.
+  - TotalEnergies operating income, FY2022-2025 (4): no operating profit line.
+  - Exxon revenue FY2009-2010 (2) and Honeywell total assets FY2010 (1): not in
+    that year's own 10-K, filled by a later one (`filled_later` in the coverage
+    report).
