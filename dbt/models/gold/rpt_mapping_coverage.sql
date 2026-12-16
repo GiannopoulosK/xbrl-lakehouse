@@ -2,7 +2,9 @@
   The mapping coverage report: for each company, fiscal year and metric, how
   that year's own annual report gave the value. The concept chosen and its
   confidence, a derived value, or the reason for a null; and whether the
-  concept differs from the one the company's previous report used.
+  concept differs from the one the company's previous report used. A year its
+  own report left null may have a value from a later filing (a comparative or
+  an amendment): filled_later says so, with the latest value alongside.
 
   A fiscal year is covered when its own report gave anything (Silver then
   expects every metric of it, ADR 8). A metric with no row at all in such a
@@ -79,9 +81,16 @@ select
     c.value,
     c.currency,
     c.mapping_version,
+    coalesce(c.value is null and l.value is not null, false) as filled_later,
+    l.value as latest_value,
+    l.accession_number as latest_accession_number,
     c.accession_number,
     c.form_type,
     c.filed_date,
     c.filing_url
 from coverage as c
 left join {{ ref('dim_company') }} as d on c.entity_id = d.entity_id
+left join {{ ref('fct_financials') }} as l
+    on c.entity_id = l.entity_id
+    and c.metric = l.metric
+    and c.period_end = l.period_end

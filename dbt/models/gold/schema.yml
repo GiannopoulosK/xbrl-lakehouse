@@ -123,7 +123,8 @@ models:
       that year's own annual report gave the value (the concept chosen and its
       confidence, a derived value, or the reason for a null), and whether the
       concept changed from the previous year. Covers every fiscal year whose own
-      report gave any metric.
+      report gave any metric. A null may have been filled by a later filing;
+      filled_later and latest_value show it.
     data_tests:
       - unique:
           arguments:
@@ -172,6 +173,14 @@ models:
         description: ISO 4217 currency of the value
       - name: mapping_version
         description: Version of the metric mapping used
+      - name: filled_later
+        description: >
+          True when the year's own report gave no value but a later filing did,
+          as a comparative or an amendment
+      - name: latest_value
+        description: The latest value for the period (fct_financials), from any filing
+      - name: latest_accession_number
+        description: The filing of the latest value
       - name: accession_number
         description: The annual report for this fiscal year
       - name: form_type
@@ -312,11 +321,16 @@ unit_tests:
       - input: ref('dim_company')
         rows:
           - {entity_id: "1", name: Example}
+      - input: ref('fct_financials')
+        rows:
+          - {entity_id: "1", metric: revenue, period_end: "2022-12-31", value: 100, accession_number: acc-2022}
+          - {entity_id: "1", metric: revenue, period_end: "2023-12-31", value: 105, accession_number: acc-2024}
+          - {entity_id: "1", metric: revenue, period_end: "2024-12-31", value: 120, accession_number: acc-2024}
     expect:
       rows:
-        - {metric: revenue, fiscal_year_label: 2022, coverage_status: reported, previous_concept: null, concept_changed: false}
-        - {metric: revenue, fiscal_year_label: 2023, coverage_status: "null", previous_concept: Revenues, concept_changed: false}
-        - {metric: revenue, fiscal_year_label: 2024, coverage_status: reported, previous_concept: Revenues, concept_changed: true}
-        - {metric: total_liabilities, fiscal_year_label: 2022, coverage_status: missing, previous_concept: null, concept_changed: false}
-        - {metric: total_liabilities, fiscal_year_label: 2023, coverage_status: missing, previous_concept: null, concept_changed: false}
-        - {metric: total_liabilities, fiscal_year_label: 2024, coverage_status: derived, previous_concept: null, concept_changed: false}
+        - {metric: revenue, fiscal_year_label: 2022, coverage_status: reported, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: acc-2022}
+        - {metric: revenue, fiscal_year_label: 2023, coverage_status: "null", previous_concept: Revenues, concept_changed: false, filled_later: true, latest_accession_number: acc-2024}
+        - {metric: revenue, fiscal_year_label: 2024, coverage_status: reported, previous_concept: Revenues, concept_changed: true, filled_later: false, latest_accession_number: acc-2024}
+        - {metric: total_liabilities, fiscal_year_label: 2022, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
+        - {metric: total_liabilities, fiscal_year_label: 2023, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
+        - {metric: total_liabilities, fiscal_year_label: 2024, coverage_status: derived, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
