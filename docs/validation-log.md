@@ -16,9 +16,10 @@ should equal the statement's total liabilities and equity minus total equity.
 
 Known before checking:
 
-- Exxon's revenue is `Revenues`, which Exxon uses for "Total revenues and other
-  income". Its revenue line ("Sales and other operating revenue") is smaller. Needs
-  a company-specific mapping row (step 10).
+- Exxon's revenue is its "Sales and other operating revenue" line (mapping v3,
+  ADR 8 and ADR 12). The two Exxon revenue rows were regenerated on 2026-12-16;
+  under mapping v1 they held `Revenues`, which Exxon uses for "Total revenues and
+  other income" (349,585.0 and 332,238.0).
 - Exxon reports no operating income subtotal, so it is null by design.
 - Apple and GoPro report no equity including non-controlling interests; their
   `total_equity` is equity attributable to the parent, which is exact only without
@@ -42,7 +43,7 @@ Known before checking:
 | Apple Inc. | 2026 | total_equity | 112,093.0 | StockholdersEquity | [10-K 0000320193-26-000026](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm) |  |  |
 | Apple Inc. | 2026 | liabilities_and_equity | 404,548.0 | LiabilitiesAndStockholdersEquity | [10-K 0000320193-26-000026](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm) |  |  |
 | Apple Inc. | 2026 | cash | 36,305.0 | CashAndCashEquivalentsAtCarryingValue | [10-K 0000320193-26-000026](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm) |  |  |
-| EXXON MOBIL CORP | 2024 | revenue | 349,585.0 | Revenues | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
+| EXXON MOBIL CORP | 2024 | revenue | 339,247.0 | Revenues [ProductOrService=SalesAndOtherOperatingRevenue] | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2024 | operating_income |  | null: not_reported | [10-K 0000034088-25-000010](https://www.sec.gov/Archives/edgar/data/34088/000003408825000010/0000034088-25-000010-index.htm) |  |  |
 | EXXON MOBIL CORP | 2024 | net_income | 33,680.0 | NetIncomeLoss | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2024 | total_assets | 453,475.0 | Assets | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
@@ -50,7 +51,7 @@ Known before checking:
 | EXXON MOBIL CORP | 2024 | total_equity | 270,606.0 | StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2024 | liabilities_and_equity | 453,475.0 | LiabilitiesAndStockholdersEquity | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2024 | cash | 23,029.0 | CashAndCashEquivalentsAtCarryingValue | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
-| EXXON MOBIL CORP | 2025 | revenue | 332,238.0 | Revenues | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
+| EXXON MOBIL CORP | 2025 | revenue | 323,905.0 | Revenues [ProductOrService=SalesAndOtherOperatingRevenue] | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2025 | operating_income |  | null: not_reported | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2025 | net_income | 28,844.0 | NetIncomeLoss | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
 | EXXON MOBIL CORP | 2025 | total_assets | 448,980.0 | Assets | [10-K 0000034088-26-000045](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/0000034088-26-000045-index.htm) |  |  |
@@ -106,3 +107,31 @@ Known before checking:
 | Walmart Inc. | 2026 | total_equity | 105,887.0 | StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest | [10-K 0000104169-26-000055](https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/0000104169-26-000055-index.htm) |  |  |
 | Walmart Inc. | 2026 | liabilities_and_equity | 284,668.0 | LiabilitiesAndStockholdersEquity | [10-K 0000104169-26-000055](https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/0000104169-26-000055-index.htm) |  |  |
 | Walmart Inc. | 2026 | cash | 10,727.0 | CashAndCashEquivalentsAtCarryingValue | [10-K 0000104169-26-000055](https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/0000104169-26-000055-index.htm) |  |  |
+
+## Gate results on Databricks (2026-12-16, dev, mapping v3, pipeline v1)
+
+Checksums: per Silver and Gold table, the row count and the sum of `xxhash64` over
+each row's JSON, all columns except `updated_at` (the merge time).
+
+**Criterion 3, two runs on the same input.** A second job run right after the first
+(run 929297295457747)
+loaded nothing new (0 Bronze rows, 0 Silver rows inserted or updated) and left all 13
+Silver and Gold tables with the same row counts and checksums. Pass.
+
+**Criterion 7, full rebuild from Bronze.** Silver (tables and stream checkpoints) and
+Gold were dropped, Bronze and the landed files kept, and the job run once
+(run 962899489986809):
+about 5 minutes end to end (09:14:48 to 09:19:47 UTC, from the `bundle run` call to
+its return), for 129,466 facts, 18,031 filings, 5 entities and 1,795 metric values.
+Gold came out identical to the incremental build, as did `silver.facts`,
+`silver.metric_values` and `silver.facts_quarantine`. `silver.filings` and
+`silver.entities` matched in every data column; only provenance differs, as ADR 6
+explains. `silver.metric_mapping` holds only v3 afterwards: the rows of earlier versions
+went with the table. Pass.
+
+**Mapping v1 to v3 Gold diff.** Of 1,795 history rows, only Exxon revenue changed
+(45 rows): FY2017-2021 from the total including other income to the sales line
+(e.g. 2019: 264,938 to 255,583), FY2022-2025 to the sales line from its
+`ProductOrService` member (e.g. 2024: 349,585 to 339,247); FY2009-2016 keep their
+values under Exxon's own mapping row. `mapped_concept_changed` warns on two more
+years, both real: Exxon 2019 and 2022.

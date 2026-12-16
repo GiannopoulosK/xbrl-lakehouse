@@ -73,6 +73,11 @@ its earlier filings again. EDGAR does not say which filing an amendment amends.
 ## Consequences
 
 - First run in dev: 18,030 filings and 5 entities. Second run: 0 inserted, 0 updated.
+- A rebuild from Bronze loads every download in one batch, so a filings or entities
+  row points at the newest file that has its values, where loading run by run keeps
+  the first. Only the provenance columns differ: the 2026-12-16 dev rebuild matched the
+  incremental tables in every data column (983 filings and 1 entity with other
+  provenance), and Gold exactly.
 - Each `pipeline_version` keeps its rows until they are deleted on purpose. Readers must
   filter on the current version; Gold will do it in one place.
 - `fiscal_year_end` is EDGAR's current value. For 52/53-week years (Apple: `0925` now)
