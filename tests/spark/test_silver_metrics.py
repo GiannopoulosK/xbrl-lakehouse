@@ -7,11 +7,15 @@ from typing import Any
 import pytest
 from pyspark.sql import DataFrame, Row, SparkSession, functions as sf
 
-from tests.spark.conftest import column_types, created_table
+from tests.spark.conftest import Landing, column_types, created_table, fsds_rows
 from xbrl_lakehouse.quality.rules import CANDIDATE_FACT_RULES
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.metrics import MetricResolver, MetricsBuilder
-from xbrl_lakehouse.silver.parsers import FactsParser, SubmissionsParser
+from xbrl_lakehouse.silver.parsers import (
+    FactsParser,
+    FinancialStatementsParser,
+    SubmissionsParser,
+)
 from xbrl_lakehouse.silver.schemas import (
     CanonicalMetric,
     MetricMapping,
@@ -39,17 +43,26 @@ SCHEMA = "metrics_fixtures"
 
 @pytest.fixture(scope="module")
 def fixture_tables(
-    spark: SparkSession, bronze_companyfacts: DataFrame, bronze_submissions: DataFrame
+    spark: SparkSession,
+    landing: Landing,
+    bronze_companyfacts: DataFrame,
+    bronze_submissions: DataFrame,
 ) -> MetricsConfig:
-    """silver.facts and silver.filings from the fixtures, as tables: the
-    resolution reads tables, and planning it over the JSON parse would inline
-    the parse many times over."""
+    """silver.facts (from Company Facts and the data sets) and silver.filings
+    from the fixtures, as tables: the resolution reads tables, and planning it
+    over the parse would inline the parse many times over."""
     spark.sql(f"CREATE DATABASE IF NOT EXISTS {SCHEMA}")
     config = MetricsConfig(
         catalog="spark_catalog", silver_schema=SCHEMA, ops_schema=SCHEMA, run_id="r"
     )
     parsed = {
-        FACTS: FactsParser.facts(bronze=bronze_companyfacts, pipeline_version=1),
+        FACTS: FactsParser.facts(
+            bronze=bronze_companyfacts, pipeline_version=1
+        ).unionByName(
+            FinancialStatementsParser.facts(
+                bronze=fsds_rows(spark=spark, root=landing.root), pipeline_version=1
+            )
+        ),
         FILINGS: SubmissionsParser.filings(
             bronze=bronze_submissions, pipeline_version=1
         ).withColumn("amends_accession", sf.lit(None).cast("string")),
@@ -124,13 +137,11 @@ def test_one_row_per_entity_metric_period_and_filing(values: list[Row]) -> None:
     assert len(keys) == len(set(keys))
 
 
-def test_exxon_revenue_is_never_its_total_revenues_and_other_income(
-    values: list[Row],
-) -> None:
+def test_exxon_revenue_is_its_sales_line_not_its_total(values: list[Row]) -> None:
     """From its FY2019 10-K on, Exxon's Revenues is "Total revenues and other
-    income"; its own mapping rows take Revenues only for periods up to 2018 (the
-    fixture holds FY2022 on), so the sales line is missing rather than wrong."""
-    total = value_of(
+    income" (349,585M for 2024). From its FY2022 10-K the sales line is Revenues
+    with a ProductOrService member, which its own mapping row names (ADR 12)."""
+    sales = value_of(
         rows=values,
         entity=EXXON,
         metric="revenue",
@@ -138,7 +149,13 @@ def test_exxon_revenue_is_never_its_total_revenues_and_other_income(
         accession="0000034088-25-000010",
     )
 
-    assert (total.value, total.null_reason) == (None, "not_reported")
+    assert sales.value == Decimal("339247000000")
+    assert (sales.concept, sales.dimensions) == (
+        "Revenues",
+        "ProductOrService=SalesAndOtherOperatingRevenue",
+    )
+    assert sales.mapping_confidence == "low"
+    assert sales.mapping_id.endswith(":" + sales.dimensions)
 
 
 def test_the_value_key_hashes_entity_metric_period_and_filing(
@@ -399,10 +416,11 @@ def test_only_reports_with_facts_for_their_own_year_expect_every_metric(
     assert not_reported.count() == len(CanonicalMetric) - 1  # revenue is reported
 
 
-def test_a_fact_with_dimensions_is_never_a_candidate(
+def test_a_fact_with_dimensions_is_only_a_candidate_of_a_row_that_names_them(
     spark: SparkSession, filings: DataFrame, mapping: DataFrame
 ) -> None:
-    """A segment of a mapped concept is not its total (ADR 12)."""
+    """A segment of a mapped concept is not its total (ADR 12): the global
+    Revenues row takes the total only."""
     facts = synthetic(
         fact_row(fact_key="total", value=Decimal("100")),
         fact_row(

@@ -25,10 +25,10 @@ the changes.
 ## Decision
 
 - **Mapping v1** is `src/xbrl_lakehouse/silver/mapping/metric_mapping.csv`: 12
-  us-gaap rows covering the eight metrics; v2 adds two Exxon rows (see
-  Consequences). `MetricMappingRow` validates each row (the ID is
-  `metric:taxonomy:concept[:entity]`, the period type is the metric's, an extension
-  concept is company-specific) and `MetricMapping` the whole file (one version, one
+  us-gaap rows covering the eight metrics; v2 adds two Exxon rows and v3 a third,
+  with a dimension member (see Consequences). `MetricMappingRow` validates each row
+  (the ID is `metric:taxonomy:concept[:entity[:dimensions]]`, the period type is
+  the metric's, an extension concept or a dimension member is company-specific) and `MetricMapping` the whole file (one version, one
   row per metric, entity and priority). The task writes it to
   `silver.metric_mapping`, replacing the rows of its version.
 - **Concepts were chosen from the data** (dev, 10-K facts, 5 companies):
@@ -89,7 +89,9 @@ the changes.
   replace the global revenue rows: `RevenueFromContractWithCustomerExcludingAssessedTax`
   first, the sales line in the FY2019-FY2021 10-Ks, then `Revenues` for periods up
   to 2018. From the FY2022 10-K on the sales line is tagged only as `Revenues` with
-  a `ProductOrService` dimension, which Company Facts leaves out, so FY2022 on is a
-  `not_reported` null until FSDS supplies it (step 10).
+  a `ProductOrService` dimension, which Company Facts leaves out, so FY2022 on was a
+  `not_reported` null. Mapping v3 adds a low-confidence Exxon row for `Revenues`
+  with `ProductOrService=SalesAndOtherOperatingRevenue`, at priority 3, from the
+  Financial Statement Data Sets (ADR 12).
 - Plans stay small only because the inputs are tables: each step reads its input
   more than once, and the rules run in one projection (ADR 9).

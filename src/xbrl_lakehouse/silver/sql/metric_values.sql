@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS {table} (
   mapping_id          STRING         COMMENT 'Mapping row that produced the value. Null for derived values and nulls',
   taxonomy            STRING         COMMENT 'Taxonomy of the source fact',
   concept             STRING         COMMENT 'Concept of the source fact',
+  dimensions          STRING         COMMENT 'Axis=Member pairs of the source fact. Null for a total, as nearly every value is',
   mapping_confidence  STRING         COMMENT 'high, medium or low. Derived values are medium',
   mapping_version     INT            NOT NULL COMMENT 'Version of silver.metric_mapping used',
   fact_key            STRING         COMMENT 'Source fact in silver.facts. Null for derived values and nulls',

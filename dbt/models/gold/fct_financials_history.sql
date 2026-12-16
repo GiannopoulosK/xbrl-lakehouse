@@ -85,6 +85,7 @@ select
     mapping_id,
     taxonomy,
     concept,
+    dimensions,
     mapping_confidence,
     mapping_version,
     fact_key,

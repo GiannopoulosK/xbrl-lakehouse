@@ -76,16 +76,24 @@ How Exxon's dimensional sales line enters:
   period as an end date and a number of quarters; the start is derived, exact for
   fiscal years that end on a month end. Labels come from `tag.txt` for custom
   concepts only, the tags Bronze keeps. The `silver_fsds` task runs after
-  `silver_facts`, not beside it, as both merge into `silver.facts`. Until the
-  mapping names dimensions, the resolver leaves facts with dimensions out.
-- **Mapping** (next) gets a `dimensions` column. Global rows match only facts
-  without dimensions; a company-specific row may name an exact dimension member,
-  after review, with low confidence and the statement line quoted in its rationale.
+  `silver_facts`, not beside it, as both merge into `silver.facts`.
+- **Mapping.** A `dimensions` column (mapping v3). A fact matches a row only when
+  their dimensions are equal, both null included: global rows take only totals. A
+  row that names a member must be company-specific and low confidence, has the
+  member in its `mapping_id`, and quotes the statement line in its rationale; the
+  mapping validation refuses anything else. Exxon's
+  `ProductOrService=SalesAndOtherOperatingRevenue` row is the only one. The fiscal
+  year ends that decide which instants are annual still come from facts without
+  dimensions. `dimensions` is carried to `silver.metric_values`,
+  `silver.facts_quarantine` and Gold, and the coverage report counts a new member of
+  the same concept as a concept change. This departs from the spec, which keeps Gold
+  to facts without dimensions: here only a reviewed company row may use one.
 
 ## Consequences
 
-- Exxon revenue from FY2022 stays a `not_reported` null (mapping v2, ADR 8) until
-  the mapping part is in.
+- Exxon revenue from FY2022 is its sales line (339,247M for 2024) once the data
+  sets quarters are loaded; without them it is a `not_reported` null, as in mapping
+  v2. Its 2022 value replaces a null, which the Gold diff for v3 should show.
 - The universe file must be updated once a year per listed company; the coverage
   report shows a gap that is missed.
 - Bronze does not check a quarter's hash against the manifest after loading; the

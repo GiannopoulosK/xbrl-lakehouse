@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS {table} (
   entity_id         STRING         NOT NULL COMMENT 'CIK, 10 digits',
   taxonomy          STRING         COMMENT 'e.g. us-gaap',
   concept           STRING         COMMENT 'e.g. Revenues',
+  dimensions        STRING         COMMENT 'Axis=Member pairs. Null for a fact without dimensions',
   unit              STRING         COMMENT 'e.g. USD',
   period_start      DATE           COMMENT 'Null for instants',
   period_end        DATE           COMMENT 'Last day of the period, or the date of an instant',

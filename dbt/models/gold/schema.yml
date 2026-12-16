@@ -86,6 +86,11 @@ models:
         description: Taxonomy of the source fact
       - name: concept
         description: Concept of the source fact
+      - name: dimensions
+        description: >
+          Axis=Member pairs of the source fact, for the few values a
+          company-specific mapping row takes from one member (ADR 12). Null for a
+          total
       - name: mapping_confidence
         description: high, medium or low
       - name: mapping_version
@@ -165,10 +170,16 @@ models:
         description: Taxonomy of the concept chosen
       - name: concept
         description: Concept chosen by the mapping's priority order
+      - name: dimensions
+        description: Dimension member of the concept chosen. Null for a total
       - name: previous_concept
         description: Concept of the company's last earlier fiscal year that had one
+      - name: previous_dimensions
+        description: Dimensions of that year's concept
       - name: concept_changed
-        description: True when concept differs from previous_concept, a comparability risk
+        description: >
+          True when concept or dimensions differ from the previous ones, a
+          comparability risk
       - name: mapping_confidence
         description: high, medium or low
       - name: mapping_id
@@ -313,7 +324,8 @@ unit_tests:
     description: >
       Every metric of every covered year gets a row; one with nothing is
       missing. A null year neither changes the concept nor resets it, and a
-      derived value has no concept to compare.
+      derived value has no concept to compare. A new dimension member of the
+      same concept is a change.
     model: rpt_mapping_coverage
     given:
       - input: ref('fct_financials_original')
@@ -321,6 +333,8 @@ unit_tests:
           - {entity_id: "1", metric: revenue, fiscal_year_label: 2022, period_end: "2022-12-31", value: 100, concept: Revenues, is_derived: false}
           - {entity_id: "1", metric: revenue, fiscal_year_label: 2023, period_end: "2023-12-31", value: null, null_reason: not_reported, is_derived: false}
           - {entity_id: "1", metric: revenue, fiscal_year_label: 2024, period_end: "2024-12-31", value: 120, concept: SalesRevenueNet, is_derived: false}
+          - {entity_id: "1", metric: revenue, fiscal_year_label: 2025, period_end: "2025-12-31", value: 110, concept: SalesRevenueNet, dimensions: "ProductOrService=Sales", is_derived: false}
+          - {entity_id: "1", metric: revenue, fiscal_year_label: 2026, period_end: "2026-12-31", value: null, null_reason: not_reported, is_derived: false}
           - {entity_id: "1", metric: total_liabilities, fiscal_year_label: 2024, period_end: "2024-12-31", value: 50, is_derived: true}
       - input: ref('dim_metric')
         rows:
@@ -334,11 +348,16 @@ unit_tests:
           - {entity_id: "1", metric: revenue, period_end: "2022-12-31", value: 100, accession_number: acc-2022}
           - {entity_id: "1", metric: revenue, period_end: "2023-12-31", value: 105, accession_number: acc-2024}
           - {entity_id: "1", metric: revenue, period_end: "2024-12-31", value: 120, accession_number: acc-2024}
+          - {entity_id: "1", metric: revenue, period_end: "2025-12-31", value: 110, accession_number: acc-2025}
     expect:
       rows:
         - {metric: revenue, fiscal_year_label: 2022, coverage_status: reported, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: acc-2022}
         - {metric: revenue, fiscal_year_label: 2023, coverage_status: "null", previous_concept: Revenues, concept_changed: false, filled_later: true, latest_accession_number: acc-2024}
         - {metric: revenue, fiscal_year_label: 2024, coverage_status: reported, previous_concept: Revenues, concept_changed: true, filled_later: false, latest_accession_number: acc-2024}
+        - {metric: revenue, fiscal_year_label: 2025, coverage_status: reported, previous_concept: SalesRevenueNet, concept_changed: true, filled_later: false, latest_accession_number: acc-2025}
+        - {metric: revenue, fiscal_year_label: 2026, coverage_status: "null", previous_concept: SalesRevenueNet, concept_changed: false, filled_later: false, latest_accession_number: null}
         - {metric: total_liabilities, fiscal_year_label: 2022, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
         - {metric: total_liabilities, fiscal_year_label: 2023, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
         - {metric: total_liabilities, fiscal_year_label: 2024, coverage_status: derived, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
+        - {metric: total_liabilities, fiscal_year_label: 2025, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}
+        - {metric: total_liabilities, fiscal_year_label: 2026, coverage_status: missing, previous_concept: null, concept_changed: false, filled_later: false, latest_accession_number: null}

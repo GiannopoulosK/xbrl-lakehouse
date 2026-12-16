@@ -215,9 +215,14 @@ class MetricMappingRow(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    mapping_id: str = Field(pattern=r"^[a-z_]+:[a-z-]+:\w+(:\d{10})?$")
+    mapping_id: str = Field(
+        pattern=r"^[a-z_]+:[a-z-]+:\w+(:\d{10}(:\w+=\w+(;\w+=\w+)*)?)?$"
+    )
     taxonomy: Literal["us-gaap", "ifrs-full", "ext"]
     concept: str = Field(pattern=r"^\w+$")
+    # Empty for a fact without dimensions; Axis=Member pairs as silver.facts
+    # states them for one dimensional fact (ADR 12).
+    dimensions: str | None = Field(default=None, pattern=r"^\w+=\w+(;\w+=\w+)*$")
     canonical_metric: CanonicalMetric
     # Empty for every entity; a CIK for a company-specific row.
     entity_scope: str | None = Field(default=None, pattern=r"^\d{10}$")
@@ -231,7 +236,9 @@ class MetricMappingRow(BaseModel):
     valid_to_year: int | None = None
     mapping_version: int = Field(ge=1)
 
-    @field_validator("entity_scope", "valid_from_year", "valid_to_year", mode="before")
+    @field_validator(
+        "dimensions", "entity_scope", "valid_from_year", "valid_to_year", mode="before"
+    )
     @classmethod
     def empty_is_none(cls, value: Any) -> Any:
         """An empty CSV cell means no value."""
@@ -248,12 +255,18 @@ class MetricMappingRow(BaseModel):
         expected_id = f"{self.canonical_metric}:{self.taxonomy}:{self.concept}"
         if self.entity_scope:
             expected_id += f":{self.entity_scope}"
+        if self.dimensions:
+            expected_id += f":{self.dimensions}"
         if self.mapping_id != expected_id:
             raise ValueError(f"mapping_id should be {expected_id}")
         if self.period_type != self.canonical_metric.period_type:
             raise ValueError(f"{self.canonical_metric} is a {self.period_type} metric")
         if self.taxonomy == "ext" and not self.entity_scope:
             raise ValueError("an extension concept is mapped for one entity only")
+        if self.dimensions and (
+            not self.entity_scope or self.mapping_confidence != "low"
+        ):
+            raise ValueError("a dimension member is mapped for one entity, at low")
         if (
             self.valid_from_year
             and self.valid_to_year

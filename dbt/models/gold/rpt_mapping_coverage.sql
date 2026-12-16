@@ -2,7 +2,8 @@
   The mapping coverage report: for each company, fiscal year and metric, how
   that year's own annual report gave the value. The concept chosen and its
   confidence, a derived value, or the reason for a null; and whether the
-  concept differs from the one the company's previous report used. A year its
+  concept, or its dimension member (ADR 12), differs from the one the company's
+  previous report used. A year its
   own report left null may have a value from a later filing (a comparative or
   an amendment): filled_later says so, with the latest value alongside.
 
@@ -36,6 +37,7 @@ coverage as (
         o.derived_from,
         o.taxonomy,
         o.concept,
+        o.dimensions,
         o.mapping_id,
         o.mapping_confidence,
         o.mapping_version,
@@ -43,13 +45,19 @@ coverage as (
         o.form_type,
         o.filed_date,
         o.filing_url,
-        -- The concept of the last earlier year that had one: a null year
-        -- neither changes nor resets it.
-        last(o.concept, true) over (
+        -- The concept and dimensions of the last earlier year that had a
+        -- concept: a null year neither changes nor resets them.
+        last(
+            case
+                when o.concept is not null
+                    then named_struct('concept', o.concept, 'dimensions', o.dimensions)
+            end,
+            true
+        ) over (
             partition by g.entity_id, g.metric
             order by g.period_end
             rows between unbounded preceding and 1 preceding
-        ) as previous_concept
+        ) as previous
     from grid as g
     left join original as o
         on g.entity_id = o.entity_id
@@ -73,8 +81,16 @@ select
     c.null_reason,
     c.taxonomy,
     c.concept,
-    c.previous_concept,
-    coalesce(c.concept <> c.previous_concept, false) as concept_changed,
+    c.dimensions,
+    c.previous.concept as previous_concept,
+    c.previous.dimensions as previous_dimensions,
+    -- A year without a concept (a null or a derived value) is never a change.
+    c.concept is not null
+    and c.previous.concept is not null
+    and not (
+        c.concept = c.previous.concept
+        and c.dimensions <=> c.previous.dimensions
+    ) as concept_changed,
     c.mapping_confidence,
     c.mapping_id,
     c.derived_from,

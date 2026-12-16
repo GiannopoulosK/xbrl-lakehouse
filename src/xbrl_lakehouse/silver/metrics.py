@@ -59,7 +59,8 @@ class MetricResolver:
     VALUE_KEY = (*KEY, "accession_number")
     DERIVATION = "liabilities_and_equity - total_equity"
     MAPPING_SCHEMA = (
-        "mapping_id string, taxonomy string, concept string, canonical_metric string,"
+        "mapping_id string, taxonomy string, concept string, dimensions string,"
+        " canonical_metric string,"
         " entity_scope string, period_type string, unit_type string,"
         " sign_multiplier int, priority int, mapping_confidence string,"
         " mapping_rationale string, valid_from_year int, valid_to_year int,"
@@ -70,6 +71,7 @@ class MetricResolver:
         "entity_id",
         "taxonomy",
         "concept",
+        "dimensions",
         "unit",
         "period_start",
         "period_end",
@@ -105,13 +107,10 @@ class MetricResolver:
         A duration that ends before it starts is kept, so the hard rule
         period_end_before_start quarantines it instead of it vanishing here.
 
-        Facts with dimensions are left out: a mapping row does not name any yet,
-        so a dimensional fact would stand in for the concept's total (ADR 12).
+        The fiscal year ends come from facts without dimensions, the entity's
+        own totals; a fact with dimensions is kept on those dates (ADR 12).
         """
-        annual = facts.where(
-            sf.col("form_type").isin(*MetricResolver.ANNUAL_FORMS)
-            & sf.col("dimensions").isNull()
-        )
+        annual = facts.where(sf.col("form_type").isin(*MetricResolver.ANNUAL_FORMS))
         days = sf.datediff("period_end", "period_start") + 1
         durations = annual.where(
             (sf.col("period_type") == "duration")
@@ -121,7 +120,9 @@ class MetricResolver:
             )
         )
         year_ends = (
-            durations.where(~MetricResolver.reversed_period())
+            durations.where(
+                ~MetricResolver.reversed_period() & sf.col("dimensions").isNull()
+            )
             .select("entity_id", "period_end")
             .distinct()
         )
@@ -142,7 +143,9 @@ class MetricResolver:
     @staticmethod
     def candidates(*, annual: DataFrame, mapping: DataFrame) -> DataFrame:
         """Annual facts of mapped concepts, one row per fact and mapping row that
-        applies to it: to its entity, and to the year of its period end.
+        applies to it: to its entity, to the year of its period end, and to its
+        dimensions. A row without dimensions takes only facts without them, the
+        totals; a row that names a member takes only that member (ADR 12).
 
         A company-specific row replaces the global rows of its metric: where one
         applies to an entity and year, no global row of that metric does, even
@@ -156,6 +159,7 @@ class MetricResolver:
             m,
             (sf.col("f.taxonomy") == sf.col("m.taxonomy"))
             & (sf.col("f.concept") == sf.col("m.concept"))
+            & sf.col("f.dimensions").eqNullSafe(sf.col("m.dimensions"))
             & (
                 sf.col("m.entity_scope").isNull()
                 | (sf.col("m.entity_scope") == sf.col("f.entity_id"))
@@ -232,6 +236,7 @@ class MetricResolver:
             "mapping_id": sf.col("mapping_id"),
             "taxonomy": sf.col("taxonomy"),
             "concept": sf.col("concept"),
+            "dimensions": sf.col("dimensions"),
             "mapping_confidence": sf.col("mapping_confidence"),
             "mapping_version": sf.lit(mapping_version).cast("int"),
             "fact_key": sf.col("fact_key"),
@@ -358,6 +363,7 @@ class MetricResolver:
             mapping_id=nothing,
             taxonomy=nothing,
             concept=nothing,
+            dimensions=nothing,
             mapping_confidence=sf.lit(MappingConfidence.MEDIUM.value),
             fact_key=nothing,
         )
@@ -441,6 +447,7 @@ class MetricResolver:
             mapping_id=nothing,
             taxonomy=nothing,
             concept=nothing,
+            dimensions=nothing,
             mapping_confidence=nothing,
             fact_key=nothing,
             source_file_path=nothing,

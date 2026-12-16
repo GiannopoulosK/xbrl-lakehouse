@@ -17,6 +17,7 @@ def row(**overrides: Any) -> dict[str, Any]:
         "mapping_id": "revenue:us-gaap:Revenues",
         "taxonomy": "us-gaap",
         "concept": "Revenues",
+        "dimensions": "",
         "canonical_metric": "revenue",
         "entity_scope": "",
         "period_type": "duration",
@@ -48,6 +49,7 @@ def test_the_shipped_mapping_covers_every_metric() -> None:
 RELEASED_MAPPINGS = {
     1: "65b088f75490442e627cd6a84c41cac07f4826b22390ae749ed0e0c4bac23ff6",
     2: "cee28c8ae8cb8df3ea5dec3f9e8f9287e7de285d5d309857e2853d3e669d0787",
+    3: "7900eac458594b06851945a8a0d80f484a584715ff79036b52f7c6d0cec63ded",
 }
 
 
@@ -92,6 +94,29 @@ def test_metric_period_types() -> None:
             "taxonomy": "ext",
         },
         {"valid_from_year": "2020", "valid_to_year": "2019"},
+        # A dimension member: only for one entity, at low confidence, in the ID.
+        {
+            "mapping_id": "revenue:us-gaap:Revenues:ProductOrService=Sales",
+            "dimensions": "ProductOrService=Sales",
+            "mapping_confidence": "low",
+        },
+        {
+            "mapping_id": "revenue:us-gaap:Revenues:0000034088:ProductOrService=Sales",
+            "dimensions": "ProductOrService=Sales",
+            "entity_scope": "0000034088",
+        },
+        {
+            "mapping_id": "revenue:us-gaap:Revenues:0000034088",
+            "dimensions": "ProductOrService=Sales",
+            "entity_scope": "0000034088",
+            "mapping_confidence": "low",
+        },
+        {
+            "mapping_id": "revenue:us-gaap:Revenues:0000034088:ProductOrService",
+            "dimensions": "ProductOrService",
+            "entity_scope": "0000034088",
+            "mapping_confidence": "low",
+        },
     ],
 )
 def test_inconsistent_rows_are_refused(overrides: dict[str, Any]) -> None:
@@ -110,6 +135,21 @@ def test_an_extension_concept_is_mapped_for_one_entity() -> None:
     )
 
     assert parsed.entity_scope == "0000320193"
+
+
+def test_a_dimension_member_is_mapped_for_one_entity_at_low_confidence() -> None:
+    dimensions = "ProductOrService=SalesAndOtherOperatingRevenue"
+    parsed = MetricMappingRow.model_validate(
+        row(
+            mapping_id=f"revenue:us-gaap:Revenues:0000034088:{dimensions}",
+            dimensions=dimensions,
+            entity_scope="0000034088",
+            mapping_confidence="low",
+        )
+    )
+
+    assert parsed.dimensions == dimensions
+    assert MetricMappingRow.model_validate(row(dimensions="")).dimensions is None
 
 
 def test_two_rows_at_one_priority_or_two_versions_are_refused() -> None:
