@@ -6,10 +6,12 @@ from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
     EDGAR_FSDS,
     EDGAR_SUBMISSIONS,
+    ESEF_INDEX,
+    ESEF_XBRL_JSON,
     INGEST_MANIFEST,
 )
 from xbrl_lakehouse.common.landing import LandingLayout
-from xbrl_lakehouse.common.schemas import EdgarDataset, Source
+from xbrl_lakehouse.common.schemas import EdgarDataset, EsefDataset, Source
 from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.integrations.databricks.schemas import VolumePath
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
@@ -20,8 +22,9 @@ class FileKind(StrEnum):
 
     # JSON Lines with an explicit schema and a rescue column.
     MANIFEST = "manifest"
-    # Whole files, unparsed (binaryFile).
+    # Whole files, unparsed (binaryFile), the entity from the file name.
     EDGAR_FILE = "edgar_file"
+    ESEF_FILE = "esef_file"
 
 
 class BronzeStream(BaseModel):
@@ -98,6 +101,26 @@ class BronzeConfig(BaseModel):
         )
 
     @property
+    def esef_index(self) -> BronzeStream:
+        return BronzeStream(
+            definition=ESEF_INDEX,
+            glob=LandingLayout.file_glob(source=Source.ESEF, dataset=EsefDataset.INDEX),
+            table=self.table(schema=self.bronze_schema, definition=ESEF_INDEX),
+            kind=FileKind.ESEF_FILE,
+        )
+
+    @property
+    def esef_xbrl_json(self) -> BronzeStream:
+        return BronzeStream(
+            definition=ESEF_XBRL_JSON,
+            glob=LandingLayout.file_glob(
+                source=Source.ESEF, dataset=EsefDataset.XBRL_JSON
+            ),
+            table=self.table(schema=self.bronze_schema, definition=ESEF_XBRL_JSON),
+            kind=FileKind.ESEF_FILE,
+        )
+
+    @property
     def manifest(self) -> BronzeStream:
         return BronzeStream(
             definition=INGEST_MANIFEST,
@@ -115,7 +138,18 @@ class BronzeConfig(BaseModel):
     def streams(self) -> tuple[BronzeStream, ...]:
         """Every stream, in load order: the manifest first, so the files a run
         lands are never in Bronze before the manifest that lists them."""
-        return (self.manifest, self.companyfacts, self.submissions)
+        return (
+            self.manifest,
+            self.companyfacts,
+            self.submissions,
+            self.esef_index,
+            self.esef_xbrl_json,
+        )
+
+    @property
+    def file_streams(self) -> tuple[BronzeStream, ...]:
+        """The streams of landed files, whole (every one but the manifest)."""
+        return tuple(s for s in self.streams if s.kind is not FileKind.MANIFEST)
 
 
 class BronzeResult(BaseModel):

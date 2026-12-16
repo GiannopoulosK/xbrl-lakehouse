@@ -5,7 +5,7 @@ from xbrl_lakehouse.quality.schemas import Layer, RuleSpec, Severity
 
 
 class LandedFileRules:
-    """Checks on a landed EDGAR file: a Bronze row joined to the manifest's upload
+    """Checks on a landed file: a Bronze file row joined to the manifest's upload
     record for the same path (manifest_sha256, null when there is none)."""
 
     @staticmethod
@@ -92,26 +92,26 @@ class BronzeRule:
 LANDED_FILE_RULES = (
     BronzeRule.warning(
         rule_id="file_without_manifest_record",
-        table_name="bronze.edgar_*",
+        table_name="bronze.edgar_*, bronze.esef_*",
         description="Every landed file has an uploaded record in a run manifest",
         check=LandedFileRules.without_manifest_record,
     ),
     BronzeRule.warning(
         rule_id="file_hash_mismatch",
-        table_name="bronze.edgar_*",
+        table_name="bronze.edgar_*, bronze.esef_*",
         description="A landed file's SHA-256 is the one its manifest record states",
         check=LandedFileRules.hash_mismatch,
     ),
     BronzeRule.warning(
         rule_id="content_not_utf8",
-        table_name="bronze.edgar_*",
+        table_name="bronze.edgar_*, bronze.esef_*",
         description="A landed file is valid UTF-8, so Bronze keeps its text",
         check=LandedFileRules.content_not_utf8,
     ),
     BronzeRule.warning(
         rule_id="path_outside_layout",
-        table_name="bronze.edgar_*",
-        description="A landed file's path gives its dataset, CIK, date and run (ADR 3)",
+        table_name="bronze.edgar_*, bronze.esef_*",
+        description="A landed file's path gives its dataset, entity, date and run (ADR 3)",
         check=LandedFileRules.path_outside_layout,
     ),
 )

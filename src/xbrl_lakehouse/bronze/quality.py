@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Sequence
+from functools import reduce
 
 from pyspark.sql import DataFrame, SparkSession, Window, functions as sf
 
@@ -38,8 +39,8 @@ class BronzeQualityChecker:
         self._config = config
 
     @staticmethod
-    def landed_files(*, edgar: DataFrame, manifest: DataFrame) -> DataFrame:
-        """Bronze EDGAR rows, with manifest_sha256: the hash in the upload record
+    def landed_files(*, files: DataFrame, manifest: DataFrame) -> DataFrame:
+        """Bronze file rows, EDGAR and ESEF, with manifest_sha256: the hash in the upload record
         for the same path, null when no manifest has one."""
         uploads = (
             manifest.where(sf.col("status") == FileStatus.UPLOADED.value)
@@ -47,7 +48,7 @@ class BronzeQualityChecker:
             .agg(sf.min("sha256").alias("manifest_sha256"))
         )
         return (
-            edgar.join(uploads, edgar["file_path"] == uploads["path"], "left")
+            files.join(uploads, files["file_path"] == uploads["path"], "left")
             .drop("path")
             .withColumn("subject", sf.col("file_path"))
         )
@@ -95,15 +96,15 @@ class BronzeQualityChecker:
 
     @staticmethod
     def checks(
-        *, edgar: DataFrame, manifest: DataFrame, fsds: DataFrame
+        *, files: DataFrame, manifest: DataFrame, fsds: DataFrame
     ) -> list[tuple[DataFrame, Sequence[Rule]]]:
         """Each row set with the rules that run on it. The landed-file rules read
         file content, so they cover the JSON files; a data sets quarter (fsds,
         bronze.edgar_fsds rows) counts only as loaded."""
-        loaded_paths = edgar.select("file_path").unionByName(fsds.select("file_path"))
+        loaded_paths = files.select("file_path").unionByName(fsds.select("file_path"))
         return [
             (
-                BronzeQualityChecker.landed_files(edgar=edgar, manifest=manifest),
+                BronzeQualityChecker.landed_files(files=files, manifest=manifest),
                 LANDED_FILE_RULES,
             ),
             (
@@ -117,11 +118,11 @@ class BronzeQualityChecker:
 
     @staticmethod
     def results(
-        *, edgar: DataFrame, manifest: DataFrame, fsds: DataFrame
+        *, files: DataFrame, manifest: DataFrame, fsds: DataFrame
     ) -> list[RuleResult]:
         results: list[RuleResult] = []
         for rows, rules in BronzeQualityChecker.checks(
-            edgar=edgar, manifest=manifest, fsds=fsds
+            files=files, manifest=manifest, fsds=fsds
         ):
             results += QualityRunner.count(rows=rows, rules=rules)
         return results
@@ -130,15 +131,19 @@ class BronzeQualityChecker:
         """Check the Bronze tables, log each failing rule with a few examples,
         and append the results to ops.dq_results."""
         config = self._config
-        edgar = self._spark.table(config.companyfacts.table).unionByName(
-            self._spark.table(config.submissions.table)
+        # A table is missing only if its stream has never run on this target.
+        for stream in config.file_streams:
+            stream.definition.create(spark=self._spark, full_name=stream.table)
+        files = reduce(
+            DataFrame.unionByName,
+            (self._spark.table(s.table) for s in config.file_streams),
         )
         manifest = self._spark.table(config.manifest.table)
         # Missing only if the data sets loader has never run on this target.
         EDGAR_FSDS.create(spark=self._spark, full_name=config.fsds_table)
         fsds = self._spark.table(config.fsds_table)
         results: list[RuleResult] = []
-        for rows, rules in self.checks(edgar=edgar, manifest=manifest, fsds=fsds):
+        for rows, rules in self.checks(files=files, manifest=manifest, fsds=fsds):
             counted = QualityRunner.count(rows=rows, rules=rules)
             results += counted
             for rule, result in zip(rules, counted, strict=True):

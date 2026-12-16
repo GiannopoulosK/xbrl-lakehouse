@@ -13,12 +13,15 @@ from pyspark.sql.types import (
 )
 
 from tests.spark.conftest import (
+    ESEF_FIXTURES,
+    ESEF_RUN,
     FIXTURES,
     RUN,
     Landing,
     column_types,
     created_table,
     edgar_rows,
+    esef_rows,
     manifest_rows,
     unfrozen_history_files,
 )
@@ -27,6 +30,8 @@ from xbrl_lakehouse.bronze.service import BronzeLoader
 from xbrl_lakehouse.bronze.tables import (
     EDGAR_COMPANYFACTS,
     EDGAR_SUBMISSIONS,
+    ESEF_INDEX,
+    ESEF_XBRL_JSON,
     INGEST_MANIFEST,
 )
 from xbrl_lakehouse.ingest.schemas import IngestRun
@@ -140,6 +145,63 @@ def test_unexpected_files_are_kept_with_null_parts(
     assert invalid.dataset == "companyfacts"
 
 
+# The ESEF reports the fixture downloader keeps, one per company and year.
+ESEF_REPORTS = sorted(p.name for p in ESEF_FIXTURES.glob("xbrl_json_*.json"))
+ESEF_INDEXES = sorted(p.name for p in ESEF_FIXTURES.glob("index_*.json"))
+
+
+def test_esef_transform_writes_exactly_the_table_columns(
+    spark: SparkSession, esef_landing: Landing
+) -> None:
+    files = column_types(schema=esef_rows(spark=spark, root=esef_landing.root).schema)
+
+    assert files == column_types(schema=created_table(spark=spark, table=ESEF_INDEX))
+    assert files == column_types(
+        schema=created_table(spark=spark, table=ESEF_XBRL_JSON)
+    )
+
+
+def test_every_landed_esef_file_is_one_row_with_its_entity(
+    spark: SparkSession, esef_landing: Landing
+) -> None:
+    rows = esef_rows(spark=spark, root=esef_landing.root).collect()
+
+    by_name = {Path(r.file_path).name: r for r in rows}
+    assert sorted(by_name) == sorted(ESEF_INDEXES + ESEF_REPORTS)
+    assert {r.ingest_run_id for r in rows} == {ESEF_RUN.run_id}
+    index = by_name["index_filings-2025.json"]
+    assert (index.dataset, index.entity_id) == ("index", "all")
+    kone = by_name["xbrl_json_2138001CNF45JP5XZK38-2025-12-31-ESEF-FI-0.json"]
+    assert (kone.dataset, kone.entity_id) == ("xbrl_json", "2138001CNF45JP5XZK38")
+    for row in rows:
+        original = (ESEF_FIXTURES / Path(row.file_path).name).read_bytes()
+        assert row.content == original.decode("utf-8")
+
+
+def test_esef_rows_match_their_manifest_records(
+    spark: SparkSession, esef_landing: Landing
+) -> None:
+    files = esef_rows(spark=spark, root=esef_landing.root).alias("f")
+    manifest = manifest_rows(spark=spark, root=esef_landing.root).alias("m")
+
+    rows = (
+        files.join(manifest, sf.col("f.file_path") == sf.col("m.path"), "left")
+        .select("f.file_path", "f.sha256", "m.sha256", "f.entity_id", "m.entity_id")
+        .collect()
+    )
+
+    assert len(rows) == len(ESEF_INDEXES) + len(ESEF_REPORTS)
+    for file_path, bronze_sha, manifest_sha, bronze_entity, manifest_entity in rows:
+        assert bronze_sha == manifest_sha, file_path
+        assert bronze_entity == manifest_entity, file_path
+    # Interim reports are in the index but never downloaded; years without an
+    # index file are not failures.
+    statuses = {
+        r.status for r in manifest_rows(spark=spark, root=esef_landing.root).collect()
+    }
+    assert statuses == {"uploaded"}
+
+
 class LocalBronzeLoader(BronzeLoader):
     """BronzeLoader with Spark's own file source instead of Auto Loader, which
     exists only on Databricks. The rest of the stream (transform, checkpoint,
@@ -180,43 +242,56 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     downloads = files + QUARTERS + failed
     companyfacts = sum(1 for f in FIXTURE_FILES if f.startswith("companyfacts_"))
 
-    streams = (config.manifest, config.companyfacts, config.submissions)
+    esef = len(ESEF_INDEXES) + len(ESEF_REPORTS)
 
     def table_rows() -> dict[str, int]:
-        return {s.name: spark.table(s.table).count() for s in streams}
+        return {s.name: spark.table(s.table).count() for s in config.streams}
 
     landing.ingest(run=RUN)
+    landing.ingest_esef(run=ESEF_RUN)
     first = loader.load().rows
     after_first = table_rows()
     second = loader.load().rows
     after_second = table_rows()
-    # Same content again: the downloader writes only a manifest of unchanged files.
+    # Same content again: the downloaders write only manifests of unchanged files.
     later = IngestRun(
         run_id="20261215T090000Z-fixture2",
         started_at=datetime(2026, 12, 15, 9, 0, tzinfo=UTC),
     )
     landing.ingest(run=later)
+    landing.ingest_esef(
+        run=IngestRun(
+            run_id="20261215T090500Z-esef2",
+            started_at=datetime(2026, 12, 15, 9, 5, tzinfo=UTC),
+        )
+    )
     third = loader.load().rows
     after_third = table_rows()
 
     assert first == {
-        "ingest_manifest": downloads,
+        "ingest_manifest": downloads + esef,
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
+        "esef_index": len(ESEF_INDEXES),
+        "esef_xbrl_json": len(ESEF_REPORTS),
     }
     # The counts the loader reports are the rows the tables gained.
     assert after_first == first
     assert second == dict.fromkeys(first, 0)
     assert after_second == after_first
     assert third == {
-        "ingest_manifest": downloads,
+        "ingest_manifest": downloads + esef,
         "edgar_companyfacts": 0,
         "edgar_submissions": 0,
+        "esef_index": 0,
+        "esef_xbrl_json": 0,
     }
     assert after_third == {
-        "ingest_manifest": 2 * downloads,
+        "ingest_manifest": 2 * (downloads + esef),
         "edgar_companyfacts": companyfacts,
         "edgar_submissions": files - companyfacts,
+        "esef_index": len(ESEF_INDEXES),
+        "esef_xbrl_json": len(ESEF_REPORTS),
     }
     edgar = spark.table(config.companyfacts.table).union(
         spark.table(config.submissions.table)
@@ -224,7 +299,7 @@ def test_each_file_loads_once(spark: SparkSession, tmp_path: Path) -> None:
     assert edgar.select("file_path").distinct().count() == files
     statuses = spark.table(config.manifest.table).groupBy("status").count().collect()
     assert {r["status"]: r["count"] for r in statuses} == {
-        "uploaded": files + QUARTERS,
-        "unchanged": files + QUARTERS,
+        "uploaded": files + QUARTERS + esef,
+        "unchanged": files + QUARTERS + esef,
         "failed": 2 * failed,
     }

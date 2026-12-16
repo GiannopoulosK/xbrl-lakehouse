@@ -70,6 +70,10 @@ yearly index files (one request per year, conditional).
   LEI. The other copies are recorded with a new manifest status, `skipped`, with
   their hash and Last-Modified but no path, so later runs ask for them only if
   they changed.
+- **Bronze.** Two streams like the EDGAR ones (ADR 5), one row per file, kept
+  whole: `bronze.esef_index` and `bronze.esef_xbrl_json`, with the same columns.
+  `entity_id` is the LEI at the start of the filing ID, or `all` for an index
+  file. The landed-file quality rules cover both.
 - **xBRL-JSON only.** Report packages wait for Phase 4 (iXBRL lineage), which needs
   them.
 - **Client.** `integrations/xbrl_filings/` follows the SEC layout and uses the

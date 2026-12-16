@@ -13,7 +13,7 @@ from xbrl_lakehouse.bronze.schemas import (
 from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.common.delta import DeltaHistory
 from xbrl_lakehouse.common.landing import LandingLayout
-from xbrl_lakehouse.common.schemas import EdgarDataset, Source
+from xbrl_lakehouse.common.schemas import EdgarDataset, EsefDataset, Source
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ class BronzeLoader:
     streams with an availableNow trigger, which only run on Databricks.
 
     Files are kept whole: one row per file, with its text and SHA-256. Parsing is
-    Silver's job.
+    Silver's job. EDGAR and ESEF files have the same columns.
     """
 
     RESCUED_COLUMN = "_rescued_data"
@@ -34,6 +34,11 @@ class BronzeLoader:
         source=Source.EDGAR, datasets=EdgarDataset
     )
     CIK_PATTERN = r"^CIK(\d{10})"
+    ESEF_PATH_PATTERN = LandingLayout.file_pattern(
+        source=Source.ESEF, datasets=EsefDataset
+    )
+    # A filing ID starts with the LEI (FILING_ID_PATTERN).
+    LEI_PATTERN = r"^([A-Z0-9]{18}[0-9]{2})-"
 
     def __init__(self, *, spark: SparkSession, config: BronzeConfig) -> None:
         self._spark = spark
@@ -53,8 +58,39 @@ class BronzeLoader:
 
     @staticmethod
     def edgar_files(*, raw: DataFrame) -> DataFrame:
+        """Rows of a binaryFile read of EDGAR files as Bronze rows (landed_files),
+        with the CIK of the file name."""
+        return BronzeLoader.landed_files(
+            raw=raw,
+            path_pattern=BronzeLoader.EDGAR_PATH_PATTERN,
+            entity_pattern=BronzeLoader.CIK_PATTERN,
+        )
+
+    @staticmethod
+    def esef_files(*, raw: DataFrame) -> DataFrame:
+        """Rows of a binaryFile read of ESEF files as Bronze rows (landed_files),
+        with the LEI of the filing ID in the file name; an index file covers every
+        entity (ADR 13)."""
+        files = BronzeLoader.landed_files(
+            raw=raw,
+            path_pattern=BronzeLoader.ESEF_PATH_PATTERN,
+            entity_pattern=BronzeLoader.LEI_PATTERN,
+        )
+        return files.withColumn(
+            "entity_id",
+            sf.when(
+                sf.col("dataset") == EsefDataset.INDEX.value,
+                sf.lit(LandingLayout.ALL_ENTITIES),
+            ).otherwise(sf.col("entity_id")),
+        )
+
+    @staticmethod
+    def landed_files(
+        *, raw: DataFrame, path_pattern: str, entity_pattern: str
+    ) -> DataFrame:
         """Rows of a binaryFile read (path, modificationTime, length, content) as
-        Bronze EDGAR rows.
+        Bronze file rows: path_pattern is a LandingLayout.file_pattern, and
+        entity_pattern's first group finds the entity in the file name.
 
         Parts of the path that do not match the landing layout are null, and so is
         the content of a file that is not valid UTF-8. Neither stops the load: the
@@ -64,17 +100,17 @@ class BronzeLoader:
 
         def part(*, group: int) -> Column:
             return sf.nullif(
-                sf.regexp_extract(path, BronzeLoader.EDGAR_PATH_PATTERN, group),
+                sf.regexp_extract(path, path_pattern, group),
                 sf.lit(""),
             )
 
-        cik = sf.regexp_extract(
-            part(group=LandingLayout.NAME_GROUP), BronzeLoader.CIK_PATTERN, 1
+        entity = sf.regexp_extract(
+            part(group=LandingLayout.NAME_GROUP), entity_pattern, 1
         )
         return raw.select(
             path.alias("file_path"),
             part(group=LandingLayout.DATASET_GROUP).alias("dataset"),
-            sf.nullif(cik, sf.lit("")).alias("entity_id"),
+            sf.nullif(entity, sf.lit("")).alias("entity_id"),
             sf.try_to_date(part(group=LandingLayout.INGEST_DATE_GROUP)).alias(
                 "ingest_date"
             ),
@@ -123,6 +159,7 @@ class BronzeLoader:
     READERS: dict[FileKind, tuple[str, BronzeTransform, StructType | None]] = {
         FileKind.MANIFEST: ("json", manifest, MANIFEST_SCHEMA),
         FileKind.EDGAR_FILE: ("binaryFile", edgar_files, None),
+        FileKind.ESEF_FILE: ("binaryFile", esef_files, None),
     }
 
     def _run(self, *, stream: BronzeStream) -> int:

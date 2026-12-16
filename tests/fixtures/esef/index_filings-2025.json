@@ -1,0 +1,624 @@
+{
+ "data": [
+  {
+   "type": "filing",
+   "id": "16935",
+   "attributes": {
+    "period_end": "2025-02-11",
+    "country": "GB",
+    "fxo_id": "21380081EP12LC86CB82-2025-02-11-ESEF-GB-0",
+    "date_added": "2025-02-25 09:21:05.446898",
+    "processed": "2025-02-25 09:39:17.010320",
+    "published": null,
+    "sha256": "e4f6c296ec5cc8abcdcf73d20faa778c756304cae548d3ddaf9da5cad17d47d4",
+    "viewer_url": "/21380081EP12LC86CB82/2025-02-11/ESEF/GB/0/21380081EP12LC86CB82-2024-12-31/reports/ixbrlviewer.html",
+    "package_url": "/21380081EP12LC86CB82/2025-02-11/ESEF/GB/0/21380081EP12LC86CB82-2024-12-31.zip",
+    "report_url": "/21380081EP12LC86CB82/2025-02-11/ESEF/GB/0/21380081EP12LC86CB82-2024-12-31/reports/21380081EP12LC86CB82-2024-12-31-T01.xhtml",
+    "json_url": "/21380081EP12LC86CB82/2025-02-11/ESEF/GB/0/21380081EP12LC86CB82-2024-12-31-T01.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/21380081EP12LC86CB82"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2837"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/16935/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/16935"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "17261",
+   "attributes": {
+    "period_end": "2025-01-04",
+    "country": "GB",
+    "fxo_id": "635400SRMCBHVMSKJS84-2025-01-04-ESEF-GB-0",
+    "date_added": "2025-03-18 17:35:31.852527",
+    "processed": "2025-03-20 10:36:02.396497",
+    "published": null,
+    "sha256": "94382b18c109a8c423ec64c50ce17a53fe769f07ba7d5c126b41422bc7558989",
+    "viewer_url": "/635400SRMCBHVMSKJS84/2025-01-04/ESEF/GB/0/635400SRMCBHVMSKJS84-2025-01-04/reports/ixbrlviewer.html",
+    "package_url": "/635400SRMCBHVMSKJS84/2025-01-04/ESEF/GB/0/635400SRMCBHVMSKJS84-2025-01-04.zip",
+    "report_url": "/635400SRMCBHVMSKJS84/2025-01-04/ESEF/GB/0/635400SRMCBHVMSKJS84-2025-01-04/reports/635400SRMCBHVMSKJS84-2025-01-04-T01.xhtml",
+    "json_url": "/635400SRMCBHVMSKJS84/2025-01-04/ESEF/GB/0/635400SRMCBHVMSKJS84-2025-01-04-T01.json",
+    "error_count": 0,
+    "warning_count": 1,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/635400SRMCBHVMSKJS84"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2693"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/17261/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/17261"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "17271",
+   "attributes": {
+    "period_end": "2025-02-13",
+    "country": "GB",
+    "fxo_id": "549300MKFYEKVRWML317-2025-02-13-ESEF-GB-0",
+    "date_added": "2025-03-18 17:36:00.536668",
+    "processed": "2025-03-20 10:42:04.601582",
+    "published": null,
+    "sha256": "071ae680a5979705ed010890566dba4cf4d367f4850cf8a1d263634597191345",
+    "viewer_url": "/549300MKFYEKVRWML317/2025-02-13/ESEF/GB/0/549300MKFYEKVRWML317-2024-12-31/reports/ixbrlviewer.html",
+    "package_url": "/549300MKFYEKVRWML317/2025-02-13/ESEF/GB/0/549300MKFYEKVRWML317-2024-12-31.zip",
+    "report_url": "/549300MKFYEKVRWML317/2025-02-13/ESEF/GB/0/549300MKFYEKVRWML317-2024-12-31/reports/549300MKFYEKVRWML317-2024-12-31-T01.html",
+    "json_url": "/549300MKFYEKVRWML317/2025-02-13/ESEF/GB/0/549300MKFYEKVRWML317-2024-12-31-T01.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/549300MKFYEKVRWML317"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2553"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/17271/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/17271"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "19340",
+   "attributes": {
+    "period_end": "2025-03-31",
+    "country": "DK",
+    "fxo_id": "549300DAQ1CVT6CXN342-2025-03-31-ESEF-DK-0",
+    "date_added": "2025-05-13 14:47:43.245286",
+    "processed": "2025-05-13 15:47:37.424610",
+    "published": null,
+    "sha256": "bfb01a59750822cc8b6d702d313220c6544384be1ad8635104a2de5f80244bdf",
+    "viewer_url": "/549300DAQ1CVT6CXN342/2025-03-31/ESEF/DK/0/NOVO-2025-03-31-en/reports/ixbrlviewer.html",
+    "package_url": "/549300DAQ1CVT6CXN342/2025-03-31/ESEF/DK/0/NOVO-2025-03-31-en.zip",
+    "report_url": "/549300DAQ1CVT6CXN342/2025-03-31/ESEF/DK/0/NOVO-2025-03-31-en/reports/NOVO-2025-03-31-en.xhtml",
+    "json_url": "/549300DAQ1CVT6CXN342/2025-03-31/ESEF/DK/0/NOVO-2025-03-31-en.json",
+    "error_count": 0,
+    "warning_count": 1,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/549300DAQ1CVT6CXN342"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2347"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/19340/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/19340"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "20240",
+   "attributes": {
+    "period_end": "2025-06-30",
+    "country": "DK",
+    "fxo_id": "5299001O0WJQYB5GYZ19-2025-06-30-ESEF-DK-0",
+    "date_added": "2025-08-21 10:31:03.943744",
+    "processed": "2025-08-21 11:07:34.040160",
+    "published": null,
+    "sha256": "0ab6e78a077b063fd15a8d76444435148a84b029eeb77f5d1431ecc03aa462ae",
+    "viewer_url": "/5299001O0WJQYB5GYZ19/2025-06-30/ESEF/DK/0/CARLSBERG-2025-06-30-en/reports/ixbrlviewer.html",
+    "package_url": "/5299001O0WJQYB5GYZ19/2025-06-30/ESEF/DK/0/CARLSBERG-2025-06-30-en.zip",
+    "report_url": "/5299001O0WJQYB5GYZ19/2025-06-30/ESEF/DK/0/CARLSBERG-2025-06-30-en/reports/CARLSBERG-2025-06-30-en.xhtml",
+    "json_url": "/5299001O0WJQYB5GYZ19/2025-06-30/ESEF/DK/0/CARLSBERG-2025-06-30-en.json",
+    "error_count": 0,
+    "warning_count": 2,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/5299001O0WJQYB5GYZ19"
+     },
+     "data": {
+      "type": "entity",
+      "id": "3067"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/20240/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/20240"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "20244",
+   "attributes": {
+    "period_end": "2025-06-30",
+    "country": "DK",
+    "fxo_id": "549300DAQ1CVT6CXN342-2025-06-30-ESEF-DK-0",
+    "date_added": "2025-08-21 10:31:07.998656",
+    "processed": "2025-08-21 11:09:00.294663",
+    "published": null,
+    "sha256": "93e158024f1b17398967c397d25da91a91557a86845b6efb8ae7c67a9f6795ec",
+    "viewer_url": "/549300DAQ1CVT6CXN342/2025-06-30/ESEF/DK/0/NOVO-2025-06-30-0-en/reports/ixbrlviewer.html",
+    "package_url": "/549300DAQ1CVT6CXN342/2025-06-30/ESEF/DK/0/NOVO-2025-06-30-0-en.zip",
+    "report_url": "/549300DAQ1CVT6CXN342/2025-06-30/ESEF/DK/0/NOVO-2025-06-30-0-en/reports/NOVO-2025-06-30-0-en.xhtml",
+    "json_url": "/549300DAQ1CVT6CXN342/2025-06-30/ESEF/DK/0/NOVO-2025-06-30-0-en.json",
+    "error_count": 0,
+    "warning_count": 1,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/549300DAQ1CVT6CXN342"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2347"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/20244/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/20244"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "21240",
+   "attributes": {
+    "period_end": "2025-09-30",
+    "country": "DK",
+    "fxo_id": "549300DAQ1CVT6CXN342-2025-09-30-ESEF-DK-0",
+    "date_added": "2025-11-18 10:20:56.242987",
+    "processed": "2025-11-18 10:48:11.706654",
+    "published": null,
+    "sha256": "9847bbed6643ec94644da64ee714328939fc3c14193de5f30f60747c6a878784",
+    "viewer_url": "/549300DAQ1CVT6CXN342/2025-09-30/ESEF/DK/0/NOVO-2025-09-30-en/reports/ixbrlviewer.html",
+    "package_url": "/549300DAQ1CVT6CXN342/2025-09-30/ESEF/DK/0/NOVO-2025-09-30-en.zip",
+    "report_url": "/549300DAQ1CVT6CXN342/2025-09-30/ESEF/DK/0/NOVO-2025-09-30-en/reports/NOVO-2025-09-30-en.xhtml",
+    "json_url": "/549300DAQ1CVT6CXN342/2025-09-30/ESEF/DK/0/NOVO-2025-09-30-en.json",
+    "error_count": 0,
+    "warning_count": 4,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/549300DAQ1CVT6CXN342"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2347"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/21240/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/21240"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "23635",
+   "attributes": {
+    "period_end": "2025-12-31",
+    "country": "NL",
+    "fxo_id": "724500K5PTPSST86UQ23-2025-12-31-ESEF-NL-0",
+    "date_added": "2026-02-17 12:29:25.535502",
+    "processed": "2026-02-17 13:49:54.471797",
+    "published": "2026-02-11 12:35:22",
+    "sha256": "2fd0a7930ce9f8df97837fd89fc54251a1b0d121f5f395f05d74b6f16f9b2715",
+    "viewer_url": "/724500K5PTPSST86UQ23/2025-12-31/ESEF/NL/0/heia-2025-12-31-en/reports/ixbrlviewer.html",
+    "package_url": "/724500K5PTPSST86UQ23/2025-12-31/ESEF/NL/0/724500K5PTPSST86UQ23-2025-12-31.xbri",
+    "report_url": "/724500K5PTPSST86UQ23/2025-12-31/ESEF/NL/0/heia-2025-12-31-en/reports/heia-2025-12-31-en.xhtml",
+    "json_url": "/724500K5PTPSST86UQ23/2025-12-31/ESEF/NL/0/heia-2025-12-31-en.json",
+    "error_count": 0,
+    "warning_count": 2,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/724500K5PTPSST86UQ23"
+     },
+     "data": {
+      "type": "entity",
+      "id": "1993"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/23635/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/23635"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "23652",
+   "attributes": {
+    "period_end": "2025-12-31",
+    "country": "FI",
+    "fxo_id": "2138001CNF45JP5XZK38-2025-12-31-ESEF-FI-0",
+    "date_added": "2026-02-17 12:30:02.281973",
+    "processed": "2026-02-17 13:56:56.952625",
+    "published": "2026-02-06 06:40:31",
+    "sha256": "5d01c8932f7c2958e53dad62704357b245f70a5e4233aa6f6b8376e2dd56675b",
+    "viewer_url": "/2138001CNF45JP5XZK38/2025-12-31/ESEF/FI/0/2138001CNF45JP5XZK38-2025-12-31-en/reports/ixbrlviewer.html",
+    "package_url": "/2138001CNF45JP5XZK38/2025-12-31/ESEF/FI/0/2138001CNF45JP5XZK38-2025-12-31-en.zip",
+    "report_url": "/2138001CNF45JP5XZK38/2025-12-31/ESEF/FI/0/2138001CNF45JP5XZK38-2025-12-31-en/reports/2138001CNF45JP5XZK38-2025-12-31-en.xhtml",
+    "json_url": "/2138001CNF45JP5XZK38/2025-12-31/ESEF/FI/0/2138001CNF45JP5XZK38-2025-12-31-en.json",
+    "error_count": 0,
+    "warning_count": 0,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/2138001CNF45JP5XZK38"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2499"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/23652/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/23652"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "24143",
+   "attributes": {
+    "period_end": "2025-12-31",
+    "country": "DK",
+    "fxo_id": "5299001O0WJQYB5GYZ19-2025-12-31-ESEF-DK-0",
+    "date_added": "2026-03-24 16:20:03.939126",
+    "processed": "2026-03-24 17:35:23.554013",
+    "published": null,
+    "sha256": "1cbe5e0e9fd97dab406a6aea2485cb3d04c10b552a0c7e086e9ff68cd97d2aa8",
+    "viewer_url": "/5299001O0WJQYB5GYZ19/2025-12-31/ESEF/DK/0/Carlsberg-2025-12-31-en/reports/ixbrlviewer.html",
+    "package_url": "/5299001O0WJQYB5GYZ19/2025-12-31/ESEF/DK/0/5299001O0WJQYB5GYZ19-2025-12-31.zip",
+    "report_url": "/5299001O0WJQYB5GYZ19/2025-12-31/ESEF/DK/0/Carlsberg-2025-12-31-en/reports/Carlsberg-2025-12-31-en.xhtml",
+    "json_url": "/5299001O0WJQYB5GYZ19/2025-12-31/ESEF/DK/0/Carlsberg-2025-12-31-en.json",
+    "error_count": 0,
+    "warning_count": 4,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/5299001O0WJQYB5GYZ19"
+     },
+     "data": {
+      "type": "entity",
+      "id": "3067"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/24143/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/24143"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "24224",
+   "attributes": {
+    "period_end": "2025-12-31",
+    "country": "GB",
+    "fxo_id": "529900S21EQ1BO4ESM68-2025-12-31-ESEF-GB-0",
+    "date_added": "2026-04-07 12:01:28.224396",
+    "processed": "2026-04-07 13:40:54.656891",
+    "published": null,
+    "sha256": "2a930b78db6a92408ff41a191589ca7bb1d4cdde48410d187e89f84c3ca01399",
+    "viewer_url": "/529900S21EQ1BO4ESM68/2025-12-31/ESEF/GB/0/529900S21EQ1BO4ESM68-2025-12-31/reports/ixbrlviewer.html",
+    "package_url": "/529900S21EQ1BO4ESM68/2025-12-31/ESEF/GB/0/529900S21EQ1BO4ESM68-2025-12-31.zip",
+    "report_url": "/529900S21EQ1BO4ESM68/2025-12-31/ESEF/GB/0/529900S21EQ1BO4ESM68-2025-12-31/reports/529900S21EQ1BO4ESM68-2025-12-31.xhtml",
+    "json_url": "/529900S21EQ1BO4ESM68/2025-12-31/ESEF/GB/0/529900S21EQ1BO4ESM68-2025-12-31.json",
+    "error_count": 0,
+    "warning_count": 3,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/529900S21EQ1BO4ESM68"
+     },
+     "data": {
+      "type": "entity",
+      "id": "3086"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/24224/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/24224"
+   }
+  },
+  {
+   "type": "filing",
+   "id": "24266",
+   "attributes": {
+    "period_end": "2025-12-31",
+    "country": "DK",
+    "fxo_id": "549300DAQ1CVT6CXN342-2025-12-31-ESEF-DK-0",
+    "date_added": "2026-04-07 12:04:07.720664",
+    "processed": "2026-04-07 14:03:08.268843",
+    "published": null,
+    "sha256": "98a7dd83b7b040d0829f8a9befd951fb981681d50bcb9165352f0d8f4c4089d7",
+    "viewer_url": "/549300DAQ1CVT6CXN342/2025-12-31/ESEF/DK/0/NOVO-2025-12-31-1-en/reports/ixbrlviewer.html",
+    "package_url": "/549300DAQ1CVT6CXN342/2025-12-31/ESEF/DK/0/NOVO-2025-12-31-1-en.zip",
+    "report_url": "/549300DAQ1CVT6CXN342/2025-12-31/ESEF/DK/0/NOVO-2025-12-31-1-en/reports/NOVO-2025-12-31-1-en.xhtml",
+    "json_url": "/549300DAQ1CVT6CXN342/2025-12-31/ESEF/DK/0/NOVO-2025-12-31-1-en.json",
+    "error_count": 0,
+    "warning_count": 2,
+    "inconsistency_count": 0
+   },
+   "relationships": {
+    "entity": {
+     "links": {
+      "related": "/api/entities/549300DAQ1CVT6CXN342"
+     },
+     "data": {
+      "type": "entity",
+      "id": "2347"
+     }
+    },
+    "validation_messages": {
+     "links": {
+      "related": "/api/filings/24266/validation_messages"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/filings/24266"
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "entity",
+   "id": "2837",
+   "attributes": {
+    "identifier": "21380081EP12LC86CB82",
+    "name": "HSBC UK BANK PLC"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/21380081EP12LC86CB82/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/21380081EP12LC86CB82"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "2693",
+   "attributes": {
+    "identifier": "635400SRMCBHVMSKJS84",
+    "name": "Glanbia plc"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/635400SRMCBHVMSKJS84/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/635400SRMCBHVMSKJS84"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "2553",
+   "attributes": {
+    "identifier": "549300MKFYEKVRWML317",
+    "name": "UNILEVER PLC"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/549300MKFYEKVRWML317/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/549300MKFYEKVRWML317"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "2347",
+   "attributes": {
+    "identifier": "549300DAQ1CVT6CXN342",
+    "name": "NOVO NORDISK A/S"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/549300DAQ1CVT6CXN342/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/549300DAQ1CVT6CXN342"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "3067",
+   "attributes": {
+    "identifier": "5299001O0WJQYB5GYZ19",
+    "name": "CARLSBERG A/S"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/5299001O0WJQYB5GYZ19/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/5299001O0WJQYB5GYZ19"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "1993",
+   "attributes": {
+    "identifier": "724500K5PTPSST86UQ23",
+    "name": "Heineken N.V."
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/724500K5PTPSST86UQ23/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/724500K5PTPSST86UQ23"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "2499",
+   "attributes": {
+    "identifier": "2138001CNF45JP5XZK38",
+    "name": "KONE OYJ"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/2138001CNF45JP5XZK38/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/2138001CNF45JP5XZK38"
+   }
+  },
+  {
+   "type": "entity",
+   "id": "3086",
+   "attributes": {
+    "identifier": "529900S21EQ1BO4ESM68",
+    "name": "TotalEnergies SE"
+   },
+   "relationships": {
+    "filings": {
+     "links": {
+      "related": "/api/entities/529900S21EQ1BO4ESM68/filings"
+     }
+    }
+   },
+   "links": {
+    "self": "/api/entities/529900S21EQ1BO4ESM68"
+   }
+  }
+ ],
+ "meta": {
+  "count": 2825
+ },
+ "jsonapi": {
+  "version": "1.0"
+ }
+}

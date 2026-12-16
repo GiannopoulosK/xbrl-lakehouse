@@ -1,0 +1,4419 @@
+{
+ "documentInfo": {
+  "documentType": "https://xbrl.org/2021/xbrl-json",
+  "features": {
+   "xbrl:canonicalValues": true
+  },
+  "namespaces": {
+   "CAR": "http://xbrl.carlsberggroup.com/2024-12-31",
+   "ifrs-full": "https://xbrl.ifrs.org/taxonomy/2022-03-24/ifrs-full",
+   "iso4217": "http://www.xbrl.org/2003/iso4217",
+   "scheme": "http://standards.iso.org/iso/17442",
+   "xbrl": "https://xbrl.org/2021",
+   "xbrli": "http://www.xbrl.org/2003/instance"
+  },
+  "linkTypes": {
+   "ftTyp_fact-footnote": "http://www.xbrl.org/2003/arcrole/fact-footnote"
+  },
+  "linkGroups": {
+   "ftGrp_default": "http://www.xbrl.org/2003/role/link"
+  },
+  "taxonomy": [
+   "http://xbrl.carlsberggroup.com/2024-12-31/Carlsberg-2024-12-31.xsd"
+  ]
+ },
+ "facts": {
+  "f1__s9__7__313": {
+   "value": "Denmark",
+   "dimensions": {
+    "concept": "ifrs-full:DomicileOfEntity",
+    "language": "en",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00"
+   }
+  },
+  "f1__s9__7__314": {
+   "value": "Brewing company",
+   "dimensions": {
+    "concept": "ifrs-full:DescriptionOfNatureOfEntitysOperationsAndPrincipalActivities",
+    "language": "en",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00"
+   }
+  },
+  "f1__s9__7__315": {
+   "value": "Denmark",
+   "dimensions": {
+    "concept": "ifrs-full:CountryOfIncorporation",
+    "language": "en",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00"
+   }
+  },
+  "f1__s3__4__5": {
+   "value": "75011000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Revenue",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__5": {
+   "value": "73585000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Revenue",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__6": {
+   "value": "40631000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CostOfSales",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__6": {
+   "value": "40753000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CostOfSales",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__7": {
+   "value": "34380000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:GrossProfit",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__7": {
+   "value": "32832000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:GrossProfit",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__8": {
+   "value": "19242000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:SellingExpenseAndDistributionCosts",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__8": {
+   "value": "18355000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:SellingExpenseAndDistributionCosts",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__9": {
+   "value": "4381000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:AdministrativeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__9": {
+   "value": "4077000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:AdministrativeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__10": {
+   "value": "38000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherOperatingIncomeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__10": {
+   "value": "124000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherOperatingIncomeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__11": {
+   "value": "616000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShareOfProfitLossOfAssociatesAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__11": {
+   "value": "581000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShareOfProfitLossOfAssociatesAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__12": {
+   "value": "11411000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__12": {
+   "value": "11105000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__13": {
+   "value": "-519000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:SpecialItemsIncomeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__13": {
+   "value": "-431000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:SpecialItemsIncomeExpense",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__14": {
+   "value": "959000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:FinanceIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__14": {
+   "value": "755000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:FinanceIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__15": {
+   "value": "1864000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:FinanceCosts",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__15": {
+   "value": "1599000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:FinanceCosts",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__16": {
+   "value": "9987000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossBeforeTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__16": {
+   "value": "9830000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossBeforeTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__17": {
+   "value": "1982000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__17": {
+   "value": "1859000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxExpenseContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__18": {
+   "value": "8005000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__18": {
+   "value": "7971000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__19": {
+   "value": "2258000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__19": {
+   "value": "-47748000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__20": {
+   "value": "10263000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__20": {
+   "value": "-39777000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__21": {
+   "value": "1147000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossAttributableToNoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__21": {
+   "value": "1011000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossAttributableToNoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__4__22": {
+   "value": "9116000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__5__22": {
+   "value": "-40788000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s3__3__23": {
+   "value": "20.0",
+   "decimals": 0,
+   "dimensions": {
+    "concept": "ifrs-full:ParValuePerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__23": {
+   "value": "68.7",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__23": {
+   "value": "-299.7",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__24": {
+   "value": "51.7",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShareFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__24": {
+   "value": "51.1",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShareFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__25": {
+   "value": "17.0",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShareFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__25": {
+   "value": "-350.8",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:BasicEarningsLossPerShareFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__3__26": {
+   "value": "20.0",
+   "decimals": 0,
+   "dimensions": {
+    "concept": "ifrs-full:ParValuePerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__26": {
+   "value": "68.6",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__26": {
+   "value": "-299.7",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__27": {
+   "value": "51.6",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__27": {
+   "value": "51.0",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__4__28": {
+   "value": "17.0",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShareFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s3__5__28": {
+   "value": "-350.7",
+   "decimals": 1,
+   "dimensions": {
+    "concept": "ifrs-full:DilutedEarningsLossPerShareFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s4__3__5": {
+   "value": "10263000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__5": {
+   "value": "-39777000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__6": {
+   "value": "-96000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__6": {
+   "value": "-73000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__7": {
+   "value": "-13000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxRelatingToComponentsOfOtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__7": {
+   "value": "28000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxRelatingToComponentsOfOtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__8": {
+   "value": "-83000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLossNetOfTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__8": {
+   "value": "-101000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLossNetOfTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__9": {
+   "value": "874000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxExchangeDifferencesOnTranslation",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__9": {
+   "value": "37781000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxExchangeDifferencesOnTranslation",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__10": {
+   "value": "2428000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossBeforeTaxHyperinflationAdjustments",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "CAR:OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossBeforeTaxHyperinflationAdjustments",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__11": {
+   "value": "2000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxCashFlowHedges",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__11": {
+   "value": "920000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeBeforeTaxCashFlowHedges",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__12": {
+   "value": "-30000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxRelatingToComponentsOfOtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__12": {
+   "value": "44000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxRelatingToComponentsOfOtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__13": {
+   "value": "3334000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossNetOfTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__13": {
+   "value": "38657000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossNetOfTax",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__14": {
+   "value": "3251000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__14": {
+   "value": "38556000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__15": {
+   "value": "13514000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__15": {
+   "value": "-1221000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__16": {
+   "value": "2138000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeAttributableToNoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__16": {
+   "value": "753000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeAttributableToNoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__17": {
+   "value": "11376000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__17": {
+   "value": "-1974000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__18": {
+   "value": "11256000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__18": {
+   "value": "6297000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeFromContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__19": {
+   "value": "2258000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__19": {
+   "value": "-7518000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncomeFromDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__3__20": {
+   "value": "13514000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s4__4__20": {
+   "value": "-1221000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__5": {
+   "value": "52387000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IntangibleAssetsAndGoodwill",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__5": {
+   "value": "49100000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IntangibleAssetsAndGoodwill",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__6": {
+   "value": "27050000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PropertyPlantAndEquipment",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__6": {
+   "value": "24405000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PropertyPlantAndEquipment",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__7": {
+   "value": "4674000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InvestmentsInAssociatesAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__7": {
+   "value": "5437000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InvestmentsInAssociatesAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__8": {
+   "value": "814000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__8": {
+   "value": "881000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__9": {
+   "value": "2056000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxAssetsNoncurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__9": {
+   "value": "1810000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxAssetsNoncurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__10": {
+   "value": "86981000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentAssets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__10": {
+   "value": "81633000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentAssets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__13": {
+   "value": "5953000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Inventories",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__13": {
+   "value": "5811000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Inventories",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__14": {
+   "value": "4940000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTradeReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__14": {
+   "value": "5102000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTradeReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__15": {
+   "value": "410000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxAssetsCurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__15": {
+   "value": "356000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxAssetsCurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__16": {
+   "value": "2258000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherCurrentReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__16": {
+   "value": "2476000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherCurrentReceivables",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__17": {
+   "value": "1185000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentPrepayments",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__17": {
+   "value": "835000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentPrepayments",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__18": {
+   "value": "59000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShorttermDepositsClassifiedAsCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__18": {
+   "value": "2236000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShorttermDepositsClassifiedAsCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__19": {
+   "value": "11542000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__19": {
+   "value": "13382000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__20": {
+   "value": "26347000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentAssets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__20": {
+   "value": "30198000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentAssets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__23": {
+   "value": "113328000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Assets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__23": {
+   "value": "111831000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Assets",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__26": {
+   "value": "2685000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IssuedCapital",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__26": {
+   "value": "2747000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IssuedCapital",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__27": {
+   "value": "-496000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherReserves",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__27": {
+   "value": "-2819000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherReserves",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__28": {
+   "value": "25582000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:RetainedEarnings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__28": {
+   "value": "23306000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:RetainedEarnings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__29": {
+   "value": "27771000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EquityAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__29": {
+   "value": "23234000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EquityAttributableToOwnersOfParent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__30": {
+   "value": "2841000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__30": {
+   "value": "2515000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncontrollingInterests",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__31": {
+   "value": "30612000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__31": {
+   "value": "25749000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__34": {
+   "value": "27392000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:LongtermBorrowings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__34": {
+   "value": "30763000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:LongtermBorrowings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__35": {
+   "value": "1304000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentProvisionsForEmployeeBenefits",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__35": {
+   "value": "1387000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentProvisionsForEmployeeBenefits",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__36": {
+   "value": "4744000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DeferredTaxLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__36": {
+   "value": "4823000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DeferredTaxLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__37": {
+   "value": "1736000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherLongtermProvisions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__37": {
+   "value": "1565000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherLongtermProvisions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__38": {
+   "value": "1495000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherNoncurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__38": {
+   "value": "314000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherNoncurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__39": {
+   "value": "36671000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__39": {
+   "value": "38852000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:NoncurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__42": {
+   "value": "10748000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShorttermBorrowings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__42": {
+   "value": "8338000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ShorttermBorrowings",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__43": {
+   "value": "23317000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:TradeAndOtherCurrentPayablesToTradeSuppliers",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__43": {
+   "value": "22159000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:TradeAndOtherCurrentPayablesToTradeSuppliers",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__44": {
+   "value": "1728000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CurrentDepositsOnReturnablePackagingMaterials",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__44": {
+   "value": "1717000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CurrentDepositsOnReturnablePackagingMaterials",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__45": {
+   "value": "950000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherShorttermProvisions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__45": {
+   "value": "944000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherShorttermProvisions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__46": {
+   "value": "1204000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxLiabilitiesCurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__46": {
+   "value": "1052000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentTaxLiabilitiesCurrent",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__47": {
+   "value": "8098000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherCurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__47": {
+   "value": "13020000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherCurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__48": {
+   "value": "46045000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__48": {
+   "value": "47230000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CurrentLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__51": {
+   "value": "82716000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Liabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__51": {
+   "value": "86082000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Liabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__3__54": {
+   "value": "113328000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EquityAndLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s5__4__54": {
+   "value": "111831000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EquityAndLiabilities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__5": {
+   "value": "2747000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f11-1": {
+   "value": "-2639000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f23-1": {
+   "value": "-180000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__5": {
+   "value": "-2819000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__5": {
+   "value": "23306000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__5": {
+   "value": "23234000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__5": {
+   "value": "2515000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__5": {
+   "value": "25749000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__6": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__6": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__6": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__6": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__6": {
+   "value": "9116000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__6": {
+   "value": "9116000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__6": {
+   "value": "1147000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__6": {
+   "value": "10263000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__7": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__7": {
+   "value": "2042000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__7": {
+   "value": "281000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__7": {
+   "value": "2323000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__7": {
+   "value": "-63000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__7": {
+   "value": "2260000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__7": {
+   "value": "991000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__7": {
+   "value": "3251000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__8": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__8": {
+   "value": "2042000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__8": {
+   "value": "281000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__8": {
+   "value": "2323000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__8": {
+   "value": "9053000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__8": {
+   "value": "11376000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__8": {
+   "value": "2138000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__8": {
+   "value": "13514000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__9": {
+   "value": "-62000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__9": {
+   "value": "62000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__10": {
+   "value": "100000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__10": {
+   "value": "100000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__10": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__10": {
+   "value": "100000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__11": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__11": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__11": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__11": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__11": {
+   "value": "3601000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__11": {
+   "value": "3601000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__11": {
+   "value": "1376000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__11": {
+   "value": "4977000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__12": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__12": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__12": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__12": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__12": {
+   "value": "1960000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__12": {
+   "value": "1960000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__12": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__12": {
+   "value": "1960000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__13": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__13": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__13": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__13": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__13": {
+   "value": "-1378000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__13": {
+   "value": "-1378000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__13": {
+   "value": "-436000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__13": {
+   "value": "-1814000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__14": {
+   "value": "-62000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__14": {
+   "value": "2042000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__14": {
+   "value": "281000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__14": {
+   "value": "2323000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__14": {
+   "value": "2276000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__14": {
+   "value": "4537000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__14": {
+   "value": "326000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__14": {
+   "value": "4863000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__15": {
+   "value": "2685000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__6__15": {
+   "value": "-597000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__7__15": {
+   "value": "101000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__8__15": {
+   "value": "-496000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__15": {
+   "value": "25582000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__15": {
+   "value": "27771000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__15": {
+   "value": "2841000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__15": {
+   "value": "30612000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__21": {
+   "value": "2837000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1": {
+   "value": "-40889000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f13": {
+   "value": "-822000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__21": {
+   "value": "-41711000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__21": {
+   "value": "70776000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__21": {
+   "value": "31902000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__21": {
+   "value": "2820000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__21": {
+   "value": "34722000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__22": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f2": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f14": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__22": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__22": {
+   "value": "-40788000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__22": {
+   "value": "-40788000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__22": {
+   "value": "1011000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__22": {
+   "value": "-39777000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ProfitLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__23": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f3": {
+   "value": "38250000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f15": {
+   "value": "642000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__23": {
+   "value": "38892000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__23": {
+   "value": "-78000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__23": {
+   "value": "38814000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__23": {
+   "value": "-258000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__23": {
+   "value": "38556000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__24": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f4": {
+   "value": "38250000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f16": {
+   "value": "642000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__24": {
+   "value": "38892000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__24": {
+   "value": "-40866000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__24": {
+   "value": "-1974000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__24": {
+   "value": "753000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__24": {
+   "value": "-1221000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ComprehensiveIncome",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__25": {
+   "value": "-90000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f5": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f17": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__25": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__25": {
+   "value": "90000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__25": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__25": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__25": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:CancellationOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__26": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f6": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f18": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__26": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__26": {
+   "value": "129000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__26": {
+   "value": "129000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__26": {
+   "value": "1000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__26": {
+   "value": "130000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughSharebasedPaymentTransactions",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__27": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f7": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f19": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__27": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__27": {
+   "value": "3695000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__27": {
+   "value": "3695000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__27": {
+   "value": "1149000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__27": {
+   "value": "4844000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaid",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__28": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f8": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f20": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__28": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__28": {
+   "value": "3200000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__28": {
+   "value": "3200000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__28": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__28": {
+   "value": "3200000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfTreasuryShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__29": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f9": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f21": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__29": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__29": {
+   "value": "72000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__29": {
+   "value": "72000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__29": {
+   "value": "90000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__29": {
+   "value": "162000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseThroughChangesInOwnershipInterestsInSubsidiariesThatDoNotResultInLossOfControl",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__30": {
+   "value": "-90000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f10": {
+   "value": "38250000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f22": {
+   "value": "642000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__30": {
+   "value": "38892000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__30": {
+   "value": "-47470000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__30": {
+   "value": "-8668000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__30": {
+   "value": "-305000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__30": {
+   "value": "-8973000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:ChangesInEquity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__5__31": {
+   "value": "2747000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:IssuedCapitalMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f11": {
+   "value": "-2639000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f23": {
+   "value": "-180000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s6__8__31": {
+   "value": "-2819000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:OtherReservesMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__9__31": {
+   "value": "23306000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:RetainedEarningsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__10__31": {
+   "value": "23234000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__11__31": {
+   "value": "2515000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:NoncontrollingInterestsMember",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s6__12__31": {
+   "value": "25749000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f12": {
+   "value": "-40900000000.0",
+   "decimals": -8,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfExchangeDifferencesOnTranslationMember",
+    "ifrs-full:ContinuingAndDiscontinuedOperationsAxis": "ifrs-full:DiscontinuedOperationsMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f24": {
+   "value": "-500000000.0",
+   "decimals": -8,
+   "dimensions": {
+    "concept": "ifrs-full:Equity",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "ifrs-full:ComponentsOfEquityAxis": "ifrs-full:ReserveOfCashFlowHedgesMember",
+    "ifrs-full:ContinuingAndDiscontinuedOperationsAxis": "ifrs-full:DiscontinuedOperationsMember",
+    "unit": "iso4217:DKK"
+   },
+   "links": {
+    "ftTyp_fact-footnote": {
+     "ftGrp_default": [
+      "tfn-1"
+     ]
+    }
+   }
+  },
+  "f1__s7__3__5": {
+   "value": "11411000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__5": {
+   "value": "11105000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__6": {
+   "value": "4370000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__6": {
+   "value": "4074000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__7": {
+   "value": "15781000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeInterestTaxesDepreciationAndAmortisationExpenseClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__7": {
+   "value": "15179000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProfitLossFromOperatingActivitiesBeforeInterestTaxesDepreciationAndAmortisationExpenseClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__8": {
+   "value": "-635000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherAdjustmentsForNoncashItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__8": {
+   "value": "-499000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:OtherAdjustmentsForNoncashItems",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__9": {
+   "value": "471000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:AdjustmentsForDecreaseIncreaseInTradeAccountReceivableAndAdjustmentsForIncreaseDecreaseInTradeAccountPayable",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__9": {
+   "value": "698000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:AdjustmentsForDecreaseIncreaseInTradeAccountReceivableAndAdjustmentsForIncreaseDecreaseInTradeAccountPayable",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__10": {
+   "value": "1108000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInOtherWorkingCapital",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__10": {
+   "value": "780000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInOtherWorkingCapital",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__11": {
+   "value": "220000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ExpenseOfRestructuringActivitiesAndOtherSpecialItemsPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__11": {
+   "value": "552000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ExpenseOfRestructuringActivitiesAndOtherSpecialItemsPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__12": {
+   "value": "456000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InterestReceivedClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__12": {
+   "value": "329000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InterestReceivedClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__13": {
+   "value": "1091000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__13": {
+   "value": "602000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:InterestPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__14": {
+   "value": "2342000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__14": {
+   "value": "2166000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__15": {
+   "value": "11312000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__15": {
+   "value": "11607000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__18": {
+   "value": "4668000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__18": {
+   "value": "3887000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__19": {
+   "value": "362000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__19": {
+   "value": "356000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__20": {
+   "value": "85000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProceedsFromSalesOfPropertyPlantAndEquipmentAndProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__20": {
+   "value": "115000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProceedsFromSalesOfPropertyPlantAndEquipmentAndProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__21": {
+   "value": "1000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashAdvancesAndLoansMadeToOtherPartiesAndCashReceiptsFromRepaymentOfAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__21": {
+   "value": "-10000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashAdvancesAndLoansMadeToOtherPartiesAndCashReceiptsFromRepaymentOfAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__22": {
+   "value": "-4944000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInInvestingActivitiesOperational",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__22": {
+   "value": "-4138000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInInvestingActivitiesOperational",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__25": {
+   "value": "6368000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:OperatingFreeCashFlow",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__25": {
+   "value": "7469000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:OperatingFreeCashFlow",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__28": {
+   "value": "-254000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__28": {
+   "value": "826000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__29": {
+   "value": "-27000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__29": {
+   "value": "4000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromLosingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__30": {
+   "value": "161000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfInterestsInAssociates",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__30": {
+   "value": "7000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PurchaseOfInterestsInAssociates",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__31": {
+   "value": "-2179000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:PurchaseOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethodAndProceedsFromSalesOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__31": {
+   "value": "2248000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:PurchaseOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethodAndProceedsFromSalesOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__32": {
+   "value": "-389000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInFinancialReceivablesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__32": {
+   "value": "26000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInFinancialReceivablesClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__33": {
+   "value": "792000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__33": {
+   "value": "512000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsReceivedClassifiedAsInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__34": {
+   "value": "3426000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInInvestingActivitiesFinancial",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__34": {
+   "value": "-2591000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInInvestingActivitiesFinancial",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__35": {
+   "value": "-1518000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__35": {
+   "value": "-6729000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__38": {
+   "value": "9794000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInOperatingAndInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__38": {
+   "value": "4878000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashFlowsFromUsedInOperatingAndInvestingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__41": {
+   "value": "3601000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__41": {
+   "value": "3695000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__42": {
+   "value": "1960000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__42": {
+   "value": "3200000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__43": {
+   "value": "6463000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__43": {
+   "value": "1106000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__44": {
+   "value": "-1911000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProceedsFromBorrowingsAndRepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__44": {
+   "value": "9371000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:ProceedsFromBorrowingsAndRepaymentsOfBorrowingsClassifiedAsFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__45": {
+   "value": "-13935000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__45": {
+   "value": "1370000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashFlowsFromUsedInFinancingActivities",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__48": {
+   "value": "-4141000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChangesContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__48": {
+   "value": "6248000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChangesContinuingOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__49": {
+   "value": "2258000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChangesDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__49": {
+   "value": "-994000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChangesDiscontinuedOperations",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__50": {
+   "value": "-1883000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChanges",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__50": {
+   "value": "5254000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChanges",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__51": {
+   "value": "13382000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalentsIfDifferentFromStatementOfFinancialPosition",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__51": {
+   "value": "8163000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalentsIfDifferentFromStatementOfFinancialPosition",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__52": {
+   "value": "0.0",
+   "dimensions": {
+    "concept": "CAR:CashAndCashEquivalentsIncludedInDiscontinuedOperationDeconsolidatingCashAndCashEquivalentsInTheRussianOperation",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__52": {
+   "value": "1194000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "CAR:CashAndCashEquivalentsIncludedInDiscontinuedOperationDeconsolidatingCashAndCashEquivalentsInTheRussianOperation",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__53": {
+   "value": "11000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EffectOfExchangeRateChangesOnCashAndCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__53": {
+   "value": "-1229000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:EffectOfExchangeRateChangesOnCashAndCashEquivalents",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__3__54": {
+   "value": "11510000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalentsIfDifferentFromStatementOfFinancialPosition",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2025-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s7__4__54": {
+   "value": "13382000000.0",
+   "decimals": -6,
+   "dimensions": {
+    "concept": "ifrs-full:CashAndCashEquivalentsIfDifferentFromStatementOfFinancialPosition",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00",
+    "unit": "iso4217:DKK"
+   }
+  },
+  "f1__s9__7__130": {
+   "value": "27.0",
+   "decimals": 2,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsRecognisedAsDistributionsToOwnersPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2024-01-01T00:00:00/2025-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  },
+  "f1__s9__8__131": {
+   "value": "27.0",
+   "decimals": 2,
+   "dimensions": {
+    "concept": "ifrs-full:DividendsRecognisedAsDistributionsToOwnersPerShare",
+    "entity": "scheme:5299001O0WJQYB5GYZ19",
+    "period": "2023-01-01T00:00:00/2024-01-01T00:00:00",
+    "unit": "iso4217:DKK/xbrli:shares"
+   }
+  }
+ }
+}

@@ -8,6 +8,8 @@ EDGAR_COMPANYFACTS = TableDefinition(
 EDGAR_SUBMISSIONS = TableDefinition(
     package="xbrl_lakehouse.bronze", name="edgar_submissions"
 )
+ESEF_INDEX = TableDefinition(package="xbrl_lakehouse.bronze", name="esef_index")
+ESEF_XBRL_JSON = TableDefinition(package="xbrl_lakehouse.bronze", name="esef_xbrl_json")
 INGEST_MANIFEST = TableDefinition(
     package="xbrl_lakehouse.bronze", name="ingest_manifest"
 )

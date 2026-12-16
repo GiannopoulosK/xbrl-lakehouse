@@ -9,7 +9,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, EdgarDataset, Universe
+from xbrl_lakehouse.common.schemas import (
+    DEFAULT_UNIVERSE_PATH,
+    EdgarDataset,
+    EsefDataset,
+    Source,
+    Universe,
+)
 from xbrl_lakehouse.ingest.manifest import ManifestStore
 from xbrl_lakehouse.ingest.protocols import Storage
 from xbrl_lakehouse.ingest.schemas import ManifestRecord
@@ -21,7 +27,50 @@ from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 Json = dict[str, Any]
 
 
-class EdgarFixtureFreezer:
+class FixtureFreezer:
+    """What the freezers share: reading landed files by their manifest record,
+    checked against its hash, and writing trimmed JSON fixtures with a
+    provenance line each."""
+
+    def __init__(self, *, storage: Storage, out_dir: Path, universe: Universe) -> None:
+        self._storage = storage
+        self._manifests = ManifestStore(storage=storage)
+        self._out_dir = out_dir
+        self._universe = universe
+        self._root = storage.location(path="").rstrip("/") + "/"
+        self._provenance: list[str] = []
+
+    def _landed(self, *, manifest_path: str) -> list[ManifestRecord]:
+        return self._manifests.landed_files(
+            records=self._manifests.read(path=manifest_path)
+        )
+
+    def _read(self, *, record: ManifestRecord) -> bytes:
+        content = self._storage.read(path=self._relative(record=record))
+        if hashlib.sha256(content).hexdigest() != record.sha256:
+            raise ValueError(f"{record.path} does not match its manifest hash")
+        return content
+
+    def _load(self, *, record: ManifestRecord) -> Json:
+        document: Json = json.loads(self._read(record=record))
+        return document
+
+    def _write(self, *, record: ManifestRecord, document: Json, rule: str) -> None:
+        name = self._relative(record=record).rsplit("/", 1)[-1]
+        body = (json.dumps(document, indent=1, ensure_ascii=False) + "\n").encode()
+        (self._out_dir / name).write_bytes(body)
+        self._provenance.append(
+            f"| `{name}` | {len(body):,} | {record.size_bytes:,} "
+            f"| `{(record.sha256 or '')[:16]}` | {rule} |"
+        )
+
+    def _relative(self, *, record: ManifestRecord) -> str:
+        if record.path is None:
+            raise ValueError(f"{record.source_url} has no landed file")
+        return record.path.removeprefix(self._root)
+
+
+class EdgarFixtureFreezer(FixtureFreezer):
     """Trims landed EDGAR files into small, real test fixtures.
 
     Company Facts keeps the candidate concepts for the slice metrics (plus a few
@@ -73,20 +122,13 @@ class EdgarFixtureFreezer:
         universe: Universe,
         datasets: Sequence[EdgarDataset] = tuple(EdgarDataset),
     ) -> None:
-        self._storage = storage
-        self._manifests = ManifestStore(storage=storage)
-        self._out_dir = out_dir
-        self._universe = universe
+        super().__init__(storage=storage, out_dir=out_dir, universe=universe)
         self._datasets = set(datasets)
-        self._root = storage.location(path="").rstrip("/") + "/"
-        self._provenance: list[str] = []
 
     def freeze(self, *, manifest_path: str) -> None:
         records = [
             r
-            for r in self._manifests.landed_files(
-                records=self._manifests.read(path=manifest_path)
-            )
+            for r in self._landed(manifest_path=manifest_path)
             if r.dataset in self._datasets
         ]
         by_entity: dict[str, list[ManifestRecord]] = defaultdict(list)
@@ -247,30 +289,6 @@ class EdgarFixtureFreezer:
         if missing:
             raise ValueError(f"{len(missing)} accessions not in any filing list")
 
-    def _read(self, *, record: ManifestRecord) -> bytes:
-        content = self._storage.read(path=self._relative(record=record))
-        if hashlib.sha256(content).hexdigest() != record.sha256:
-            raise ValueError(f"{record.path} does not match its manifest hash")
-        return content
-
-    def _load(self, *, record: ManifestRecord) -> Json:
-        document: Json = json.loads(self._read(record=record))
-        return document
-
-    def _write(self, *, record: ManifestRecord, document: Json, rule: str) -> None:
-        name = self._relative(record=record).rsplit("/", 1)[-1]
-        body = (json.dumps(document, indent=1, ensure_ascii=False) + "\n").encode()
-        (self._out_dir / name).write_bytes(body)
-        self._provenance.append(
-            f"| `{name}` | {len(body):,} | {record.size_bytes:,} "
-            f"| `{(record.sha256 or '')[:16]}` | {rule} |"
-        )
-
-    def _relative(self, *, record: ManifestRecord) -> str:
-        if record.path is None:
-            raise ValueError(f"{record.source_url} has no landed file")
-        return record.path.removeprefix(self._root)
-
     def _write_provenance(self, *, manifest_path: str) -> None:
         """PROVENANCE.md for the JSON fixtures; PROVENANCE_FSDS.md when only the
         data sets quarters were frozen, so either can be regenerated alone."""
@@ -327,13 +345,155 @@ class EdgarFixtureFreezer:
         name = "PROVENANCE_FSDS.md" if only_fsds else "PROVENANCE.md"
         (self._out_dir / name).write_text("\n".join(lines))
 
+
+class EsefFixtureFreezer(FixtureFreezer):
+    """Trims landed ESEF files into small, real test fixtures.
+
+    Reports: those of the universe's fiscal years (by period end), with every
+    numeric fact and the first TEXT_FACTS facts with a language, so the copy's
+    language can still be told. Index files of those years: the entries of the
+    frozen reports, the universe companies' other filings (interim reports, to
+    test the selection) and the first UNRELATED_FILINGS entries of other
+    entities, with the entities they refer to. A report's other copies never
+    landed (they were skipped), so the index leaves them out. Entries and facts
+    are copied unchanged, only selected.
+    """
+
+    TEXT_FACTS = 3
+    UNRELATED_FILINGS = 3
+
+    def freeze(self, *, manifest_path: str) -> None:
+        years = {str(y) for y in self._universe.fiscal_years}
+        records = self._landed(manifest_path=manifest_path)
+        reports = {
+            filing_id: r
+            for r in records
+            if r.dataset == EsefDataset.XBRL_JSON
+            and (filing_id := self._name(record=r)[1])[21:25] in years
+        }
+        indexes = [
+            r
+            for r in records
+            if r.dataset == EsefDataset.INDEX
+            and self._name(record=r)[1].removeprefix("filings-") in years
+        ]
+        self._out_dir.mkdir(parents=True, exist_ok=True)
+        for record in sorted(indexes, key=lambda r: r.path or ""):
+            self._write(
+                record=record,
+                document=self.trim_index(
+                    document=self._load(record=record), frozen=set(reports)
+                ),
+                rule=f"frozen reports, other filings of the universe, "
+                f"{self.UNRELATED_FILINGS} other entities",
+            )
+        for filing_id in sorted(reports):
+            record = reports[filing_id]
+            self._write(
+                record=record,
+                document=self.trim_report(document=self._load(record=record)),
+                rule=f"numeric facts, {self.TEXT_FACTS} text facts",
+            )
+        self._write_provenance(manifest_path=manifest_path)
+
+    def trim_index(self, *, document: Json, frozen: set[str]) -> Json:
+        leis = {c.lei for c in self._universe.esef_companies}
+        # A frozen report's period, as LEI-YYYY-MM-DD: its other copies are left out.
+        frozen_periods = {filing_id[:31] for filing_id in frozen}
+        identifiers = {
+            e["id"]: e["attributes"].get("identifier") for e in document["included"]
+        }
+        kept: list[Json] = []
+        unrelated = 0
+        for filing in document["data"]:
+            filing_id = filing["attributes"].get("fxo_id") or ""
+            entity = filing["relationships"]["entity"]["data"]["id"]
+            if identifiers.get(entity) in leis:
+                if filing_id in frozen or filing_id[:31] not in frozen_periods:
+                    kept.append(filing)
+            elif unrelated < self.UNRELATED_FILINGS:
+                kept.append(filing)
+                unrelated += 1
+        entities = {f["relationships"]["entity"]["data"]["id"] for f in kept}
+        return {
+            **document,
+            "data": kept,
+            "included": [e for e in document["included"] if e["id"] in entities],
+        }
+
+    def trim_report(self, *, document: Json) -> Json:
+        facts: Json = {}
+        text = 0
+        for fact_id, fact in document["facts"].items():
+            dimensions = fact["dimensions"]
+            if "unit" in dimensions:
+                facts[fact_id] = fact
+            elif "language" in dimensions and text < self.TEXT_FACTS:
+                facts[fact_id] = fact
+                text += 1
+        return {**document, "facts": facts}
+
+    def _name(self, *, record: ManifestRecord) -> tuple[str, str]:
+        """The landed file's dataset prefix and name, without .json."""
+        name = self._relative(record=record).rsplit("/", 1)[-1].removesuffix(".json")
+        dataset = str(record.dataset)
+        return dataset, name.removeprefix(f"{dataset}_")
+
+    def _write_provenance(self, *, manifest_path: str) -> None:
+        run_id = manifest_path.rsplit("/", 1)[-1].removesuffix(".jsonl")
+        lines = [
+            "# ESEF fixtures",
+            "",
+            "Real files from filings.xbrl.org, trimmed to stay small. Generated by",
+            "`scripts/freeze_fixtures.py`; do not edit by hand.",
+            "",
+            f"- Ingest run: `{run_id}`",
+            f"- Manifest: `{self._root}{manifest_path}`",
+            f"- Reports of the fiscal years {sorted(self._universe.fiscal_years)}:"
+            f" every numeric fact, and the first {self.TEXT_FACTS} facts with a"
+            " language.",
+            "- Index files of those years: the entries of the frozen reports, the"
+            " universe companies' other filings (interim reports), and the first"
+            f" {self.UNRELATED_FILINGS} entries of other entities, with their"
+            " entities. Other copies of a frozen report are left out: they never"
+            " landed.",
+            "- Entries and facts are copied unchanged, only selected. Files are"
+            " re-serialised, so numbers are equal by value, not byte for byte.",
+            "",
+            "| Fixture | Bytes | Original bytes | Original SHA-256 | Kept |",
+            "|---|---|---|---|---|",
+            *self._provenance,
+            "",
+            "Regenerate from a later run with:",
+            "",
+            "```sh",
+            "uv run python scripts/freeze_fixtures.py manifests/<date>/<run>.jsonl"
+            " --source esef",
+            "```",
+            "",
+        ]
+        (self._out_dir / "PROVENANCE.md").write_text("\n".join(lines))
+
+
+class FreezeCli:
+    """Freezes the files of one ingest run as test fixtures, by source."""
+
     @staticmethod
     def main(*, argv: Sequence[str] | None = None) -> int:
-        parser = argparse.ArgumentParser(description=EdgarFixtureFreezer.__doc__)
+        parser = argparse.ArgumentParser(description=FreezeCli.__doc__)
         parser.add_argument(
             "manifest", help="manifest path relative to the landing root"
         )
-        parser.add_argument("--out", type=Path, default=Path("tests/fixtures/edgar"))
+        parser.add_argument(
+            "--source",
+            type=Source,
+            choices=[Source.EDGAR, Source.ESEF],
+            default=Source.EDGAR,
+            help="the run's source (default: edgar)",
+        )
+        parser.add_argument(
+            "--out", type=Path, help="fixture folder (default: tests/fixtures/SOURCE)"
+        )
         parser.add_argument(
             "--dataset",
             type=EdgarDataset,
@@ -361,14 +521,23 @@ class EdgarFixtureFreezer:
             client = DatabricksClient.from_settings(settings=DatabricksSettings())
             root = args.landing_root or IngestSettings().landing_root
             storage = VolumeStorage(client=client, root=root)
+        universe = Universe.load(path=args.config)
+        out_dir = args.out or Path("tests/fixtures") / args.source
+        if args.source is Source.ESEF:
+            if args.dataset:
+                parser.error("--dataset applies to edgar only")
+            EsefFixtureFreezer(
+                storage=storage, out_dir=out_dir, universe=universe
+            ).freeze(manifest_path=args.manifest)
+            return 0
         EdgarFixtureFreezer(
             storage=storage,
-            out_dir=args.out,
-            universe=Universe.load(path=args.config),
+            out_dir=out_dir,
+            universe=universe,
             datasets=args.dataset or tuple(EdgarDataset),
         ).freeze(manifest_path=args.manifest)
         return 0
 
 
 if __name__ == "__main__":
-    sys.exit(EdgarFixtureFreezer.main())
+    sys.exit(FreezeCli.main())

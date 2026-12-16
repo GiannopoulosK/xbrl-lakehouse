@@ -6,9 +6,11 @@ import pytest
 from pyspark.sql import DataFrame, SparkSession, functions as sf
 
 from tests.spark.conftest import (
+    ESEF_FIXTURES,
     FIXTURES,
     Landing,
     edgar_rows,
+    esef_rows,
     fsds_rows,
     manifest_rows,
     unfrozen_history_files,
@@ -43,7 +45,7 @@ def test_a_clean_download_fails_only_on_the_files_that_could_not_be_fetched(
     manifest = manifest_rows(spark=spark, root=landing.root)
     fsds = fsds_rows(spark=spark, root=landing.root)
 
-    results = BronzeQualityChecker.results(edgar=edgar, manifest=manifest, fsds=fsds)
+    results = BronzeQualityChecker.results(files=edgar, manifest=manifest, fsds=fsds)
 
     missing = len(unfrozen_history_files())
     assert [r.rule.rule_id for r in results] == [
@@ -69,6 +71,22 @@ def test_a_clean_download_fails_only_on_the_files_that_could_not_be_fetched(
     )
     assert all(
         r.rule.layer == "bronze" and r.rule.severity == "warning" for r in results
+    )
+
+
+def test_a_clean_esef_download_passes_every_rule(
+    spark: SparkSession, esef_landing: Landing
+) -> None:
+    """An index file's entity is all, which the layout rule accepts."""
+    files = esef_rows(spark=spark, root=esef_landing.root)
+    manifest = manifest_rows(spark=spark, root=esef_landing.root)
+    no_fsds = fsds_rows(spark=spark, root=esef_landing.root)
+
+    results = BronzeQualityChecker.results(files=files, manifest=manifest, fsds=no_fsds)
+
+    assert set(failed(results=results).values()) == {0}
+    assert checked(results=results)["path_outside_layout"] == len(
+        list(ESEF_FIXTURES.glob("*.json"))
     )
 
 
@@ -111,7 +129,7 @@ def test_each_rule_catches_its_case(
     manifest = manifest.unionByName(fixed)
 
     results = BronzeQualityChecker.results(
-        edgar=edgar, manifest=manifest, fsds=fsds_rows(spark=spark, root=landing.root)
+        files=edgar, manifest=manifest, fsds=fsds_rows(spark=spark, root=landing.root)
     )
 
     assert failed(results=results) == {

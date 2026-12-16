@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,18 +14,28 @@ from xbrl_lakehouse.bronze.spark_schemas import MANIFEST_SCHEMA
 from xbrl_lakehouse.common.landing import LandingLayout
 from xbrl_lakehouse.common.schemas import EdgarDataset, Source, Universe
 from xbrl_lakehouse.common.tables import TableDefinition
+from xbrl_lakehouse.ingest.esef_service import EsefIngestionService
 from xbrl_lakehouse.ingest.schemas import IngestResult, IngestRun
 from xbrl_lakehouse.ingest.service import EdgarIngestionService
 from xbrl_lakehouse.ingest.storage import LocalStorage
 from xbrl_lakehouse.integrations.sec.errors import SecNotFoundError
 from xbrl_lakehouse.integrations.sec.schemas import SecDocument
 from xbrl_lakehouse.integrations.sec.service import SecService
+from xbrl_lakehouse.integrations.xbrl_filings.errors import XbrlFilingsNotFoundError
+from xbrl_lakehouse.integrations.xbrl_filings.schemas import XbrlFilingsDocument
 from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "edgar"
+ESEF_FIXTURES = FIXTURES.parent / "esef"
 RUN = IngestRun(
     run_id="20261214T142743Z-fixture1",
     started_at=datetime(2026, 12, 14, 14, 27, 43, tzinfo=UTC),
+)
+# Each downloader run writes one manifest, so ESEF lands in a run of its own, as
+# make ingest does.
+ESEF_RUN = IngestRun(
+    run_id="20261214T143000Z-esef1",
+    started_at=datetime(2026, 12, 14, 14, 30, tzinfo=UTC),
 )
 
 
@@ -107,6 +118,53 @@ class FixtureSec:
         )
 
 
+class FixtureEsef:
+    """Serves the frozen ESEF fixtures under their real URLs: the index files
+    by year, and each report by the json_url its index entry gives. A year
+    without an index fixture, or a report that was not frozen, is a 404. Never
+    "not modified"."""
+
+    BASE_URL = "https://filings.xbrl.org"
+
+    def __init__(self) -> None:
+        self._reports: dict[str, str] = {}
+        for path in ESEF_FIXTURES.glob("index_filings-*.json"):
+            for filing in json.loads(path.read_bytes())["data"]:
+                attributes = filing["attributes"]
+                if attributes.get("json_url"):
+                    self._reports[attributes["json_url"]] = attributes["fxo_id"]
+
+    def index_url(self, *, year: int) -> str:
+        return f"{self.BASE_URL}/indexes/filings-{year}.json"
+
+    def file_url(self, *, path: str) -> str:
+        return f"{self.BASE_URL}{path}"
+
+    def get_index(
+        self, *, year: int, if_modified_since: str | None = None
+    ) -> XbrlFilingsDocument | None:
+        return self._get(
+            fixture=f"index_filings-{year}.json", url=self.index_url(year=year)
+        )
+
+    def get_file(
+        self, *, path: str, if_modified_since: str | None = None
+    ) -> XbrlFilingsDocument | None:
+        filing_id = self._reports.get(path, "unknown")
+        return self._get(
+            fixture=f"xbrl_json_{filing_id}.json", url=self.file_url(path=path)
+        )
+
+    @staticmethod
+    def _get(*, fixture: str, url: str) -> XbrlFilingsDocument:
+        file = ESEF_FIXTURES / fixture
+        if not file.exists():
+            raise XbrlFilingsNotFoundError(message=f"GET {url} returned 404", url=url)
+        return XbrlFilingsDocument(
+            url=url, content=file.read_bytes(), last_modified=None
+        )
+
+
 def unfrozen_history_files() -> list[str]:
     """History files the fixture submissions list but that were not frozen. The
     fixture downloader records each one as a failed download."""
@@ -140,6 +198,17 @@ class Landing:
             clock=lambda: run.started_at,
         )
         return service.ingest(companies=companies)
+
+    def ingest_esef(self, *, run: IngestRun) -> IngestResult:
+        """The ESEF downloader over the ESEF fixtures, stamped like ingest."""
+        service = EsefIngestionService(
+            source=FixtureEsef(),
+            storage=LocalStorage(root=self.root),
+            run=run,
+            first_year=2020,
+            clock=lambda: run.started_at,
+        )
+        return service.ingest(companies=Universe.load().esef_companies)
 
 
 @pytest.fixture(scope="session")
@@ -179,6 +248,15 @@ def landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
     return landed
 
 
+@pytest.fixture(scope="session")
+def esef_landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
+    """One ESEF downloader run over the ESEF fixtures, in a landing of its own:
+    the EDGAR tests count the files of theirs. Shared and read only."""
+    landed = Landing(root=tmp_path_factory.mktemp("esef_landing"))
+    landed.ingest_esef(run=ESEF_RUN)
+    return landed
+
+
 def fsds_rows(*, spark: SparkSession, root: Path) -> DataFrame:
     """bronze.edgar_fsds rows for the quarter ZIPs landed under root, as
     FinancialStatementsLoader appends them, for the universe's companies."""
@@ -200,6 +278,15 @@ def edgar_rows(
     stream would write them (read in batch, without Auto Loader)."""
     raw = spark.read.format("binaryFile").load(str(root / glob))
     return BronzeLoader.edgar_files(raw=raw)
+
+
+def esef_rows(
+    *, spark: SparkSession, root: Path, glob: str = "esef/*/*/*.json"
+) -> DataFrame:
+    """Bronze ESEF rows for the files under root that match glob, as the Bronze
+    streams would write them."""
+    raw = spark.read.format("binaryFile").load(str(root / glob))
+    return BronzeLoader.esef_files(raw=raw)
 
 
 def manifest_rows(*, spark: SparkSession, root: Path) -> DataFrame:
