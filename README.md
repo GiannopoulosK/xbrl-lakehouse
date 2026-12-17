@@ -85,3 +85,28 @@ same as the incremental build; `silver.filings` may point at another copy of an
 unchanged submissions file (ADR 6), and `silver.metric_mapping` keeps only the
 current mapping version. Bumping `SilverConfig.PIPELINE_VERSION` (and the dbt
 `pipeline_version` var) rebuilds Silver beside the old rows instead.
+
+## API
+
+`make api TARGET=dev` serves a read-only API over Gold at http://localhost:8010, with
+interactive docs at `/docs`. It needs `DATABRICKS_HOST` and `DATABRICKS_TOKEN` in `.env`,
+and reads the schema and warehouse from the bundle. It has no authentication: keep it
+on your machine.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /companies` | The companies; filter by `country`, `reporting_standard` |
+| `GET /companies/{id}/financials` | Metrics by fiscal year; `metric`, `from`, `to`, `as_of`, `currency` |
+| `GET /compare` | The latest values of 2 to 10 companies, in EUR by default; `company`, `metric`, `from`, `to`, `currency` |
+| `GET /facts/{id}/lineage` | A value back to its mapping, fact, filing and downloaded file |
+| `GET /health` | Whether the warehouse answers. It wakes a stopped warehouse |
+
+The ID of a company is its CIK (10 digits) or LEI. For example, GoPro's 2025 net income as
+known before its 10-K/A:
+
+```sh
+curl "localhost:8010/companies/0001500435/financials?metric=net_income&from=2025&as_of=2026-06-30"
+```
+
+Answers are cached for 5 minutes. The first one after a pause waits for the warehouse
+to start (ADR 20).

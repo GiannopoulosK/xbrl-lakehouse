@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -42,6 +42,7 @@ help:
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
 	@echo "dbt-parse  check the dbt project without a warehouse"
 	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
+	@echo "api        serve the API over the target's Gold on localhost (PORT=8010; TARGET=dev|demo)"
 	@echo "idempotency  run the job again and check Silver and Gold did not change (TARGET=dev|demo)"
 
 install:
@@ -100,6 +101,16 @@ dbt-build:
 	DBT_SCHEMA=$(word 3,$(VALUES)) DBT_HTTP_PATH=/sql/1.0/warehouses/$(word 4,$(VALUES)) \
 		$(DBT) build $(DBT_PROJECT) \
 		--vars '{silver_schema: $(word 1,$(VALUES)), ops_schema: $(word 2,$(VALUES))}'
+
+# The API on this machine, over the target's Gold. Ctrl-C stops it.
+PORT ?= 8010
+api:
+	$(eval VALUES := $(BUNDLE_VALUES))
+	$(if $(word 5,$(VALUES)),,$(error Could not read the $(TARGET) schemas and warehouse from the bundle; see make validate TARGET=$(TARGET)))
+	@echo "API docs: http://localhost:$(PORT)/docs (Ctrl-C stops it)"
+	XBRL_API_CATALOG=$(word 5,$(VALUES)) XBRL_API_GOLD_SCHEMA=$(word 3,$(VALUES)) \
+		XBRL_API_WAREHOUSE_ID=$(word 4,$(VALUES)) \
+		uv run uvicorn xbrl_lakehouse.api.app:ApiApp.create --factory --port $(PORT)
 
 # Validation criterion 3: snapshot Silver and Gold, run the job, snapshot again
 # and compare. Meaningful only when nothing has landed since the last run.

@@ -27,6 +27,7 @@ make shell       # IPython with the clients and config preloaded (scripts/shell.
 make bootstrap   # create the catalog and landing volume if missing (once per workspace)
 make dbt-parse   # check the dbt project (Gold) without a warehouse
 make dbt-build   # build and test Gold on the warehouse, in TARGET's schemas (from the bundle)
+make api         # serve the API over TARGET's Gold on localhost:8010 (PORT)
 make idempotency # snapshot Silver and Gold, run the job, check nothing changed (TARGET)
 ```
 
