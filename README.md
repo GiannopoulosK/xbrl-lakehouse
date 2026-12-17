@@ -114,3 +114,15 @@ curl "localhost:8010/companies/0001500435/financials?metric=net_income&from=2025
 
 Answers are cached for 5 minutes. The first one after a pause waits for the warehouse
 to start (ADR 20).
+
+## Web app
+
+A React app over the API (ADR 21): figures by company, comparisons, revisions, coverage,
+and each figure's path back to its filing. It needs Node 22.
+
+```sh
+make web-install   # once
+make app           # the API and the web app; then open http://localhost:5180
+```
+
+After changing the API, run `make web-types`. `make web-check` runs the app's checks.

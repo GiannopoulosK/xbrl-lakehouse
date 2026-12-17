@@ -29,3 +29,6 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/profiles/.user.yml
+
+# Web app
+node_modules/

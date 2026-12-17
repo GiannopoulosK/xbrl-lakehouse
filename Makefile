@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -44,6 +44,11 @@ help:
 	@echo "dbt-parse  check the dbt project without a warehouse"
 	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
 	@echo "api        serve the API over the target's Gold on localhost (PORT=8010; TARGET=dev|demo)"
+	@echo "web        serve the web app on localhost:5180, over a running make api"
+	@echo "app        make api and make web together"
+	@echo "web-install  install the web app's packages (Node 22)"
+	@echo "web-types  write the web app's types from the API, after changing the API"
+	@echo "web-check  lint, types, tests and build of the web app"
 	@echo "idempotency  run the job again and check Silver and Gold did not change (TARGET=dev|demo)"
 
 install:
@@ -116,6 +121,25 @@ api:
 	XBRL_API_CATALOG=$(word 5,$(VALUES)) XBRL_API_GOLD_SCHEMA=$(word 3,$(VALUES)) \
 		XBRL_API_WAREHOUSE_ID=$(word 4,$(VALUES)) \
 		uv run uvicorn xbrl_lakehouse.api.app:ApiApp.create --factory --port $(PORT)
+
+web-install:
+	npm --prefix web ci
+
+web:
+	API_URL=http://localhost:$(PORT) npm --prefix web run dev
+
+# Both servers; Ctrl-C stops both.
+app:
+	@$(MAKE) --no-print-directory -j2 api web
+
+web-types:
+	uv run python -m xbrl_lakehouse.api.openapi
+	npm --prefix web run types
+
+web-check:
+	npm --prefix web run lint
+	npm --prefix web test
+	npm --prefix web run build
 
 # Validation criterion 3: snapshot Silver and Gold, run the job, snapshot again
 # and compare. Meaningful only when nothing has landed since the last run.

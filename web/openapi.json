@@ -1,0 +1,1922 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "XBRL lakehouse",
+    "description": "Comparable metrics from SEC EDGAR and ESEF filings, with every reported version. Read-only.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Whether the API can query the warehouse; 503 if not. It wakes a stopped\nwarehouse, so do not poll it.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Companies",
+        "description": "The companies covered, by name.",
+        "operationId": "companies_companies_get",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166 alpha-2",
+              "title": "Country"
+            },
+            "description": "ISO 3166 alpha-2"
+          },
+          {
+            "name": "reporting_standard",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "us-gaap or ifrs-full",
+              "title": "Reporting Standard"
+            },
+            "description": "us-gaap or ifrs-full"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Company"
+                  },
+                  "title": "Response Companies Companies Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/financials": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Financials",
+        "description": "One company's metrics by fiscal year. A null value says why.",
+        "operationId": "financials_companies__company_id__financials_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+              "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+              "examples": [
+                "0000320193",
+                "549300DAQ1CVT6CXN342"
+              ],
+              "title": "Company Id"
+            },
+            "description": "CIK, 10 digits, for a US company; LEI for an EU one"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CanonicalMetric"
+              },
+              "description": "Repeatable. Default: the six core metrics",
+              "default": [],
+              "title": "Metric"
+            },
+            "description": "Repeatable. Default: the six core metrics"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First fiscal year",
+              "title": "From"
+            },
+            "description": "First fiscal year"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last fiscal year",
+              "title": "To"
+            },
+            "description": "Last fiscal year"
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Values as known on this date. Default: the latest",
+              "title": "As Of"
+            },
+            "description": "Values as known on this date. Default: the latest"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CurrencyChoice",
+              "default": "reporting"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Financials"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}/history": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "History",
+        "description": "Every filed version of one company's values, oldest first, in the\nreporting currency.",
+        "operationId": "history_companies__company_id__history_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+              "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+              "examples": [
+                "0000320193",
+                "549300DAQ1CVT6CXN342"
+              ],
+              "title": "Company Id"
+            },
+            "description": "CIK, 10 digits, for a US company; LEI for an EU one"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CanonicalMetric"
+              },
+              "description": "Repeatable. Default: the six core metrics",
+              "default": [],
+              "title": "Metric"
+            },
+            "description": "Repeatable. Default: the six core metrics"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First fiscal year",
+              "title": "From"
+            },
+            "description": "First fiscal year"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last fiscal year",
+              "title": "To"
+            },
+            "description": "Last fiscal year"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Metrics",
+        "description": "The metrics and what each one measures.",
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Metric"
+                  },
+                  "type": "array",
+                  "title": "Response Metrics Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/coverage": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Coverage",
+        "description": "How each company's own annual report gave each metric: reported, derived,\nor null and why.",
+        "operationId": "coverage_coverage_get",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CanonicalMetric"
+              },
+              "description": "Repeatable. Default: the six core metrics",
+              "default": [],
+              "title": "Metric"
+            },
+            "description": "Repeatable. Default: the six core metrics"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First fiscal year",
+              "title": "From"
+            },
+            "description": "First fiscal year"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last fiscal year",
+              "title": "To"
+            },
+            "description": "Last fiscal year"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoverageCell"
+                  },
+                  "title": "Response Coverage Coverage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/compare": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Compare",
+        "description": "The latest values of several companies, in EUR unless asked otherwise.",
+        "operationId": "compare_compare_get",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+                "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+                "examples": [
+                  "0000320193",
+                  "549300DAQ1CVT6CXN342"
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 10,
+              "description": "Repeat for each company",
+              "title": "Company"
+            },
+            "description": "Repeat for each company"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CanonicalMetric"
+              },
+              "description": "Repeatable. Default: the six core metrics",
+              "default": [],
+              "title": "Metric"
+            },
+            "description": "Repeatable. Default: the six core metrics"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First fiscal year",
+              "title": "From"
+            },
+            "description": "First fiscal year"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last fiscal year",
+              "title": "To"
+            },
+            "description": "Last fiscal year"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CurrencyChoice",
+              "default": "EUR"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/facts/{fact_id}/lineage": {
+      "get": {
+        "tags": [
+          "lineage"
+        ],
+        "summary": "Lineage",
+        "description": "One value back to the filing and the downloaded file it came from.",
+        "operationId": "lineage_facts__fact_id__lineage_get",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "fact_id of a value",
+              "title": "Fact Id"
+            },
+            "description": "fact_id of a value"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lineage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CanonicalMetric": {
+        "type": "string",
+        "enum": [
+          "revenue",
+          "operating_income",
+          "net_income",
+          "total_assets",
+          "total_liabilities",
+          "cash",
+          "total_equity",
+          "liabilities_and_equity"
+        ],
+        "title": "CanonicalMetric",
+        "description": "The metrics every company is compared on (spec: Canonical metric mapping)."
+      },
+      "Company": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+            "title": "Id",
+            "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+            "examples": [
+              "0000320193",
+              "549300DAQ1CVT6CXN342"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "filer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filer Name",
+            "description": "Name as the company files it"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO 3166 alpha-2"
+          },
+          "reporting_standard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Standard",
+            "description": "us-gaap or ifrs-full"
+          },
+          "fiscal_year_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Year End",
+            "description": "MMDD"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry",
+            "description": "SIC description; null for EU companies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "filer_name",
+          "ticker",
+          "country",
+          "reporting_standard",
+          "fiscal_year_end",
+          "industry"
+        ],
+        "title": "Company"
+      },
+      "ComparedValue": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year",
+            "description": "As the company names it"
+          },
+          "period_type": {
+            "$ref": "#/components/schemas/PeriodType"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Full units; null has a null_reason"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "ISO 4217 currency of value"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNullReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_revised": {
+            "type": "boolean",
+            "title": "Is Revised",
+            "description": "The value differs from the first reported"
+          },
+          "eur_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eur Rate",
+            "description": "Units of the reporting currency per euro, for this period"
+          },
+          "rate_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "closing",
+                  "average",
+                  "none"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Basis"
+          },
+          "accession_number": {
+            "type": "string",
+            "title": "Accession Number"
+          },
+          "filed_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Filed Date",
+            "description": "When the filing became public"
+          },
+          "filing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filing Url"
+          },
+          "company_id": {
+            "type": "string",
+            "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+            "title": "Company Id",
+            "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+            "examples": [
+              "0000320193",
+              "549300DAQ1CVT6CXN342"
+            ]
+          },
+          "fact_id": {
+            "type": "string",
+            "title": "Fact Id",
+            "description": "For /facts/{id}/lineage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "fiscal_year",
+          "period_type",
+          "period_start",
+          "period_end",
+          "value",
+          "currency",
+          "null_reason",
+          "is_revised",
+          "eur_rate",
+          "rate_basis",
+          "accession_number",
+          "filed_date",
+          "filing_url",
+          "company_id",
+          "fact_id"
+        ],
+        "title": "ComparedValue"
+      },
+      "Comparison": {
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/Company"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedValue"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "companies",
+          "values"
+        ],
+        "title": "Comparison"
+      },
+      "CoverageCell": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "pattern": "^(\\d{10}|[A-Z0-9]{18}\\d{2})$",
+            "title": "Company Id",
+            "description": "CIK, 10 digits, for a US company; LEI for an EU one",
+            "examples": [
+              "0000320193",
+              "549300DAQ1CVT6CXN342"
+            ]
+          },
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CoverageStatus"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNullReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filled_later": {
+            "type": "boolean",
+            "title": "Filled Later",
+            "description": "Null in its own report, but a later filing gave a value"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "concept_changed": {
+            "type": "boolean",
+            "title": "Concept Changed",
+            "description": "Another concept than the year before"
+          },
+          "mapping_confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Confidence"
+          },
+          "filing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filing Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "metric",
+          "fiscal_year",
+          "status",
+          "null_reason",
+          "filled_later",
+          "concept",
+          "concept_changed",
+          "mapping_confidence",
+          "filing_url"
+        ],
+        "title": "CoverageCell",
+        "description": "One company, metric and fiscal year of the coverage report."
+      },
+      "CoverageStatus": {
+        "type": "string",
+        "enum": [
+          "reported",
+          "derived",
+          "null"
+        ],
+        "title": "CoverageStatus",
+        "description": "How a year's own annual report gave a metric."
+      },
+      "CurrencyChoice": {
+        "type": "string",
+        "enum": [
+          "reporting",
+          "EUR"
+        ],
+        "title": "CurrencyChoice",
+        "description": "The currency values are returned in."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse"
+      },
+      "FinancialValue": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year",
+            "description": "As the company names it"
+          },
+          "period_type": {
+            "$ref": "#/components/schemas/PeriodType"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Full units; null has a null_reason"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "ISO 4217 currency of value"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNullReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_revised": {
+            "type": "boolean",
+            "title": "Is Revised",
+            "description": "The value differs from the first reported"
+          },
+          "eur_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eur Rate",
+            "description": "Units of the reporting currency per euro, for this period"
+          },
+          "rate_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "closing",
+                  "average",
+                  "none"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Basis"
+          },
+          "accession_number": {
+            "type": "string",
+            "title": "Accession Number"
+          },
+          "filed_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Filed Date",
+            "description": "When the filing became public"
+          },
+          "filing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filing Url"
+          },
+          "fact_id": {
+            "type": "string",
+            "title": "Fact Id",
+            "description": "For /facts/{id}/lineage"
+          },
+          "form_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Type"
+          },
+          "original_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Value",
+            "description": "As first reported for its own year, in the same currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "fiscal_year",
+          "period_type",
+          "period_start",
+          "period_end",
+          "value",
+          "currency",
+          "null_reason",
+          "is_revised",
+          "eur_rate",
+          "rate_basis",
+          "accession_number",
+          "filed_date",
+          "filing_url",
+          "fact_id",
+          "form_type",
+          "original_value"
+        ],
+        "title": "FinancialValue"
+      },
+      "Financials": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "Null: the latest values"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FinancialValue"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "as_of",
+          "values"
+        ],
+        "title": "Financials"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "warehouse": {
+            "type": "string",
+            "enum": [
+              "reachable",
+              "unreachable"
+            ],
+            "title": "Warehouse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "warehouse"
+        ],
+        "title": "Health"
+      },
+      "History": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ValueVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "versions"
+        ],
+        "title": "History"
+      },
+      "Lineage": {
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "title": "Fact Id"
+          },
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "value": {
+            "$ref": "#/components/schemas/LineageValue"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/LineageMapping"
+          },
+          "fact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineageFact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a derived value and for a null"
+          },
+          "filing": {
+            "$ref": "#/components/schemas/LineageFiling"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineageFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact_id",
+          "company",
+          "value",
+          "mapping",
+          "fact",
+          "filing",
+          "file"
+        ],
+        "title": "Lineage",
+        "description": "A value back to its source: value, mapping, fact, filing, file."
+      },
+      "LineageFact": {
+        "properties": {
+          "fact_key": {
+            "type": "string",
+            "title": "Fact Key"
+          },
+          "taxonomy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxonomy"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "dimensions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact_key",
+          "taxonomy",
+          "concept",
+          "dimensions"
+        ],
+        "title": "LineageFact",
+        "description": "The reported fact in Silver."
+      },
+      "LineageFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "ingest_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingest Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "ingest_run_id"
+        ],
+        "title": "LineageFile",
+        "description": "The downloaded file in the landing volume."
+      },
+      "LineageFiling": {
+        "properties": {
+          "accession_number": {
+            "type": "string",
+            "title": "Accession Number"
+          },
+          "form_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Type"
+          },
+          "filed_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Filed Date"
+          },
+          "filed_date_source": {
+            "type": "string",
+            "title": "Filed Date Source"
+          },
+          "is_amendment": {
+            "type": "boolean",
+            "title": "Is Amendment"
+          },
+          "amends_accession": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amends Accession"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accession_number",
+          "form_type",
+          "filed_date",
+          "filed_date_source",
+          "is_amendment",
+          "amends_accession",
+          "url"
+        ],
+        "title": "LineageFiling"
+      },
+      "LineageMapping": {
+        "properties": {
+          "mapping_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Id"
+          },
+          "mapping_version": {
+            "type": "integer",
+            "title": "Mapping Version"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "is_derived": {
+            "type": "boolean",
+            "title": "Is Derived"
+          },
+          "derived_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived From",
+            "description": "For a derived value, the mapping rows it was computed from"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale",
+            "description": "Why the concept maps to the metric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mapping_id",
+          "mapping_version",
+          "confidence",
+          "is_derived",
+          "derived_from",
+          "rationale"
+        ],
+        "title": "LineageMapping",
+        "description": "How the concept was chosen."
+      },
+      "LineageValue": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNullReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Order of the filings that reported the period"
+          },
+          "value_changed": {
+            "type": "boolean",
+            "title": "Value Changed",
+            "description": "Differs from the version before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "fiscal_year",
+          "period_start",
+          "period_end",
+          "value",
+          "currency",
+          "null_reason",
+          "version",
+          "value_changed"
+        ],
+        "title": "LineageValue",
+        "description": "The Gold row, as this filing reported it."
+      },
+      "Metric": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "period_type": {
+            "$ref": "#/components/schemas/PeriodType"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "core, supporting or validation only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "definition",
+          "period_type",
+          "role"
+        ],
+        "title": "Metric"
+      },
+      "PeriodType": {
+        "type": "string",
+        "enum": [
+          "instant",
+          "duration"
+        ],
+        "title": "PeriodType"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValueNullReason": {
+        "type": "string",
+        "enum": [
+          "not_reported",
+          "conflict",
+          "no_exchange_rate"
+        ],
+        "title": "ValueNullReason",
+        "description": "Why a value is null: Gold's reasons, and one the conversion adds."
+      },
+      "ValueVersion": {
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "title": "Fact Id",
+            "description": "For /facts/{id}/lineage"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/CanonicalMetric"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Order of the filings that reported the period"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNullReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_changed": {
+            "type": "boolean",
+            "title": "Value Changed",
+            "description": "Differs from the last earlier value"
+          },
+          "is_own_year": {
+            "type": "boolean",
+            "title": "Is Own Year",
+            "description": "The filing's own fiscal year; false for a comparative figure"
+          },
+          "form_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Type"
+          },
+          "is_amendment": {
+            "type": "boolean",
+            "title": "Is Amendment"
+          },
+          "accession_number": {
+            "type": "string",
+            "title": "Accession Number"
+          },
+          "filed_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Filed Date"
+          },
+          "filing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filing Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact_id",
+          "metric",
+          "fiscal_year",
+          "period_end",
+          "version",
+          "value",
+          "currency",
+          "null_reason",
+          "value_changed",
+          "is_own_year",
+          "form_type",
+          "is_amendment",
+          "accession_number",
+          "filed_date",
+          "filing_url"
+        ],
+        "title": "ValueVersion",
+        "description": "A value as one filing reported it."
+      }
+    }
+  }
+}

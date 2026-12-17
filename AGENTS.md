@@ -29,6 +29,10 @@ make seeds       # write dbt/seeds/companies.csv from config/universe.toml (afte
 make dbt-parse   # check the dbt project (Gold) without a warehouse
 make dbt-build   # build and test Gold on the warehouse, in TARGET's schemas (from the bundle)
 make api         # serve the API over TARGET's Gold on localhost:8010 (PORT)
+make web         # serve the web app on localhost:5180 (needs make api); make app runs both
+make web-install # install the web app's packages (Node 22)
+make web-types   # write web/openapi.json and the app's types, after changing the API
+make web-check   # lint, types, tests and build of web/; run it after changing web/
 make idempotency # snapshot Silver and Gold, run the job, check nothing changed (TARGET)
 ```
 
@@ -92,6 +96,10 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
   `schemas.py`, `settings.py`, `errors.py`. The rate-limited, retrying HTTP layer is
   shared: `integrations/http_adapter.py`. Workflows that span integrations live in
   the package that uses them (for example `ingest/`).
+
+- The web app (`web/`) is TypeScript in strict mode, formatted by Prettier. Never edit
+  `web/src/api/schema.ts`: it is generated. Pin npm packages exactly, and install them
+  with `--before=<7 days ago>`.
 
 ## Git
 
