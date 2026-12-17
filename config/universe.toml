@@ -5,8 +5,8 @@
 # Fiscal years use each company's own label, so Walmart's FY2025 is the year
 # that ended on 2025-01-31. A company that names its years after the year they
 # start in (Target: the year ending 2025-02-01 is its fiscal 2024) sets
-# fiscal_year_named_by = "start" (ADR 17). dbt/seeds/companies.csv repeats each
-# company for Gold. Gold warns when an EDGAR company's latest 10-K states another year.
+# fiscal_year_named_by = "start" (ADR 17). After a change here,
+# run make seeds, which writes dbt/seeds/companies.csv for Gold. Gold warns when an EDGAR company's latest 10-K states another year.
 #
 # `cases` lists the awkward situations a company brings; `note` what was found.
 # Added on 2026-12-17: US companies checked against the SEC submissions and

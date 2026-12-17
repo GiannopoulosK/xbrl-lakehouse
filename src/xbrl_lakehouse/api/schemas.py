@@ -87,6 +87,73 @@ class FinancialValue(MetricValue):
 
 class ComparedValue(MetricValue):
     company_id: CompanyId
+    fact_id: str = Field(description="For /facts/{id}/lineage")
+
+
+class ValueVersion(BaseModel):
+    """A value as one filing reported it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    fact_id: str = Field(description="For /facts/{id}/lineage")
+    metric: CanonicalMetric
+    fiscal_year: int
+    period_end: date
+    version: int = Field(description="Order of the filings that reported the period")
+    value: Number | None
+    currency: str | None
+    null_reason: ValueNullReason | None
+    value_changed: bool = Field(description="Differs from the last earlier value")
+    is_own_year: bool = Field(
+        description="The filing's own fiscal year; false for a comparative figure"
+    )
+    form_type: str | None
+    is_amendment: bool
+    accession_number: str
+    filed_date: date
+    filing_url: str | None
+
+
+class History(BaseModel):
+    company: Company
+    versions: list[ValueVersion]
+
+
+class CoverageStatus(StrEnum):
+    """How a year's own annual report gave a metric."""
+
+    REPORTED = "reported"
+    # Computed from other reported values.
+    DERIVED = "derived"
+    NULL = "null"
+
+
+class CoverageCell(BaseModel):
+    """One company, metric and fiscal year of the coverage report."""
+
+    model_config = ConfigDict(frozen=True)
+
+    company_id: CompanyId
+    metric: CanonicalMetric
+    fiscal_year: int
+    status: CoverageStatus
+    null_reason: ValueNullReason | None
+    filled_later: bool = Field(
+        description="Null in its own report, but a later filing gave a value"
+    )
+    concept: str | None
+    concept_changed: bool = Field(description="Another concept than the year before")
+    mapping_confidence: str | None
+    filing_url: str | None
+
+
+class Metric(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    metric: CanonicalMetric
+    definition: str
+    period_type: PeriodType
+    role: str = Field(description="core, supporting or validation only")
 
 
 class Financials(BaseModel):
@@ -124,6 +191,7 @@ class LineageMapping(BaseModel):
     derived_from: str | None = Field(
         description="For a derived value, the mapping rows it was computed from"
     )
+    rationale: str | None = Field(description="Why the concept maps to the metric")
 
 
 class LineageFact(BaseModel):

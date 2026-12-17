@@ -67,7 +67,8 @@ runs the job, snapshots again and compares (exit status 1 if a table differs).
 
 Gold's columns are a contract (ADR 19): a build fails if a model's columns or types
 differ from `dbt/models/gold/schema.yml`. Company names, tickers and countries come
-from `dbt/seeds/companies.csv`, a copy of `config/universe.toml` that a test checks.
+from `dbt/seeds/companies.csv`, which `make seeds` writes from
+`config/universe.toml`.
 
 ### Rebuilding from Bronze
 
@@ -97,8 +98,11 @@ on your machine.
 |---|---|
 | `GET /companies` | The companies; filter by `country`, `reporting_standard` |
 | `GET /companies/{id}/financials` | Metrics by fiscal year; `metric`, `from`, `to`, `as_of`, `currency` |
+| `GET /companies/{id}/history` | Every reported version of each value; `metric`, `from`, `to` |
 | `GET /compare` | The latest values of 2 to 10 companies, in EUR by default; `company`, `metric`, `from`, `to`, `currency` |
 | `GET /facts/{id}/lineage` | A value back to its mapping, fact, filing and downloaded file |
+| `GET /coverage` | How each year's own report gave each metric, or why not; `metric`, `from`, `to` |
+| `GET /metrics` | The metrics and their definitions |
 | `GET /health` | Whether the warehouse answers. It wakes a stopped warehouse |
 
 The ID of a company is its CIK (10 digits) or LEI. For example, GoPro's 2025 net income as

@@ -25,6 +25,7 @@ make run         # run a deployed job on TARGET (JOB=pipeline by default)
 make ingest      # download EDGAR, ESEF and ECB files (config/universe.toml) to the volume
 make shell       # IPython with the clients and config preloaded (scripts/shell.py)
 make bootstrap   # create the catalog and landing volume if missing (once per workspace)
+make seeds       # write dbt/seeds/companies.csv from config/universe.toml (after changing it)
 make dbt-parse   # check the dbt project (Gold) without a warehouse
 make dbt-build   # build and test Gold on the warehouse, in TARGET's schemas (from the bundle)
 make api         # serve the API over TARGET's Gold on localhost:8010 (PORT)

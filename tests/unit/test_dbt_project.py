@@ -28,7 +28,7 @@ def test_metric_seed_matches_the_canonical_metrics() -> None:
 
 def test_companies_seed_matches_the_universe() -> None:
     """Gold takes names, tickers, countries and fiscal-year naming from the seed;
-    the universe is where they are stated (ADR 17, ADR 19)."""
+    the universe is where they are stated (ADR 17, ADR 19). `make seeds` writes it."""
     with (DBT / "seeds" / "companies.csv").open(encoding="utf-8") as file:
         seed = list(csv.DictReader(file))
     universe = Universe.load(path=ROOT / DEFAULT_UNIVERSE_PATH)
@@ -60,7 +60,9 @@ def test_only_staging_reads_silver_and_filters_the_version() -> None:
     assert readers
     for path, sql in readers.items():
         assert path.startswith("models/staging/"), path
-        assert "where pipeline_version = {{ var('pipeline_version') }}" in sql, path
+        # The mapping has no pipeline version.
+        if path != "models/staging/stg_metric_mapping.sql":
+            assert "where pipeline_version = {{ var('pipeline_version') }}" in sql, path
 
 
 def test_gold_columns_are_a_contract() -> None:

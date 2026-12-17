@@ -9,11 +9,14 @@ from xbrl_lakehouse.api.schemas import (
     Company,
     CompanyId,
     Comparison,
+    CoverageCell,
     CurrencyChoice,
     ErrorResponse,
     Financials,
     Health,
+    History,
     Lineage,
+    Metric,
 )
 from xbrl_lakehouse.common.schemas import CanonicalMetric
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksError
@@ -51,6 +54,14 @@ class ApiRoutes:
             tags=["companies"],
             responses=self.NOT_FOUND,
         )
+        router.add_api_route(
+            "/companies/{company_id}/history",
+            self.history,
+            tags=["companies"],
+            responses=self.NOT_FOUND,
+        )
+        router.add_api_route("/metrics", self.metrics, tags=["reference"])
+        router.add_api_route("/coverage", self.coverage, tags=["reference"])
         router.add_api_route(
             "/compare", self.compare, tags=["companies"], responses=self.NOT_FOUND
         )
@@ -116,6 +127,45 @@ class ApiRoutes:
                 as_of=as_of,
                 currency=currency,
             ),
+        )
+
+    def history(
+        self,
+        *,
+        company_id: Annotated[CompanyId, Path()],
+        metric: Metrics = [],  # noqa: B006  (FastAPI copies a default)
+        from_year: FromYear = None,
+        to_year: ToYear = None,
+    ) -> History:
+        """Every filed version of one company's values, oldest first, in the
+        reporting currency."""
+        self._check_years(from_year=from_year, to_year=to_year)
+        return History(
+            company=self._repository.company(company_id=company_id),
+            versions=self._repository.history(
+                company_id=company_id,
+                metrics=metric,
+                from_year=from_year,
+                to_year=to_year,
+            ),
+        )
+
+    def metrics(self) -> list[Metric]:
+        """The metrics and what each one measures."""
+        return self._repository.metrics()
+
+    def coverage(
+        self,
+        *,
+        metric: Metrics = [],  # noqa: B006  (FastAPI copies a default)
+        from_year: FromYear = None,
+        to_year: ToYear = None,
+    ) -> list[CoverageCell]:
+        """How each company's own annual report gave each metric: reported, derived,
+        or null and why."""
+        self._check_years(from_year=from_year, to_year=to_year)
+        return self._repository.coverage(
+            metrics=metric, from_year=from_year, to_year=to_year
         )
 
     def compare(

@@ -50,7 +50,7 @@ For the version filter:
 - Changing a Gold column means changing `schema.yml` too, which shows in review.
 - `contract_types` runs after the build. It reports a wrong precision but does not
   prevent it.
-- Adding a company means a line in `companies.csv` as well as in the universe.
+- After a change to the universe, `make seeds` writes `companies.csv` again.
 - `dim_metric` is a seed, which cannot have a contract. Its `column_types` fix the
   types.
 - The `fiscal_year_naming` table stays in existing targets until dropped by hand.

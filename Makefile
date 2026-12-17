@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -40,6 +40,7 @@ help:
 	@echo "ingest     download EDGAR, ESEF and ECB files to the volume (SOURCES=esef, ARGS=\"--lei ...\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
+	@echo "seeds      write dbt/seeds/companies.csv from config/universe.toml"
 	@echo "dbt-parse  check the dbt project without a warehouse"
 	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
 	@echo "api        serve the API over the target's Gold on localhost (PORT=8010; TARGET=dev|demo)"
@@ -89,6 +90,10 @@ shell:
 
 bootstrap:
 	uv run python scripts/bootstrap_workspace.py
+
+# After changing config/universe.toml.
+seeds:
+	uv run python scripts/write_seeds.py
 
 dbt-parse:
 	$(DBT) parse $(DBT_PROJECT)

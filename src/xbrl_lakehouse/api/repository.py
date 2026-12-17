@@ -6,6 +6,7 @@ from xbrl_lakehouse.api.protocols import GoldReader
 from xbrl_lakehouse.api.schemas import (
     Company,
     ComparedValue,
+    CoverageCell,
     CurrencyChoice,
     FinancialValue,
     Lineage,
@@ -14,6 +15,8 @@ from xbrl_lakehouse.api.schemas import (
     LineageFiling,
     LineageMapping,
     LineageValue,
+    Metric,
+    ValueVersion,
 )
 from xbrl_lakehouse.common.schemas import CanonicalMetric
 
@@ -77,15 +80,48 @@ class GoldRepository:
                {value} AS value, {currency} AS currency,
                {null_reason} AS null_reason, h.is_revised,
                h.eur_rate, h.rate_basis,
-               h.accession_number, h.filed_date, h.filing_url
+               h.accession_number, h.filed_date, h.filing_url,
+               f.history_key AS fact_id
         FROM {gold}.mart_company_comparison AS h
+        JOIN {gold}.fct_financials AS f ON f.financial_key = h.financial_key
         JOIN {gold}.dim_metric AS m ON m.metric = h.metric
         WHERE {filters}
         ORDER BY h.metric, h.fiscal_year_label, h.entity_id
     """
 
     LINEAGE = """
-        SELECT * FROM {gold}.fct_financials_history WHERE history_key = :fact
+        SELECT h.*, p.mapping_rationale
+        FROM {gold}.fct_financials_history AS h
+        LEFT JOIN {gold}.dim_mapping AS p
+          ON p.mapping_id = h.mapping_id AND p.mapping_version = h.mapping_version
+        WHERE h.history_key = :fact
+    """
+
+    HISTORY = """
+        SELECT h.history_key AS fact_id, h.metric, h.fiscal_year_label AS fiscal_year,
+               h.period_end, h.version_seq AS version, h.value, h.currency,
+               h.null_reason, h.value_changed, h.is_primary_period AS is_own_year,
+               h.form_type, h.is_amendment, h.accession_number, h.filed_date,
+               h.filing_url
+        FROM {gold}.fct_financials_history AS h
+        JOIN {gold}.dim_metric AS m ON m.metric = h.metric
+        WHERE h.entity_id = :company AND {filters}
+        ORDER BY h.metric, h.period_end, h.version_seq
+    """
+
+    COVERAGE = """
+        SELECT h.entity_id AS company_id, h.metric,
+               h.fiscal_year_label AS fiscal_year, h.coverage_status AS status,
+               h.null_reason, h.filled_later, h.concept, h.concept_changed,
+               h.mapping_confidence, h.filing_url
+        FROM {gold}.rpt_mapping_coverage AS h
+        JOIN {gold}.dim_metric AS m ON m.metric = h.metric
+        WHERE {filters}
+        ORDER BY h.entity_id, h.metric, h.fiscal_year_label
+    """
+
+    METRICS = """
+        SELECT metric, definition, period_type, role FROM {gold}.dim_metric
     """
 
     def __init__(self, *, reader: GoldReader, gold: str) -> None:
@@ -160,6 +196,54 @@ class GoldRepository:
         rows = self._reader.query(statement=statement, parameters=parameters)
         return [ComparedValue.model_validate(row) for row in rows]
 
+    def history(
+        self,
+        *,
+        company_id: str,
+        metrics: Sequence[CanonicalMetric],
+        from_year: int | None,
+        to_year: int | None,
+    ) -> list[ValueVersion]:
+        """Every filing's version of each value, oldest first."""
+        filters, parameters = self._filters(
+            metrics=metrics, from_year=from_year, to_year=to_year
+        )
+        parameters["company"] = company_id
+        rows = self._reader.query(
+            statement=self.HISTORY.format(
+                gold=self._gold, filters=" AND ".join(filters)
+            ),
+            parameters=parameters,
+        )
+        return [ValueVersion.model_validate(row) for row in rows]
+
+    def coverage(
+        self,
+        *,
+        metrics: Sequence[CanonicalMetric],
+        from_year: int | None,
+        to_year: int | None,
+    ) -> list[CoverageCell]:
+        filters, parameters = self._filters(
+            metrics=metrics, from_year=from_year, to_year=to_year
+        )
+        rows = self._reader.query(
+            statement=self.COVERAGE.format(
+                gold=self._gold, filters=" AND ".join(filters)
+            ),
+            parameters=parameters,
+        )
+        return [CoverageCell.model_validate(row) for row in rows]
+
+    def metrics(self) -> list[Metric]:
+        """In the order CanonicalMetric lists them: income statement first."""
+        rows = self._reader.query(
+            statement=self.METRICS.format(gold=self._gold), parameters={}
+        )
+        found = [Metric.model_validate(row) for row in rows]
+        order = list(CanonicalMetric)
+        return sorted(found, key=lambda m: order.index(m.metric))
+
     def lineage(self, *, fact_id: str) -> Lineage:
         rows = self._reader.query(
             statement=self.LINEAGE.format(gold=self._gold), parameters={"fact": fact_id}
@@ -178,7 +262,11 @@ class GoldRepository:
                 }
             ),
             mapping=LineageMapping.model_validate(
-                row | {"confidence": row["mapping_confidence"]}
+                row
+                | {
+                    "confidence": row["mapping_confidence"],
+                    "rationale": row["mapping_rationale"],
+                }
             ),
             fact=LineageFact.model_validate(row) if row["fact_key"] else None,
             filing=LineageFiling.model_validate(row | {"url": row["filing_url"]}),

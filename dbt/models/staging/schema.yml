@@ -1,7 +1,7 @@
 version: 2
 
-# Silver as Gold reads it: the same columns, rows of the current pipeline version
-# only. Nothing in Gold reads a Silver table directly.
+# Silver as Gold reads it: the same columns, and where a table has pipeline versions,
+# rows of the current one only. Nothing in Gold reads a Silver table directly.
 models:
   - name: stg_metric_values
     description: silver.metric_values, rows of the current pipeline version
@@ -17,3 +17,5 @@ models:
 
   - name: stg_exchange_rates
     description: silver.exchange_rates, rows of the current pipeline version
+  - name: stg_metric_mapping
+    description: silver.metric_mapping, every mapping version

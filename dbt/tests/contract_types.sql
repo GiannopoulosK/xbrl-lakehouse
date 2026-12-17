@@ -3,7 +3,7 @@
 -- a decimal without its precision and scale, so decimal(38,2) passes for
 -- decimal(38,10); this does not.
 {% set models = [
-    ref('dim_company'), ref('dim_period'), ref('fct_financials'),
+    ref('dim_company'), ref('dim_mapping'), ref('dim_period'), ref('fct_financials'),
     ref('fct_financials_history'), ref('fct_financials_original'),
     ref('mart_company_comparison'), ref('rpt_mapping_coverage')
 ] %}

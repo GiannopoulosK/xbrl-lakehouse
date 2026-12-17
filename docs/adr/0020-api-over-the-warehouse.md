@@ -29,7 +29,8 @@ with the warehouse running: opening a connection takes about 0.25 s, a query on 
 - The connector gives up after 60 seconds, not its default of 15 minutes. A failed
   query is a 503 whose reason is only logged.
 - The API reads Gold only. A value's ID is its `history_key`, and lineage comes from
-  the provenance columns of `fct_financials_history`.
+  the provenance columns of `fct_financials_history`, with the reason for the mapping
+  from `dim_mapping`.
 - Values are JSON numbers. A double is exact to the cent below ten trillion.
 - A value asked for in EUR with no ECB rate is null with the reason
   `no_exchange_rate`, which only the API uses.

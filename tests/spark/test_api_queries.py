@@ -106,6 +106,10 @@ def version(*, key: str, **columns: object) -> dict[str, object]:
     } | columns
 
 
+def financial_key(*, row: dict[str, object]) -> str:
+    return f"{row['entity_id']}|{row['metric']}|{row['period_end']}"
+
+
 @pytest.fixture(scope="module")
 def repository(spark: SparkSession) -> GoldRepository:
     """A US company whose 2024 revenue was amended from 100 to 110, with assets,
@@ -153,8 +157,34 @@ def repository(spark: SparkSession) -> GoldRepository:
             {"entity_id": DK, "name": "Eksempel A/S", "country": "DK"},
         ],
         "fct_financials_history": [original, *latest],
-        "fct_financials": latest,
+        "fct_financials": [
+            row | {"financial_key": financial_key(row=row)} for row in latest
+        ],
         "fct_financials_original": originals,
+        "dim_mapping": [
+            {
+                "mapping_id": "revenue:us-gaap:Revenues",
+                "mapping_version": v,
+                "mapping_rationale": f"Because, v{v}",
+            }
+            for v in (1, 2)
+        ],
+        "rpt_mapping_coverage": [
+            {
+                "entity_id": US,
+                "metric": metric,
+                "fiscal_year_label": 2024,
+                "coverage_status": status,
+                "null_reason": reason,
+                "filled_later": False,
+                "concept_changed": False,
+            }
+            for metric, status, reason in (
+                ("revenue", "reported", None),
+                ("operating_income", "null", "not_reported"),
+                ("total_equity", "reported", None),
+            )
+        ],
         "mart_company_comparison": [
             {
                 name: row.get(name)
@@ -174,6 +204,7 @@ def repository(spark: SparkSession) -> GoldRepository:
                 )
             }
             | {
+                "financial_key": financial_key(row=row),
                 "is_revised": row is amended,
                 "eur_rate": rates.get(str(row["history_key"])),
             }
@@ -287,6 +318,7 @@ def test_compare_companies_in_each_currency(repository: GoldRepository) -> None:
             to_year=None,
             currency=currency,
         )
+        assert [v.fact_id for v in values] == [AMENDED, DANISH]
         return [(v.company_id, v.value, v.currency, v.null_reason) for v in values]
 
     assert revenue(currency=CurrencyChoice.REPORTING) == [
@@ -305,6 +337,7 @@ def test_lineage_from_the_value_to_the_file(repository: GoldRepository) -> None:
     assert lineage.company.name == "Example Corp"
     assert (lineage.value.value, lineage.value.version) == (D100, 1)
     assert lineage.mapping.mapping_id == "revenue:us-gaap:Revenues"
+    assert lineage.mapping.rationale == "Because, v1"
     assert lineage.fact is not None and lineage.fact.concept == "Revenues"
     assert lineage.filing.url == "https://example.com/a"
     assert lineage.file is not None and lineage.file.sha256 == "abc"
@@ -319,3 +352,34 @@ def test_lineage_of_a_null_has_a_filing_but_no_fact(
     assert lineage.filing.accession_number == "acc-d"
     with pytest.raises(UnknownFactError):
         repository.lineage(fact_id="0" * 64)
+
+
+def test_history_has_every_version_oldest_first(repository: GoldRepository) -> None:
+    versions = repository.history(
+        company_id=US,
+        metrics=[CanonicalMetric.REVENUE],
+        from_year=2024,
+        to_year=None,
+    )
+
+    assert [(v.version, v.value, v.value_changed) for v in versions] == [
+        (1, D100, False),
+        (2, D110, True),
+    ]
+    assert [v.is_amendment for v in versions] == [False, True]
+
+
+def test_coverage_of_the_core_metrics(repository: GoldRepository) -> None:
+    cells = repository.coverage(metrics=[], from_year=None, to_year=None)
+
+    assert [(c.metric, c.status, c.null_reason) for c in cells] == [
+        ("operating_income", "null", "not_reported"),
+        ("revenue", "reported", None),
+    ]
+
+
+def test_metrics_in_statement_order(repository: GoldRepository) -> None:
+    metrics = repository.metrics()
+
+    assert [m.metric for m in metrics] == list(CanonicalMetric)
+    assert metrics[0].role == "core"

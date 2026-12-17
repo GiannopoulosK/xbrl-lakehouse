@@ -105,6 +105,8 @@ def test_caller_values_are_bound_not_put_into_the_sql(
         f"/companies/{APPLE}/financials?currency=GBP",
         f"/compare?company={APPLE}",
         "/facts/1%20OR%201=1/lineage",
+        f"/companies/{APPLE}/history?from=2024&to=2020",
+        "/coverage?metric=ebitda",
     ],
 )
 def test_bad_requests_never_reach_the_warehouse(
@@ -118,6 +120,7 @@ def test_bad_requests_never_reach_the_warehouse(
     "path",
     [
         "/companies/0000000001/financials",
+        "/companies/0000000001/history",
         f"/compare?company={APPLE}&company=0000000001",
         f"/facts/{'0' * 64}/lineage",
     ],
@@ -155,6 +158,9 @@ def test_openapi_describes_every_endpoint(client: TestClient) -> None:
         "/health",
         "/companies",
         "/companies/{company_id}/financials",
+        "/companies/{company_id}/history",
         "/compare",
+        "/coverage",
+        "/metrics",
         "/facts/{fact_id}/lineage",
     }

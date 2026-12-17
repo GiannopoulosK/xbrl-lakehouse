@@ -16,3 +16,5 @@ sources:
         description: One row per value reported in a filing
       - name: exchange_rates
         description: One row per currency and day, the ECB euro reference rate (ADR 15)
+      - name: metric_mapping
+        description: The concept-to-metric mapping, one row per mapping row and version (ADR 8)

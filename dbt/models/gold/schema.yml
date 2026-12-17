@@ -551,6 +551,48 @@ models:
         data_type: string
         description: us-gaap or ifrs-full, from the taxonomy of the company's metric values
 
+  - name: dim_mapping
+    description: >
+      The concept-to-metric mapping, one row per mapping row and version (ADR 8),
+      with the reason each concept was chosen
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "mapping_id || '|' || mapping_version"
+    columns:
+      - name: mapping_id
+        data_type: string
+        description: Stable key, metric:taxonomy:concept[:entity[:dimensions]]
+        data_tests: [not_null]
+      - name: mapping_version
+        data_type: int
+        description: Version of the mapping, increased on any change
+        data_tests: [not_null]
+      - name: metric
+        data_type: string
+        description: Canonical metric the concept maps to
+      - name: taxonomy
+        data_type: string
+        description: us-gaap, ifrs-full, or ext for a filer's own concept
+      - name: concept
+        data_type: string
+        description: Concept name
+      - name: dimensions
+        data_type: string
+        description: The one Axis=Member set the row takes. Null for facts without dimensions
+      - name: entity_id
+        data_type: string
+        description: The company of a company-specific row. Null for every company
+      - name: priority
+        data_type: int
+        description: 1 is preferred. The lowest number present in a filing wins
+      - name: mapping_confidence
+        data_type: string
+        description: high, medium or low
+      - name: mapping_rationale
+        data_type: string
+        description: Why the concept maps to the metric
+
   - name: dim_period
     description: One row per company and fiscal year
     data_tests:
