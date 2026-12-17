@@ -10,6 +10,7 @@ from xbrl_lakehouse.common.schemas import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SLICE_PATH = REPO_ROOT / "tests" / "fixtures" / "universe.toml"
 
 COMPANY = """
 [[companies]]
@@ -36,8 +37,8 @@ def write_universe(*, tmp_path: Path, body: str) -> Path:
     return path
 
 
-def test_repository_universe_covers_the_slice_requirements() -> None:
-    universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
+def test_the_slice_covers_the_slice_requirements() -> None:
+    universe = Universe.load(path=SLICE_PATH)
 
     assert universe.fiscal_years == (2024, 2025)
     assert len(universe.edgar_companies) == 5
@@ -50,6 +51,22 @@ def test_repository_universe_covers_the_slice_requirements() -> None:
     # Phase 2 step 1: and the EU slice these.
     eu_cases = {case for company in universe.esef_companies for case in company.cases}
     assert {"missing_operating_income", "non_eur_currency"} <= eu_cases
+
+
+def test_the_universe_is_about_fifty_companies_from_fy2019() -> None:
+    universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
+
+    assert universe.fiscal_years == tuple(range(2019, 2026))
+    assert len(universe.edgar_companies) == 30
+    assert len(universe.esef_companies) == 20
+
+
+def test_every_slice_company_is_in_the_universe_unchanged() -> None:
+    """The fixtures are of the slice; the pipeline runs on the universe."""
+    universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
+
+    for company in Universe.load(path=SLICE_PATH).companies:
+        assert company in universe.companies, company.ticker
 
 
 def test_loads_a_minimal_universe(tmp_path: Path) -> None:

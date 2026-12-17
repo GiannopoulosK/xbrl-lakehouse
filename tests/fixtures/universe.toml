@@ -1,0 +1,108 @@
+# The validation slice: 5 US and 5 EU companies, FY2024-FY2025, chosen for the
+# awkward cases (spec, Slice selection). The frozen fixtures in tests/fixtures are
+# of these companies, and the Spark tests and scripts/freeze_fixtures.py read this
+# file. Each company here is also in config/universe.toml, the same entry:
+# tests/unit/common/test_schemas.py checks it.
+#
+# `cases` lists the awkward situations each company is in the slice to test.
+# US companies checked against the SEC submissions and Company Facts APIs on
+# 2026-12-14; EU companies against their FY2025 xBRL-JSON on filings.xbrl.org on
+# 2026-12-16 (English reports for FY2024 and FY2025 listed for each).
+
+fiscal_years = [2024, 2025]
+
+[[companies]]
+source = "edgar"
+cik = 320193
+ticker = "AAPL"
+name = "Apple Inc."
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year"]
+note = "Year ends on the last Saturday of September. No non-controlling interests: the simple case to compare the others against."
+
+[[companies]]
+source = "edgar"
+cik = 104169
+ticker = "WMT"
+name = "Walmart Inc."
+cases = ["non_december_year_end", "non_controlling_interests", "derived_total_liabilities"]
+note = "Year ends on 31 January. Tags no total liabilities. Tags revenue with both Revenues and RevenueFromContractWithCustomerExcludingAssessedTax."
+
+[[companies]]
+source = "edgar"
+cik = 773840
+ticker = "HON"
+name = "Honeywell International Inc."
+cases = ["revised_comparatives", "non_controlling_interests"]
+note = "The FY2025 10-K restated FY2024 after the Solstice spin-off: revenue 38,498m to 34,717m, operating income 8,699m to 7,667m."
+
+[[companies]]
+source = "edgar"
+cik = 1500435
+ticker = "GPRO"
+name = "GoPro, Inc."
+cases = ["amended_filing"]
+note = "10-K/A filed 2026-10-19 restated FY2025: net income -93.487m to -92.645m, and total liabilities and equity changed."
+
+[[companies]]
+source = "edgar"
+cik = 34088
+ticker = "XOM"
+name = "Exxon Mobil Corporation"
+cases = ["missing_operating_income", "non_controlling_interests"]
+note = "Tags no operating income subtotal, so that metric is an explicit null with a reason."
+# From the FY2022 10-K on, its revenue line ("Sales and other operating revenue")
+# is tagged only with a dimension, which Company Facts leaves out (ADR 12). The
+# quarters of those 10-Ks; add the next one when its data set is published.
+fsds_quarters = ["2023q1", "2024q1", "2025q1", "2026q1"]
+
+# EU companies: ESEF annual reports from filings.xbrl.org, identified by LEI.
+
+[[companies]]
+source = "esef"
+lei = "529900S21EQ1BO4ESM68"
+ticker = "TTE"
+name = "TotalEnergies SE"
+country = "FR"
+fiscal_year_end = "12-31"
+cases = ["missing_operating_income", "non_eur_currency", "non_controlling_interests", "extension_concepts", "derived_total_liabilities"]
+note = "Reports in USD. Tags no operating profit and no total liabilities. Tags two revenue lines: RevenueFromContractsWithCustomers and its own tot:RevenueFromContractsWithCustomersExcludingExciseTax; which is revenue is a mapping decision. The French filing is in French; the English report is the copy filed in the UK (country GB on filings.xbrl.org)."
+
+[[companies]]
+source = "esef"
+lei = "549300DAQ1CVT6CXN342"
+ticker = "NOVO B"
+name = "Novo Nordisk A/S"
+country = "DK"
+fiscal_year_end = "12-31"
+cases = ["non_eur_currency", "net_income_without_attribution"]
+note = "Reports in DKK. No non-controlling interests: net income is tagged only as ProfitLoss, never ProfitLossAttributableToOwnersOfParent. Also files quarterly reports, which are not annual."
+
+[[companies]]
+source = "esef"
+lei = "724500K5PTPSST86UQ23"
+ticker = "HEIA"
+name = "Heineken N.V."
+country = "NL"
+fiscal_year_end = "12-31"
+cases = ["non_controlling_interests", "excise_taxes_in_revenue", "derived_total_liabilities"]
+note = "Tags Revenue and its own heia:RevenueLessExciseTaxExpense (revenue less excise tax); which is revenue is a mapping decision. Tags no total liabilities."
+
+[[companies]]
+source = "esef"
+lei = "2138001CNF45JP5XZK38"
+ticker = "KNEBV"
+name = "KONE Oyj"
+country = "FI"
+fiscal_year_end = "12-31"
+cases = ["non_controlling_interests", "derived_total_liabilities"]
+note = "Tags every core metric with standard IFRS concepts except total liabilities: the plain EU case. Files a Finnish and an English report each year."
+
+[[companies]]
+source = "esef"
+lei = "5299001O0WJQYB5GYZ19"
+ticker = "CARL B"
+name = "Carlsberg A/S"
+country = "DK"
+fiscal_year_end = "12-31"
+cases = ["missing_operating_income", "non_eur_currency", "non_controlling_interests", "extension_concepts"]
+note = "Reports in DKK. Tags no operating profit, only its own CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems, which is not operating income. Reports discontinued operations. Also files half-year reports."

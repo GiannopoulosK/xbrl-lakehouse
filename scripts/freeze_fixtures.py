@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from xbrl_lakehouse.common.schemas import (
-    DEFAULT_UNIVERSE_PATH,
     EdgarDataset,
     EsefDataset,
     Source,
@@ -25,6 +24,8 @@ from xbrl_lakehouse.integrations.databricks.client import DatabricksClient
 from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
 
 Json = dict[str, Any]
+# The fixtures are of the validation slice, not of the full universe.
+FIXTURE_UNIVERSE_PATH = Path("tests/fixtures/universe.toml")
 
 
 class FixtureFreezer:
@@ -502,7 +503,10 @@ class FreezeCli:
             help="only this dataset (repeatable; default: all)",
         )
         parser.add_argument(
-            "--config", type=Path, default=DEFAULT_UNIVERSE_PATH, help="universe file"
+            "--config",
+            type=Path,
+            default=FIXTURE_UNIVERSE_PATH,
+            help="universe file (default: the validation slice of the fixtures)",
         )
         source = parser.add_mutually_exclusive_group()
         source.add_argument(

@@ -31,6 +31,8 @@ from xbrl_lakehouse.silver.schemas import SilverConfig, SilverStream
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "edgar"
 ESEF_FIXTURES = FIXTURES.parent / "esef"
 ECB_FIXTURES = FIXTURES.parent / "ecb"
+# The validation slice the fixtures were frozen for, not the full universe.
+FIXTURE_UNIVERSE = FIXTURES.parent / "universe.toml"
 RUN = IngestRun(
     run_id="20261214T142743Z-fixture1",
     started_at=datetime(2026, 12, 14, 14, 27, 43, tzinfo=UTC),
@@ -216,7 +218,7 @@ class Landing:
     def ingest(self, *, run: IngestRun) -> IngestResult:
         """Every download of the run is stamped with the run's start, not the
         wall clock, so tests can place other runs before or after it."""
-        companies = Universe.load().edgar_companies
+        companies = Universe.load(path=FIXTURE_UNIVERSE).edgar_companies
         service = EdgarIngestionService(
             source=FixtureSec(),
             storage=LocalStorage(root=self.root),
@@ -234,7 +236,9 @@ class Landing:
             first_year=2020,
             clock=lambda: run.started_at,
         )
-        return service.ingest(companies=Universe.load().esef_companies)
+        return service.ingest(
+            companies=Universe.load(path=FIXTURE_UNIVERSE).esef_companies
+        )
 
     def ingest_ecb(self, *, run: IngestRun) -> IngestResult:
         """The ECB downloader over the ECB fixtures, stamped like ingest."""
@@ -306,7 +310,7 @@ def ecb_landing(tmp_path_factory: pytest.TempPathFactory) -> Landing:
 def fsds_rows(*, spark: SparkSession, root: Path) -> DataFrame:
     """bronze.edgar_fsds rows for the quarter ZIPs landed under root, as
     FinancialStatementsLoader appends them, for the universe's companies."""
-    ciks = {c.cik for c in Universe.load().edgar_companies}
+    ciks = {c.cik for c in Universe.load(path=FIXTURE_UNIVERSE).edgar_companies}
     rows = [
         row
         for path in sorted(root.glob("edgar/*/*/fsds_*.zip"))

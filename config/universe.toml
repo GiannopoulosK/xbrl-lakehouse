@@ -1,5 +1,6 @@
-# Companies and fiscal years the pipeline covers: the validation slice, 5 US
-# companies (Phase 1) and 5 EU companies (Phase 2), FY2024-FY2025.
+# Companies and fiscal years the pipeline covers: about 50 companies (30 US, 20
+# EU), FY2019-FY2025 (spec, Goals and scope). The first five of each are the
+# validation slice (tests/fixtures/universe.toml), entries unchanged.
 #
 # Fiscal years use each company's own label, so Walmart's FY2025 is the year
 # that ended on 2025-01-31. A company that names its years after the year they
@@ -7,12 +8,24 @@
 # fiscal_year_named_by = "start", and dbt/seeds/fiscal_year_naming.csv lists it
 # too (ADR 17). Gold warns when an EDGAR company's latest 10-K states another year.
 #
-# `cases` lists the awkward situations each company is in the slice to test.
-# US companies checked against the SEC submissions and Company Facts APIs on
-# 2026-12-14; EU companies against their FY2025 xBRL-JSON on filings.xbrl.org on
-# 2026-12-16 (English reports for FY2024 and FY2025 listed for each).
+# `cases` lists the awkward situations a company brings; `note` what was found.
+# Added on 2026-12-17: US companies checked against the SEC submissions and
+# Company Facts APIs (core us-gaap concepts in the latest 10-K, Company Facts fy
+# for the year naming). EU companies chosen from filings.xbrl.org for an annual
+# report every year from FY2021 or earlier and an English copy of the FY2024 one
+# (FY2025 for Inditex), whose core IFRS concepts were checked.
+#
+# Left out: companies with no English report (Nokia, Ericsson, Nordea, Equinor,
+# Eni, Repsol, and the French filers except TotalEnergies), German filers (not on
+# filings.xbrl.org), Ahold Delhaize (its 52/53-week year ends on a different date
+# each year, which fiscal_year_end cannot state) and ArcelorMittal (no FY2025
+# report).
+#
+# EDGAR serves every year. ESEF began with years ending in 2020, and most Dutch
+# and Swedish filers began with FY2021, so the EU companies have no FY2019 and
+# some no FY2020.
 
-fiscal_years = [2024, 2025]
+fiscal_years = [2019, 2020, 2021, 2022, 2023, 2024, 2025]
 
 [[companies]]
 source = "edgar"
@@ -57,6 +70,207 @@ note = "Tags no operating income subtotal, so that metric is an explicit null wi
 # is tagged only with a dimension, which Company Facts leaves out (ADR 12). The
 # quarters of those 10-Ks; add the next one when its data set is published.
 fsds_quarters = ["2023q1", "2024q1", "2025q1", "2026q1"]
+
+# US companies added for the full universe.
+
+[[companies]]
+source = "edgar"
+cik = 789019
+ticker = "MSFT"
+name = "Microsoft Corporation"
+cases = ["non_december_year_end"]
+note = "Year ends on 30 June."
+
+[[companies]]
+source = "edgar"
+cik = 1045810
+ticker = "NVDA"
+name = "NVIDIA Corporation"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year"]
+note = "Year ends on the last Sunday of January; named after the year it ends in (the year ending 2026-01-25 is fiscal 2026)."
+
+[[companies]]
+source = "edgar"
+cik = 1018724
+ticker = "AMZN"
+name = "Amazon.com, Inc."
+cases = ["derived_total_liabilities"]
+note = "Latest 10-K tags no Liabilities."
+
+[[companies]]
+source = "edgar"
+cik = 1652044
+ticker = "GOOGL"
+name = "Alphabet Inc."
+cases = []
+note = "Two listed share classes (GOOGL, GOOG), one filer."
+
+[[companies]]
+source = "edgar"
+cik = 1326801
+ticker = "META"
+name = "Meta Platforms, Inc."
+cases = []
+
+[[companies]]
+source = "edgar"
+cik = 1318605
+ticker = "TSLA"
+name = "Tesla, Inc."
+cases = ["amended_filing", "non_controlling_interests"]
+note = "Filed 10-K/As for FY2021, FY2024 and FY2025."
+
+[[companies]]
+source = "edgar"
+cik = 200406
+ticker = "JNJ"
+name = "Johnson & Johnson"
+cases = ["fifty_two_fifty_three_week_year", "missing_operating_income"]
+note = "Year ends on the Sunday nearest 31 December, some years in early January. Latest 10-K tags no OperatingIncomeLoss."
+
+[[companies]]
+source = "edgar"
+cik = 78003
+ticker = "PFE"
+name = "Pfizer Inc."
+cases = ["missing_operating_income", "non_controlling_interests"]
+note = "Latest 10-K tags no OperatingIncomeLoss."
+
+[[companies]]
+source = "edgar"
+cik = 80424
+ticker = "PG"
+name = "The Procter & Gamble Company"
+cases = ["non_december_year_end", "non_controlling_interests"]
+note = "Year ends on 30 June. Latest 10-K tags no CashAndCashEquivalentsAtCarryingValue."
+
+[[companies]]
+source = "edgar"
+cik = 21344
+ticker = "KO"
+name = "The Coca-Cola Company"
+cases = ["derived_total_liabilities", "non_controlling_interests"]
+note = "Latest 10-K tags no Liabilities."
+
+[[companies]]
+source = "edgar"
+cik = 77476
+ticker = "PEP"
+name = "PepsiCo, Inc."
+cases = ["fifty_two_fifty_three_week_year", "non_controlling_interests"]
+note = "Year ends on the last Saturday of December."
+
+[[companies]]
+source = "edgar"
+cik = 858877
+ticker = "CSCO"
+name = "Cisco Systems, Inc."
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year"]
+note = "Year ends on the last Saturday of July."
+
+[[companies]]
+source = "edgar"
+cik = 1341439
+ticker = "ORCL"
+name = "Oracle Corporation"
+cases = ["non_december_year_end", "derived_total_liabilities", "non_controlling_interests"]
+note = "Year ends on 31 May. Latest 10-K tags no Liabilities."
+
+[[companies]]
+source = "edgar"
+cik = 320187
+ticker = "NKE"
+name = "NIKE, Inc."
+cases = ["non_december_year_end", "missing_operating_income", "derived_total_liabilities"]
+note = "Year ends on 31 May. Latest 10-K tags no OperatingIncomeLoss and no Liabilities."
+
+[[companies]]
+source = "edgar"
+cik = 909832
+ticker = "COST"
+name = "Costco Wholesale Corporation"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year"]
+note = "Year ends on the Sunday nearest 31 August."
+
+[[companies]]
+source = "edgar"
+cik = 27419
+ticker = "TGT"
+name = "Target Corporation"
+fiscal_year_named_by = "start"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year", "fiscal_year_named_by_start", "derived_total_liabilities"]
+note = "Year ends on the Saturday nearest 31 January and is named after the year it starts in: the year ending 2026-01-31 is fiscal 2025 (Company Facts fy). Latest 10-K tags no Liabilities and no CashAndCashEquivalentsAtCarryingValue."
+
+[[companies]]
+source = "edgar"
+cik = 354950
+ticker = "HD"
+name = "The Home Depot, Inc."
+fiscal_year_named_by = "start"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year", "fiscal_year_named_by_start"]
+note = "Year ends on the Sunday nearest 31 January and is named after the year it starts in: the year ending 2026-02-01 is fiscal 2025 (Company Facts fy)."
+
+[[companies]]
+source = "edgar"
+cik = 19617
+ticker = "JPM"
+name = "JPMorgan Chase & Co."
+cases = ["bank", "missing_operating_income"]
+note = "A bank: no operating income subtotal and no CashAndCashEquivalentsAtCarryingValue in its latest 10-K."
+
+[[companies]]
+source = "edgar"
+cik = 1403161
+ticker = "V"
+name = "Visa Inc."
+cases = ["non_december_year_end"]
+note = "Year ends on 30 September."
+
+[[companies]]
+source = "edgar"
+cik = 18230
+ticker = "CAT"
+name = "Caterpillar Inc."
+cases = ["non_controlling_interests"]
+note = "Latest 10-K tags no NetIncomeLoss."
+
+[[companies]]
+source = "edgar"
+cik = 12927
+ticker = "BA"
+name = "The Boeing Company"
+cases = ["non_controlling_interests"]
+
+[[companies]]
+source = "edgar"
+cik = 63908
+ticker = "MCD"
+name = "McDonald's Corporation"
+cases = ["derived_total_liabilities"]
+note = "Latest 10-K tags no Liabilities."
+
+[[companies]]
+source = "edgar"
+cik = 1744489
+ticker = "DIS"
+name = "The Walt Disney Company"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year", "amended_filing", "derived_total_liabilities", "non_controlling_interests"]
+note = "Year ends on the Saturday nearest 30 September. Filed 10-K/As for FY2022 and FY2023. Latest 10-K tags no Liabilities. The holding company formed in 2019 (TWDC Holdco), not the old Disney CIK."
+
+[[companies]]
+source = "edgar"
+cik = 731766
+ticker = "UNH"
+name = "UnitedHealth Group Incorporated"
+cases = ["non_controlling_interests"]
+
+[[companies]]
+source = "edgar"
+cik = 93410
+ticker = "CVX"
+name = "Chevron Corporation"
+cases = ["missing_operating_income", "non_controlling_interests"]
+note = "Latest 10-K tags no OperatingIncomeLoss and no CashAndCashEquivalentsAtCarryingValue."
 
 # EU companies: ESEF annual reports from filings.xbrl.org, identified by LEI.
 
@@ -109,3 +323,155 @@ country = "DK"
 fiscal_year_end = "12-31"
 cases = ["missing_operating_income", "non_eur_currency", "non_controlling_interests", "extension_concepts"]
 note = "Reports in DKK. Tags no operating profit, only its own CAR:ProfitLossFromOperatingActivitiesBeforeSpecialItems, which is not operating income. Reports discontinued operations. Also files half-year reports."
+# EU companies added for the full universe.
+
+[[companies]]
+source = "esef"
+lei = "724500Y6DUVHQD6OXN27"
+ticker = "ASML"
+name = "ASML Holding N.V."
+country = "NL"
+fiscal_year_end = "12-31"
+cases = ["net_income_without_attribution", "derived_total_liabilities"]
+note = "Tags no ProfitLossAttributableToOwnersOfParent and no Liabilities in its FY2024 report. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "H1FJE8H61JGM1JSGM897"
+ticker = "PHIA"
+name = "Koninklijke Philips N.V."
+country = "NL"
+fiscal_year_end = "12-31"
+cases = []
+note = "Tags every core IFRS concept in its FY2024 report."
+
+[[companies]]
+source = "esef"
+lei = "549300NYKK9MWM7GGW15"
+ticker = "INGA"
+name = "ING Groep N.V."
+country = "NL"
+fiscal_year_end = "12-31"
+cases = ["bank", "missing_operating_income"]
+note = "A bank: tags no ProfitLossFromOperatingActivities. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "MINO79WLOO247M1IL051"
+ticker = "AIR"
+name = "Airbus SE"
+country = "NL"
+fiscal_year_end = "12-31"
+cases = ["missing_operating_income"]
+note = "Tags no ProfitLossFromOperatingActivities. Registered in the Netherlands, files there. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "549300D2K6PKKKXVNN73"
+ticker = "MAERSK B"
+name = "A.P. Møller - Mærsk A/S"
+country = "DK"
+fiscal_year_end = "12-31"
+cases = ["non_eur_currency"]
+note = "Reports in USD. Also files quarterly reports."
+
+[[companies]]
+source = "esef"
+lei = "529900NN7SOJ5QG82X67"
+ticker = "COLO B"
+name = "Coloplast A/S"
+country = "DK"
+fiscal_year_end = "09-30"
+cases = ["non_december_year_end", "non_eur_currency", "net_income_without_attribution", "derived_total_liabilities"]
+note = "Year ends on 30 September. Reports in DKK. Tags no ProfitLossAttributableToOwnersOfParent and no Liabilities. Also files quarterly reports. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "549300DYMC8BGZZC8844"
+ticker = "VWS"
+name = "Vestas Wind Systems A/S"
+country = "DK"
+fiscal_year_end = "12-31"
+cases = []
+note = "Reports in EUR although Danish: the currency comes from the facts, not the country. Also files quarterly reports."
+
+[[companies]]
+source = "esef"
+lei = "5493009GY1X8GQ66AM14"
+ticker = "NESTE"
+name = "Neste Oyj"
+country = "FI"
+fiscal_year_end = "12-31"
+cases = []
+note = "Files an English and a Finnish report for FY2024."
+
+[[companies]]
+source = "esef"
+lei = "213800EC6PW5VU4J9U64"
+ticker = "UPM"
+name = "UPM-Kymmene Oyj"
+country = "FI"
+fiscal_year_end = "12-31"
+cases = []
+note = "Tags no ifrs-full Revenue in its FY2024 report: which concept is revenue is a mapping decision. Files a Finnish and an English report for FY2024. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "635400IUIZZIUJSAMF76"
+ticker = "FORTUM"
+name = "Fortum Oyj"
+country = "FI"
+fiscal_year_end = "12-31"
+cases = []
+note = "Files an English and a Finnish report for FY2024."
+
+[[companies]]
+source = "esef"
+lei = "213800T8PC8Q4FYJZR07"
+ticker = "ATCO A"
+name = "Atlas Copco AB"
+country = "SE"
+fiscal_year_end = "12-31"
+cases = ["non_eur_currency", "derived_total_liabilities"]
+note = "Reports in SEK. Tags no Liabilities. Files a Swedish and an English report for FY2024. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "5493008H3828EMEXB082"
+ticker = "ABI"
+name = "Anheuser-Busch InBev SA/NV"
+country = "BE"
+fiscal_year_end = "12-31"
+cases = ["non_eur_currency", "derived_total_liabilities"]
+note = "Reports in USD. Tags no Liabilities. Files English, Dutch and French reports for FY2024. ESEF reports from FY2021."
+
+[[companies]]
+source = "esef"
+lei = "549300TTCXZOGZM2EY83"
+ticker = "ITX"
+name = "Industria de Diseño Textil, S.A. (Inditex)"
+country = "ES"
+fiscal_year_end = "01-31"
+fiscal_year_named_by = "start"
+cases = ["non_december_year_end", "fiscal_year_named_by_start", "derived_total_liabilities"]
+note = "Year ends on 31 January and is named after the year it starts in: the year ending 2025-01-31 is fiscal 2024. Tags no Liabilities. Files an English and a Spanish report for FY2025."
+
+[[companies]]
+source = "esef"
+lei = "549300V62YJ9HTLRI486"
+ticker = "OMV"
+name = "OMV Aktiengesellschaft"
+country = "AT"
+fiscal_year_end = "12-31"
+cases = ["derived_total_liabilities"]
+note = "Tags no ProfitLossAttributableToOwnersOfParent and no Liabilities in its FY2024 report. Files an English and a German report for FY2024."
+
+[[companies]]
+source = "esef"
+lei = "529900CLC3WDMGI9VH80"
+ticker = "EDP"
+name = "EDP, S.A."
+country = "PT"
+fiscal_year_end = "12-31"
+cases = ["missing_operating_income"]
+note = "Tags no ProfitLossFromOperatingActivities. Large reports (about 37 MB of xBRL-JSON for FY2024). Files an English and a Portuguese report for FY2024."
