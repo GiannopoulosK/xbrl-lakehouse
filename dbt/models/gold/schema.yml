@@ -109,7 +109,7 @@ models:
         description: Version of the Silver logic
       - name: ingest_run_id
         description: Downloader run that landed the source file
-      - name: source_file_uri
+      - name: source_file_path
         description: Landed file the source fact was parsed from
       - name: file_sha256
         description: SHA-256 of that file
@@ -344,9 +344,9 @@ unit_tests:
           - {metric_value_key: c, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-2", value: 110, form_type: 10-K, is_derived: false, pipeline_version: 1}
       - input: source('silver', 'filings')
         rows:
-          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filing_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-3", is_amendment: true, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filed_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filed_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-3", is_amendment: true, filed_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
     expect:
       rows:
         - {history_key: a, version_seq: 1, value_changed: false, is_primary_period: true, fiscal_year_label: 2024}
@@ -369,11 +369,11 @@ unit_tests:
           - {metric_value_key: e, entity_id: "1", canonical_metric: revenue, period_type: duration, period_start: "2024-01-01", period_end: "2024-12-31", accession_number: "acc-5", value: 120, form_type: 10-K, is_derived: false, pipeline_version: 1}
       - input: source('silver', 'filings')
         rows:
-          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filing_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filing_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-3", is_amendment: false, filing_date: "2027-02-01", report_date: "2026-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-4", is_amendment: false, filing_date: "2028-02-01", report_date: "2027-12-31", pipeline_version: 1}
-          - {entity_id: "1", accession_number: "acc-5", is_amendment: false, filing_date: "2029-02-01", report_date: "2028-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filed_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filed_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-3", is_amendment: false, filed_date: "2027-02-01", report_date: "2026-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-4", is_amendment: false, filed_date: "2028-02-01", report_date: "2027-12-31", pipeline_version: 1}
+          - {entity_id: "1", accession_number: "acc-5", is_amendment: false, filed_date: "2029-02-01", report_date: "2028-12-31", pipeline_version: 1}
     expect:
       rows:
         - {history_key: a, version_seq: 1, value_changed: false}

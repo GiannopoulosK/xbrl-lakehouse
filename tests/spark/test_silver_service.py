@@ -90,7 +90,7 @@ def test_filing_fields_are_typed_and_cleaned(bronze_submissions: DataFrame) -> N
         "10-K",
         True,
     )
-    assert row.filing_date == date(2026, 10, 19)
+    assert row.filed_date == date(2026, 10, 19)
     assert row.report_date == date(2025, 12, 31)
     # PySpark returns timestamps in the machine's local time zone.
     assert row.acceptance_at.astimezone(UTC) == datetime(
@@ -186,7 +186,7 @@ def amendment_rows(*, spark: SparkSession, rows: list[tuple[Any, ...]]) -> DataF
         [(1, "1", *row) for row in rows],
         "pipeline_version int, entity_id string, accession_number string,"
         " form_type string, base_form string, is_amendment boolean,"
-        " report_date date, filing_date date",
+        " report_date date, filed_date date",
     )
 
 

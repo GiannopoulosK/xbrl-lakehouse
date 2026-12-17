@@ -392,7 +392,7 @@ def test_only_reports_with_facts_for_their_own_year_expect_every_metric(
             "base_form": form,
             "is_amendment": False,
             "report_date": report_date,
-            "filing_date": date(2025, 5, 1),
+            "filed_date": date(2025, 5, 1),
             "pipeline_version": 1,
         }
         for entity, (accession, form, report_date) in reports.items()

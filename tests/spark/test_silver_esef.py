@@ -170,13 +170,13 @@ def test_each_report_is_a_filing(reports: DataFrame) -> None:
         False,
     )
     assert kone.report_date == date(2025, 12, 31)
-    assert (kone.filing_date, kone.filing_date_source) == (
+    assert (kone.filed_date, kone.filed_date_source) == (
         date(2026, 2, 6),
         "xbrl_filings_published",
     )
     assert kone.filing_url.startswith(f"https://filings.xbrl.org/{KONE}/2025-12-31/")
     total = filings[TOTAL_2025]
-    assert (total.filing_date, total.filing_date_source) == (
+    assert (total.filed_date, total.filed_date_source) == (
         date(2026, 4, 7),
         "xbrl_filings_date_added",
     )
@@ -204,7 +204,7 @@ def test_a_report_missing_from_the_index_still_loads(
     [filing] = EsefParser.filings(bronze=reports, pipeline_version=1).collect()
     facts = EsefParser.facts(bronze=reports, pipeline_version=1)
 
-    assert (filing.report_date, filing.filing_date) == (date(2025, 12, 31), None)
+    assert (filing.report_date, filing.filed_date) == (date(2025, 12, 31), None)
     assert facts.count() > 0
     assert facts.where(sf.col("filed_date").isNotNull()).count() == 0
 

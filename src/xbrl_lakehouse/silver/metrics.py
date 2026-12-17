@@ -428,7 +428,7 @@ class MetricResolver:
                 sf.col("report_date").alias("period_end"),
                 "accession_number",
                 "form_type",
-                sf.col("filing_date").alias("filed_date"),
+                "filed_date",
                 "pipeline_version",
             )
         )

@@ -18,8 +18,8 @@ filings as (
         accession_number,
         is_amendment,
         amends_accession,
-        filing_date,
-        filing_date_source,
+        filed_date,
+        filed_date_source,
         report_date,
         filing_url
     from {{ source('silver', 'filings') }}
@@ -29,10 +29,10 @@ filings as (
 joined as (
     select
         v.*,
-        coalesce(f.filing_date, v.filed_date) as known_date,
-        -- EDGAR rows loaded before filing_date_source existed have none.
+        coalesce(f.filed_date, v.filed_date) as known_date,
+        -- A value whose filing silver.filings lacks: EDGAR's date, from the fact.
         coalesce(
-            f.filing_date_source,
+            f.filed_date_source,
             case when v.form_type <> 'ESEF annual report' then 'edgar_filing_date' end
         ) as known_date_source,
         coalesce(f.is_amendment, v.form_type like '%/A') as amendment,
@@ -97,7 +97,7 @@ select
     fact_key,
     pipeline_version,
     ingest_run_id,
-    source_file_path as source_file_uri,
+    source_file_path,
     file_sha256,
     filing_url
 from versioned

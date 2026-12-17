@@ -102,12 +102,12 @@ WITH landed AS (
   FROM IDENTIFIER(:catalog || '.' || :schema_prefix || 'bronze.edgar_fsds')
   GROUP BY file_path, ingest_run_id
 )
-SELECT DISTINCT h.source_file_uri, b.sha256 AS bronze_sha256, m.sha256 AS manifest_sha256,
+SELECT DISTINCT h.source_file_path, b.sha256 AS bronze_sha256, m.sha256 AS manifest_sha256,
        m.sha256 = b.sha256 AS hash_matches_manifest, m.size_bytes, b.ingest_run_id,
        b.loaded_at, m.source_url, m.fetched_at
 FROM IDENTIFIER(:catalog || '.' || :schema_prefix || 'gold.fct_financials_history') AS h
 JOIN landed AS b
-  ON b.file_path = h.source_file_uri
+  ON b.file_path = h.source_file_path
 LEFT JOIN IDENTIFIER(:catalog || '.' || :schema_prefix || 'ops.ingest_manifest') AS m
   ON m.path = b.file_path AND m.status = 'uploaded'
 WHERE h.entity_id = :entity_id AND h.metric = :metric AND h.fiscal_year_label = :fiscal_year

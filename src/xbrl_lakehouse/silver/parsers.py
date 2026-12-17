@@ -41,7 +41,7 @@ class SubmissionsParser(BronzeParser):
     MAIN = "submissions"
     HISTORY = "submissions_history"
     FILING_INDEX_URL = "https://www.sec.gov/Archives/edgar/data/"
-    FILING_DATE_SOURCE = "edgar_filing_date"
+    FILED_DATE_SOURCE = "edgar_filing_date"
     # Annual and quarterly reports: the forms whose amendments are linked.
     PERIODIC_FORMS = ("10-K", "10-K405", "10-KT", "10-Q", "10-QT", "20-F", "40-F")
 
@@ -89,8 +89,8 @@ class SubmissionsParser(BronzeParser):
             form.alias("form_type"),
             sf.regexp_replace(form, "/A$", "").alias("base_form"),
             sf.coalesce(form.endswith("/A"), sf.lit(False)).alias("is_amendment"),
-            sf.try_to_date(text(column=field(name="filingDate"))).alias("filing_date"),
-            sf.lit(SubmissionsParser.FILING_DATE_SOURCE).alias("filing_date_source"),
+            sf.try_to_date(text(column=field(name="filingDate"))).alias("filed_date"),
+            sf.lit(SubmissionsParser.FILED_DATE_SOURCE).alias("filed_date_source"),
             sf.try_to_timestamp(text(column=field(name="acceptanceDateTime"))).alias(
                 "acceptance_at"
             ),
@@ -174,11 +174,11 @@ class SubmissionsParser(BronzeParser):
             & (sf.col("a.entity_id") == sf.col("o.entity_id"))
             & (sf.col("o.form_type") == sf.col("a.base_form"))
             & (sf.col("o.report_date") == sf.col("a.report_date"))
-            & (sf.col("o.filing_date") <= sf.col("a.filing_date")),
+            & (sf.col("o.filed_date") <= sf.col("a.filed_date")),
         ).select(
             *(sf.col(f"a.{c}").alias(c) for c in key),
             sf.col("o.accession_number").alias("amends_accession"),
-            sf.col("o.filing_date").alias("_original_filed"),
+            sf.col("o.filed_date").alias("_original_filed"),
         )
         newest_first = Window.partitionBy(*key).orderBy(
             sf.col("_original_filed").desc(), sf.col("amends_accession").desc()
@@ -692,8 +692,8 @@ class EsefParser(BronzeParser):
             sf.lit(parser.FORM_TYPE).alias("form_type"),
             sf.lit(parser.FORM_TYPE).alias("base_form"),
             sf.lit(False).alias("is_amendment"),
-            filed_date.alias("filing_date"),
-            filed_source.alias("filing_date_source"),
+            filed_date.alias("filed_date"),
+            filed_source.alias("filed_date_source"),
             sf.lit(None).cast("timestamp").alias("acceptance_at"),
             parser.report_date().alias("report_date"),
             nothing.alias("act"),
