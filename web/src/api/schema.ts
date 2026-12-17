@@ -13,8 +13,8 @@ export interface paths {
     };
     /**
      * Health
-     * @description Whether the API can query the warehouse; 503 if not. It wakes a stopped
-     *     warehouse, so do not poll it.
+     * @description Whether the API can query Gold; 503 if not. It wakes a stopped warehouse
+     *     or database, so do not poll it.
      */
     get: operations["health_health_get"];
     put?: never;
@@ -430,10 +430,10 @@ export interface components {
        */
       status: "ok" | "unavailable";
       /**
-       * Warehouse
+       * Database
        * @enum {string}
        */
-      warehouse: "reachable" | "unreachable";
+      database: "reachable" | "unreachable";
     };
     /** History */
     History: {

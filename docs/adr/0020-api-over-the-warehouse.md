@@ -47,4 +47,5 @@ with the warehouse running: opening a connection takes about 0.25 s, a query on 
 - `tests/spark/test_api_queries.py` runs the API's SQL on local tables created from the
   contract, so a contract change that breaks the API fails in CI. The local Delta
   parser loses bound parameters, so that test writes them in as literals.
-- There is no authentication. The API is for local use until hosting is decided.
+- There is no authentication. On the warehouse, the API is for local use. The public
+  site reads a copy in Postgres (ADR 22).

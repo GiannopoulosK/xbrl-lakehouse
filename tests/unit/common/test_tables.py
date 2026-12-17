@@ -24,8 +24,13 @@ def test_ddl_is_read_from_the_package_sql_folder() -> None:
     assert repr(table) == "TableDefinition('filings')"
 
 
+# The Delta tables. serving/ creates Postgres ones: tests/unit/serving/test_tables.py.
 DDL_FILES = sorted(
-    (Path(__file__).resolve().parents[3] / "src" / "xbrl_lakehouse").glob("*/sql/*.sql")
+    path
+    for path in (Path(__file__).resolve().parents[3] / "src" / "xbrl_lakehouse").glob(
+        "*/sql/*.sql"
+    )
+    if path.parent.parent.name != "serving"
 )
 
 

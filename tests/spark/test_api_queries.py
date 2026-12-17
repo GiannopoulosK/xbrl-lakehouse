@@ -1,3 +1,4 @@
+import os
 import re
 from collections.abc import Mapping
 from datetime import date
@@ -12,11 +13,21 @@ from xbrl_lakehouse.api.errors import UnknownFactError
 from xbrl_lakehouse.api.repository import GoldRepository
 from xbrl_lakehouse.api.schemas import CurrencyChoice, FinancialValue
 from xbrl_lakehouse.common.schemas import CanonicalMetric
+from xbrl_lakehouse.integrations.postgres.client import PostgresClient
+from xbrl_lakehouse.integrations.postgres.errors import PostgresError
+from xbrl_lakehouse.integrations.postgres.schemas import TableLoad
+from xbrl_lakehouse.serving.service import GoldSync
 
 DBT = Path(__file__).resolve().parents[2] / "dbt"
 US = "0000000001"
 D100, D110 = Decimal(100), Decimal(110)
 DK = "549300AAAAAAAAAAAA01"
+# make test-postgres and CI set it. The tests use a schema of their own.
+POSTGRES_URL = os.environ.get("XBRL_TEST_DATABASE_URL")
+needs_postgres = pytest.mark.skipif(
+    POSTGRES_URL is None, reason="XBRL_TEST_DATABASE_URL is not set"
+)
+SPARK_GOLD = "`spark_catalog`.`api_gold`"
 ORIGINAL, AMENDED, ASSETS, MISSING, EQUITY, DANISH = (c * 64 for c in "abcdef")
 
 
@@ -111,7 +122,7 @@ def financial_key(*, row: dict[str, object]) -> str:
 
 
 @pytest.fixture(scope="module")
-def repository(spark: SparkSession) -> GoldRepository:
+def gold(spark: SparkSession) -> SparkReader:
     """A US company whose 2024 revenue was amended from 100 to 110, with assets,
     a null and a supporting metric, and a Danish one whose period has no rate."""
     schema = "api_gold"
@@ -154,7 +165,7 @@ def repository(spark: SparkSession) -> GoldRepository:
     tables: dict[str, list[dict[str, object]]] = {
         "dim_company": [
             {"entity_id": US, "name": "Example Corp", "country": "US"},
-            {"entity_id": DK, "name": "Eksempel A/S", "country": "DK"},
+            {"entity_id": DK, "name": "Ex. Eksempel A/S", "country": "DK"},
         ],
         "fct_financials_history": [original, *latest],
         "fct_financials": [
@@ -213,9 +224,29 @@ def repository(spark: SparkSession) -> GoldRepository:
     }
     for table, rows in tables.items():
         insert(spark=spark, table=f"{schema}.{table}", rows=rows)
-    return GoldRepository(
-        reader=SparkReader(spark=spark), gold=f"`spark_catalog`.`{schema}`"
-    )
+    return SparkReader(spark=spark)
+
+
+@pytest.fixture(scope="module")
+def postgres(gold: SparkReader) -> PostgresClient:
+    """The same Gold, copied by the sync."""
+    assert POSTGRES_URL is not None
+    client = PostgresClient(url=POSTGRES_URL)
+    rows = GoldSync(
+        source=gold, source_schema=SPARK_GOLD, target=client, schema="api_gold"
+    ).run()
+    assert rows["fct_financials_history"] == 6
+    return client
+
+
+@pytest.fixture(
+    scope="module", params=["spark", pytest.param("postgres", marks=needs_postgres)]
+)
+def repository(request: pytest.FixtureRequest, gold: SparkReader) -> GoldRepository:
+    """The queries mean the same on both engines, so each test runs on both."""
+    if request.param == "spark":
+        return GoldRepository(reader=gold, gold=SPARK_GOLD)
+    return GoldRepository(reader=request.getfixturevalue("postgres"), gold="api_gold")
 
 
 def financials(
@@ -241,7 +272,11 @@ def financials(
 
 
 def test_companies(repository: GoldRepository) -> None:
-    assert [c.name for c in repository.companies()] == ["Eksempel A/S", "Example Corp"]
+    # By bytes: a language's rules would skip the full stop.
+    assert [c.name for c in repository.companies()] == [
+        "Ex. Eksempel A/S",
+        "Example Corp",
+    ]
 
 
 def test_latest_values_with_the_original_and_explained_nulls(
@@ -383,3 +418,26 @@ def test_metrics_in_statement_order(repository: GoldRepository) -> None:
 
     assert [m.metric for m in metrics] == list(CanonicalMetric)
     assert metrics[0].role == "core"
+
+
+@needs_postgres
+def test_a_failed_sync_leaves_the_old_copy(postgres: PostgresClient) -> None:
+    with pytest.raises(PostgresError, match="no_such_column"):
+        postgres.replace_schema(
+            schema="api_gold",
+            statements=["CREATE TABLE t (a int)"],
+            loads=[TableLoad(table="t", columns=["no_such_column"], rows=[(1,)])],
+        )
+
+    assert postgres.query(
+        statement="SELECT count(*) AS n FROM api_gold.dim_company", parameters={}
+    ) == [{"n": 2}]
+
+
+@needs_postgres
+def test_postgres_queries_cannot_write(postgres: PostgresClient) -> None:
+    with pytest.raises(PostgresError, match="read-only"):
+        postgres.query(
+            statement="DELETE FROM api_gold.dim_mapping RETURNING 1 AS x",
+            parameters={},
+        )

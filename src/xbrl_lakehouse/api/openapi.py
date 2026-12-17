@@ -7,7 +7,7 @@ from xbrl_lakehouse.api.app import ApiApp
 from xbrl_lakehouse.api.settings import ApiSettings
 
 
-class NoWarehouse:
+class NoGold:
     """Describing the API needs no data."""
 
     def query(
@@ -26,7 +26,7 @@ class OpenApiFile:
     def text() -> str:
         app = ApiApp.build(
             settings=ApiSettings(gold_schema="gold", warehouse_id="none"),
-            warehouse=NoWarehouse(),
+            reader=NoGold(),
         )
         return json.dumps(app.openapi(), indent=2, ensure_ascii=False) + "\n"
 

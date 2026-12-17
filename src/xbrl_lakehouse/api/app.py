@@ -9,10 +9,11 @@ from xbrl_lakehouse.api.protocols import GoldReader
 from xbrl_lakehouse.api.repository import GoldRepository
 from xbrl_lakehouse.api.routes import ApiRoutes
 from xbrl_lakehouse.api.settings import ApiSettings
+from xbrl_lakehouse.api.site import WebSite
 from xbrl_lakehouse.common.logs import Logs
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksError
-from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
-from xbrl_lakehouse.integrations.databricks.sql_client import DatabricksSqlClient
+from xbrl_lakehouse.integrations.postgres.client import PostgresClient
+from xbrl_lakehouse.integrations.postgres.errors import PostgresError
 
 logger = logging.getLogger(__name__)
 
@@ -22,19 +23,31 @@ class ApiApp:
 
     @staticmethod
     def create() -> FastAPI:
-        """The application over the real warehouse, from the environment: the
-        factory uvicorn calls."""
+        """The application the environment describes: the factory uvicorn calls."""
         Logs.configure(chatty=(*Logs.CHATTY, "databricks"))
         settings = ApiSettings()
-        return ApiApp.build(
-            settings=settings,
-            warehouse=DatabricksSqlClient.from_settings(
-                settings=DatabricksSettings(), warehouse_id=settings.warehouse_id
-            ),
+        api = ApiApp.build(settings=settings, reader=ApiApp.reader(settings=settings))
+        if settings.web_dir is None:
+            return api
+        return WebSite(api=api, files=settings.web_dir).build()
+
+    @staticmethod
+    def reader(*, settings: ApiSettings) -> GoldReader:
+        if settings.database_url is not None:
+            return PostgresClient(url=settings.database_url.get_secret_value())
+        assert settings.warehouse_id is not None  # ApiSettings checks it
+        # Imported here: the deployed image does not have the SQL connector.
+        from xbrl_lakehouse.integrations.databricks.settings import DatabricksSettings
+        from xbrl_lakehouse.integrations.databricks.sql_client import (
+            DatabricksSqlClient,
+        )
+
+        return DatabricksSqlClient.from_settings(
+            settings=DatabricksSettings(), warehouse_id=settings.warehouse_id
         )
 
     @staticmethod
-    def build(*, settings: ApiSettings, warehouse: GoldReader) -> FastAPI:
+    def build(*, settings: ApiSettings, reader: GoldReader) -> FastAPI:
         app = FastAPI(
             title="XBRL lakehouse",
             description=(
@@ -44,15 +57,16 @@ class ApiApp:
         )
         routes = ApiRoutes(
             repository=GoldRepository(
-                reader=CachedReader(reader=warehouse, seconds=settings.cache_seconds),
+                reader=CachedReader(reader=reader, seconds=settings.cache_seconds),
                 gold=settings.gold,
             ),
-            warehouse=warehouse,
+            reader=reader,
         )
         app.include_router(routes.router())
         app.add_exception_handler(UnknownCompanyError, ApiApp.not_found)
         app.add_exception_handler(UnknownFactError, ApiApp.not_found)
         app.add_exception_handler(DatabricksError, ApiApp.unavailable)
+        app.add_exception_handler(PostgresError, ApiApp.unavailable)
         return app
 
     @staticmethod
@@ -66,8 +80,8 @@ class ApiApp:
     def unavailable(_request: Request, exc: Exception, /) -> JSONResponse:
         """A failed query. The reason is logged, not sent: it can quote the SQL.
         Positional only: Starlette calls it with the request and the error."""
-        logger.error("warehouse query failed: %s", exc)
+        logger.error("query failed: %s", exc)
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"detail": "The data warehouse is not available. Try again."},
+            content={"detail": "The data is not available right now. Try again."},
         )

@@ -25,9 +25,14 @@ xbrl-metrics = "xbrl_lakehouse.silver.cli:MetricsCli.main"
 # The API only (src/xbrl_lakehouse/api), so the wheel the Databricks jobs install
 # does not bring in a web server.
 api = [
-    "databricks-sql-connector==4.11.0",
     "fastapi==0.166.0",
+    "psycopg[binary]==3.3.10",
     "uvicorn==0.56.0",
+]
+# Typed queries on the SQL warehouse: make api and make sync. The deployed API reads
+# Postgres (ADR 22), so its image leaves this out.
+warehouse = [
+    "databricks-sql-connector==4.11.0",
 ]
 dev = [
     "delta-spark==4.4.1",
@@ -47,7 +52,7 @@ build-backend = "uv_build"
 
 [tool.uv]
 required-version = ">=0.13.10"
-default-groups = ["dev", "api"]
+default-groups = ["dev", "api", "warehouse"]
 # The SQL connector takes any pandas; PySpark does not support 3 yet.
 constraint-dependencies = ["pandas<3"]
 # Supply-chain cooldown: ignore releases younger than 7 days when resolving.

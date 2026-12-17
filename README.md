@@ -126,3 +126,32 @@ make app           # the API and the web app; then open http://localhost:5180
 ```
 
 After changing the API, run `make web-types`. `make web-check` runs the app's checks.
+
+## Deployment
+
+The public site does not query Databricks. `make sync` copies the Gold tables it needs
+into Postgres, and one Docker image serves the web app and the API from there (ADR 22).
+
+To run exactly that on this machine, with Docker, set the `POSTGRES_*` variables in `.env`
+(see `.env.example`), then:
+
+```sh
+make stack        # Postgres, a fresh copy of dev's Gold, the site on http://localhost:8020
+make stack-down   # stop it
+```
+
+`compose.yaml` is the deployment: only the site can reach the database.
+`compose.override.yaml`, which Docker Compose adds by itself, opens the database to this
+machine for `make sync` and the tests. `docker compose -f compose.yaml up --detach` leaves
+it out.
+
+To host it for free:
+
+1. Create a Postgres database on [Neon](https://neon.com), in Frankfurt. Put its
+   connection string in `.env` as `XBRL_SYNC_DATABASE_URL`, and run `make sync`.
+2. On [Render](https://render.com), choose New > Blueprint and pick this repository.
+   `render.yaml` describes the service. Give it the same connection string when it asks
+   for `XBRL_API_DATABASE_URL`.
+
+Run `make sync` again after each pipeline run. It replaces the whole `gold` schema of that
+database while the site keeps running, so keep nothing else there.

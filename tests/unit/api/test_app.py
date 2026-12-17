@@ -54,7 +54,7 @@ def warehouse() -> FakeWarehouse:
 @pytest.fixture
 def client(warehouse: FakeWarehouse) -> TestClient:
     settings = ApiSettings(catalog="c", gold_schema="g", warehouse_id="w")
-    return TestClient(ApiApp.build(settings=settings, warehouse=warehouse))
+    return TestClient(ApiApp.build(settings=settings, reader=warehouse))
 
 
 @pytest.mark.parametrize(
@@ -145,12 +145,12 @@ def test_a_failed_query_is_503_without_its_reason(
 def test_health_asks_the_warehouse_every_time(
     client: TestClient, warehouse: FakeWarehouse
 ) -> None:
-    assert client.get("/health").json() == {"status": "ok", "warehouse": "reachable"}
+    assert client.get("/health").json() == {"status": "ok", "database": "reachable"}
     warehouse.down = True
     response = client.get("/health")
 
     assert response.status_code == 503
-    assert response.json() == {"status": "unavailable", "warehouse": "unreachable"}
+    assert response.json() == {"status": "unavailable", "database": "unreachable"}
 
 
 def test_openapi_describes_every_endpoint(client: TestClient) -> None:

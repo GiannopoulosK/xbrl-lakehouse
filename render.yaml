@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The site on Render's free plan (ADR 22): New > Blueprint, and pick this repo.
+services:
+  - type: web
+    name: xbrl-lakehouse
+    runtime: docker
+    plan: free
+    region: frankfurt
+    # After CI passes on main.
+    autoDeployTrigger: checksPass
+    # The page, not /api/health, which would keep the database awake.
+    healthCheckPath: /
+    buildFilter:
+      paths:
+        - Dockerfile
+        - .dockerignore
+        - render.yaml
+        - pyproject.toml
+        - uv.lock
+        - src/**
+        - web/**
+    envVars:
+      # Render asks for it once. The database's URL, from Neon.
+      - key: XBRL_API_DATABASE_URL
+        sync: false

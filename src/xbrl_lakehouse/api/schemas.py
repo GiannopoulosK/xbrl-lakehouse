@@ -237,7 +237,7 @@ class Lineage(BaseModel):
 
 class Health(BaseModel):
     status: Literal["ok", "unavailable"]
-    warehouse: Literal["reachable", "unreachable"]
+    database: Literal["reachable", "unreachable"]
 
 
 class ErrorResponse(BaseModel):

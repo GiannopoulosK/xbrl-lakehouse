@@ -33,6 +33,10 @@ make web         # serve the web app on localhost:5180 (needs make api); make ap
 make web-install # install the web app's packages (Node 22)
 make web-types   # write web/openapi.json and the app's types, after changing the API
 make web-check   # lint, types, tests and build of web/; run it after changing web/
+make stack       # the deployed site in Docker on localhost:8020, with a fresh copy of Gold
+make stack-down  # stop it
+make sync        # copy TARGET's Gold to the Postgres in XBRL_SYNC_DATABASE_URL (ADR 22)
+make test-postgres # the API's queries and the sync on Postgres; after changing either
 make idempotency # snapshot Silver and Gold, run the job, check nothing changed (TARGET)
 ```
 
@@ -82,6 +86,8 @@ Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.
   `<layer>/tables.py` lists the tables (`common.tables.TableDefinition`, or a subclass
   with merge keys). A Spark test creates each table from its file and checks that the
   transform writes exactly its columns.
+  The Postgres copies in `serving/sql/` (ADR 22) follow the dbt contract instead: plain
+  `CREATE TABLE` with no schema, and a `COMMENT ON COLUMN` for each column.
 - No module-level functions in `src/`. Put behaviour in classes (for example
   `EdgarIngestionService`, `SecService`); `@staticmethod` and `@classmethod` are fine.
   Tests stay as plain pytest functions.

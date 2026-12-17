@@ -40,7 +40,8 @@ source and every reported version.
 ## Consequences
 
 - Two processes run locally; `make app` starts both.
-- A hosted version needs the same `/api` route in front of the API.
+- A hosted version needs the same `/api` route in front of the API. The site's image has
+  it (ADR 22).
 - Figures since fiscal 2019 show by default, the first year of the universe. Older
   ones, from comparatives, are one click away.
 - Packages are pinned exactly, and were chosen at least 7 days after their release,

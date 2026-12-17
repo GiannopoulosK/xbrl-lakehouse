@@ -12,7 +12,7 @@
           "health"
         ],
         "summary": "Health",
-        "description": "Whether the API can query the warehouse; 503 if not. It wakes a stopped\nwarehouse, so do not poll it.",
+        "description": "Whether the API can query Gold; 503 if not. It wakes a stopped warehouse\nor database, so do not poll it.",
         "operationId": "health_health_get",
         "responses": {
           "200": {
@@ -1314,19 +1314,19 @@
             ],
             "title": "Status"
           },
-          "warehouse": {
+          "database": {
             "type": "string",
             "enum": [
               "reachable",
               "unreachable"
             ],
-            "title": "Warehouse"
+            "title": "Database"
           }
         },
         "type": "object",
         "required": [
           "status",
-          "warehouse"
+          "database"
         ],
         "title": "Health"
       },

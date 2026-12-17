@@ -1,0 +1,10 @@
+# Only what the Dockerfile copies: never .env, local/ or the data.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!web
+web/node_modules
+web/dist
+**/__pycache__

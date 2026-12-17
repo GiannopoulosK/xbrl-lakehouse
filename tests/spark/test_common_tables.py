@@ -14,8 +14,13 @@ USING DELTA
 """
 
 
+# The Delta tables. serving/ creates Postgres ones (tests/spark/test_api_queries.py).
 DDL_FILES = sorted(
-    (Path(__file__).resolve().parents[2] / "src" / "xbrl_lakehouse").glob("*/sql/*.sql")
+    path
+    for path in (Path(__file__).resolve().parents[2] / "src" / "xbrl_lakehouse").glob(
+        "*/sql/*.sql"
+    )
+    if path.parent.parent.name != "serving"
 )
 
 

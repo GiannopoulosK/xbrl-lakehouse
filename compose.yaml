@@ -1,0 +1,52 @@
+# The site as it is deployed (ADR 22): the image of the Dockerfile, over Postgres.
+# Credentials come from .env (see .env.example). Only the site can reach the database.
+#
+# compose.override.yaml is added by itself on a development machine. Without it:
+#   docker compose -f compose.yaml up --detach --build
+name: xbrl-lakehouse
+
+services:
+  db:
+    image: postgres:18.6-trixie@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+    restart: unless-stopped
+    environment:
+      # Postgres reads these only when the volume is new.
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: during its first start Postgres listens on a socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  site:
+    image: xbrl-lakehouse-site
+    build: .
+    restart: unless-stopped
+    environment:
+      XBRL_API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # This machine only. On a server, put a proxy with HTTPS in front.
+    ports:
+      - "127.0.0.1:${SITE_PORT:-8020}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The page, not /api/health, which queries the database.
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+    # The memory of a free Render instance.
+    mem_limit: 512m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db:

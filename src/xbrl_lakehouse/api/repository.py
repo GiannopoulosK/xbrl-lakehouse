@@ -23,8 +23,9 @@ from xbrl_lakehouse.common.schemas import CanonicalMetric
 
 class GoldRepository:
     """The API's queries. They read Gold only, whose columns are a contract
-    (ADR 19). Everything a caller sends is bound as a parameter; only the schema
-    name and fixed fragments are put into the text."""
+    (ADR 19), on the SQL warehouse or from its copy in Postgres (ADR 22), so the SQL
+    must mean the same on both. Everything a caller sends is bound as a parameter;
+    only the schema name and fixed fragments are put into the text."""
 
     COMPANIES = """
         SELECT entity_id AS id, name, filer_name, ticker, country,
@@ -56,7 +57,7 @@ class GoldRepository:
                h.period_type, h.period_start, h.period_end,
                {value} AS value, {original_value} AS original_value,
                {currency} AS currency, {null_reason} AS null_reason,
-               coalesce(o.value IS NOT NULL AND NOT (h.value <=> o.value), false)
+               coalesce(o.value IS NOT NULL AND h.value IS DISTINCT FROM o.value, false)
                  AS is_revised,
                r.eur_rate, r.rate_basis,
                h.accession_number, h.form_type, h.filed_date, h.filing_url

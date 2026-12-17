@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app sync stack stack-down test-postgres
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -49,6 +49,10 @@ help:
 	@echo "web-install  install the web app's packages (Node 22)"
 	@echo "web-types  write the web app's types from the API, after changing the API"
 	@echo "web-check  lint, types, tests and build of the web app"
+	@echo "sync       copy the target's Gold to the Postgres in XBRL_SYNC_DATABASE_URL (TARGET=dev|demo)"
+	@echo "stack      the deployed site on this machine, in Docker, with a fresh copy of Gold (TARGET=dev|demo)"
+	@echo "stack-down stop it (its database is kept)"
+	@echo "test-postgres  the API's queries and the sync on the Postgres of make stack"
 	@echo "idempotency  run the job again and check Silver and Gold did not change (TARGET=dev|demo)"
 
 install:
@@ -140,6 +144,35 @@ web-check:
 	npm --prefix web run lint
 	npm --prefix web test
 	npm --prefix web run build
+
+# Run it after the pipeline, not during (ADR 22).
+sync:
+	$(eval VALUES := $(BUNDLE_VALUES))
+	$(if $(word 5,$(VALUES)),,$(error Could not read the $(TARGET) schemas and warehouse from the bundle; see make validate TARGET=$(TARGET)))
+	uv run python -m xbrl_lakehouse.serving.cli --catalog $(word 5,$(VALUES)) \
+		--gold-schema $(word 3,$(VALUES)) --warehouse-id $(word 4,$(VALUES))
+
+# The ports of the Compose files, which have the same defaults.
+DB_PORT ?= 5434
+SITE_PORT ?= 8020
+export DB_PORT SITE_PORT
+# Exported, not written into a command, so that make does not print the password.
+LOCAL_DATABASE_URL = postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@localhost:$(DB_PORT)/$(POSTGRES_DB)
+
+stack: export XBRL_SYNC_DATABASE_URL = $(LOCAL_DATABASE_URL)
+stack:
+	docker compose up --detach --wait db
+	$(MAKE) --no-print-directory sync
+	docker compose up --detach --wait --build site
+	@echo "The site: http://localhost:$(SITE_PORT)"
+
+stack-down:
+	docker compose down
+
+test-postgres: export XBRL_TEST_DATABASE_URL = $(LOCAL_DATABASE_URL)
+test-postgres:
+	docker compose up --detach --wait db
+	uv run pytest tests/spark/test_api_queries.py
 
 # Validation criterion 3: snapshot Silver and Gold, run the job, snapshot again
 # and compare. Meaningful only when nothing has landed since the last run.

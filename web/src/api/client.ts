@@ -15,6 +15,11 @@ export type MetricId = Schemas["CanonicalMetric"];
 export type NullReason = Schemas["ValueNullReason"];
 export type ValueVersion = Schemas["ValueVersion"];
 
+// What to do about it differs: a visitor of the deployed site cannot start it.
+const NO_ANSWER = import.meta.env.DEV
+  ? "The API is not running. Start it with make api."
+  : "The site did not answer. Try again in a moment.";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -42,7 +47,7 @@ export async function get<T>(
   const url = `/api${path}${query.size ? `?${query}` : ""}`;
   const response = await fetch(url, { signal }).catch((error: unknown) => {
     if (signal?.aborted) throw error;
-    throw new ApiError(0, "The API is not running. Start it with make api.");
+    throw new ApiError(0, NO_ANSWER);
   });
   if (!response.ok) throw new ApiError(response.status, await reason(response));
   return (await response.json()) as T;
@@ -55,7 +60,5 @@ async function reason(response: Response): Promise<string> {
     if (response.status === 422) return "The address has a value the API rejects.";
   }
   // Vite's proxy answers 500 with no body when nothing listens behind it.
-  return response.status === 500
-    ? "The API is not running. Start it with make api."
-    : `The API answered ${response.status}.`;
+  return response.status === 500 ? NO_ANSWER : `The API answered ${response.status}.`;
 }

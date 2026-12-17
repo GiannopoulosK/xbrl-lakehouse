@@ -20,6 +20,7 @@ from xbrl_lakehouse.api.schemas import (
 )
 from xbrl_lakehouse.common.schemas import CanonicalMetric
 from xbrl_lakehouse.integrations.databricks.errors import DatabricksError
+from xbrl_lakehouse.integrations.postgres.errors import PostgresError
 
 Metrics = Annotated[
     list[CanonicalMetric],
@@ -35,14 +36,14 @@ ToYear = Annotated[
 
 class ApiRoutes:
     """The endpoints. Plain (not async) methods: FastAPI runs each in a worker
-    thread, as a warehouse query blocks."""
+    thread, as a query blocks."""
 
     NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorResponse}}
 
-    def __init__(self, *, repository: GoldRepository, warehouse: GoldReader) -> None:
+    def __init__(self, *, repository: GoldRepository, reader: GoldReader) -> None:
         self._repository = repository
         # Not cached, for /health.
-        self._warehouse = warehouse
+        self._reader = reader
 
     def router(self) -> APIRouter:
         router = APIRouter()
@@ -74,14 +75,14 @@ class ApiRoutes:
         return router
 
     def health(self, *, response: Response) -> Health:
-        """Whether the API can query the warehouse; 503 if not. It wakes a stopped
-        warehouse, so do not poll it."""
+        """Whether the API can query Gold; 503 if not. It wakes a stopped warehouse
+        or database, so do not poll it."""
         try:
-            self._warehouse.query(statement="SELECT 1", parameters={})
-        except DatabricksError:
+            self._reader.query(statement="SELECT 1", parameters={})
+        except (DatabricksError, PostgresError):
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-            return Health(status="unavailable", warehouse="unreachable")
-        return Health(status="ok", warehouse="reachable")
+            return Health(status="unavailable", database="unreachable")
+        return Health(status="ok", database="reachable")
 
     def companies(
         self,

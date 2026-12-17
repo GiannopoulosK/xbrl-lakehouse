@@ -1,0 +1,10 @@
+# Development: docker compose adds this file to compose.yaml by itself.
+services:
+  db:
+    restart: "no"
+    # For make sync and make test-postgres, which run outside Docker.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+
+  site:
+    restart: "no"
