@@ -2,7 +2,10 @@
 # companies (Phase 1) and 5 EU companies (Phase 2), FY2024-FY2025.
 #
 # Fiscal years use each company's own label, so Walmart's FY2025 is the year
-# that ended on 2025-01-31.
+# that ended on 2025-01-31. A company that names its years after the year they
+# start in (Target: the year ending 2025-02-01 is its fiscal 2024) sets
+# fiscal_year_named_by = "start", and dbt/seeds/fiscal_year_naming.csv lists it
+# too (ADR 17). Gold warns when an EDGAR company's latest 10-K states another year.
 #
 # `cases` lists the awkward situations each company is in the slice to test.
 # US companies checked against the SEC submissions and Company Facts APIs on

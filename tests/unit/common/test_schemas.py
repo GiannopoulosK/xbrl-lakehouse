@@ -3,7 +3,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from xbrl_lakehouse.common.schemas import DEFAULT_UNIVERSE_PATH, Universe
+from xbrl_lakehouse.common.schemas import (
+    DEFAULT_UNIVERSE_PATH,
+    FiscalYearNaming,
+    Universe,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -124,3 +128,30 @@ def test_data_sets_quarters_are_named_as_the_sec_names_them(tmp_path: Path) -> N
     assert universe.edgar_companies[0].fsds_quarters == ("2025q1",)
     with pytest.raises(ValidationError, match="fsds_quarters"):
         Universe.load(path=write_universe(tmp_path=tmp_path, body=bad))
+
+
+def test_fiscal_years_are_named_after_their_end_unless_stated(tmp_path: Path) -> None:
+    body = (
+        "fiscal_years = [2025]\n"
+        + COMPANY.format(cik=1)
+        + COMPANY.format(cik=2)
+        + 'fiscal_year_named_by = "start"\n'
+    )
+
+    first, second = Universe.load(
+        path=write_universe(tmp_path=tmp_path, body=body)
+    ).edgar_companies
+
+    assert first.fiscal_year_named_by == FiscalYearNaming.END
+    assert second.fiscal_year_named_by == FiscalYearNaming.START
+
+
+def test_rejects_an_unknown_fiscal_year_naming(tmp_path: Path) -> None:
+    body = (
+        "fiscal_years = [2025]\n"
+        + COMPANY.format(cik=1)
+        + 'fiscal_year_named_by = "middle"\n'
+    )
+
+    with pytest.raises(ValidationError, match="fiscal_year_named_by"):
+        Universe.load(path=write_universe(tmp_path=tmp_path, body=body))

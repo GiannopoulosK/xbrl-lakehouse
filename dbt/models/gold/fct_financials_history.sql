@@ -26,9 +26,15 @@ filings as (
     where pipeline_version = {{ var('pipeline_version') }}
 ),
 
+naming as (
+    select entity_id, named_by
+    from {{ ref('fiscal_year_naming') }}
+),
+
 joined as (
     select
         v.*,
+        coalesce(n.named_by, 'end') as year_named_by,
         coalesce(f.filed_date, v.filed_date) as known_date,
         -- A value whose filing silver.filings lacks: EDGAR's date, from the fact.
         coalesce(
@@ -43,6 +49,8 @@ joined as (
     left join filings as f
         on v.entity_id = f.entity_id
         and v.accession_number = f.accession_number
+    left join naming as n
+        on v.entity_id = n.entity_id
 ),
 
 versioned as (
@@ -71,7 +79,7 @@ select
     period_type,
     period_start,
     period_end,
-    {{ fiscal_year_label('period_end') }} as fiscal_year_label,
+    {{ fiscal_year_label('period_end', 'year_named_by') }} as fiscal_year_label,
     value,
     unit as currency,
     -- Company Facts states no precision; values are compared exactly.

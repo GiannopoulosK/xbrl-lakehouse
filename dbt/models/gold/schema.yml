@@ -39,7 +39,7 @@ models:
         description: Last day of the fiscal year, or the balance sheet date
         data_tests: [not_null]
       - name: fiscal_year_label
-        description: Fiscal year the period ends in, from the period end, never from EDGAR's fy
+        description: Fiscal year as the company names it, from the period end and fiscal_year_naming (ADR 17), never from EDGAR's fy
       - name: value
         description: Resolved value in full units; null when null_reason is set
       - name: currency
@@ -286,7 +286,7 @@ models:
       - name: metric
         description: Canonical metric
       - name: fiscal_year_label
-        description: Fiscal year the period ends in
+        description: Fiscal year as the company names it (ADR 17)
       - name: fiscal_period
         description: Label, e.g. FY2025
       - name: period_type
@@ -347,6 +347,8 @@ unit_tests:
           - {entity_id: "1", accession_number: "acc-1", is_amendment: false, filed_date: "2025-02-01", report_date: "2024-12-31", pipeline_version: 1}
           - {entity_id: "1", accession_number: "acc-2", is_amendment: false, filed_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
           - {entity_id: "1", accession_number: "acc-3", is_amendment: true, filed_date: "2026-02-01", report_date: "2025-12-31", pipeline_version: 1}
+      - input: ref('fiscal_year_naming')
+        rows: []
     expect:
       rows:
         - {history_key: a, version_seq: 1, value_changed: false, is_primary_period: true, fiscal_year_label: 2024}
@@ -374,6 +376,8 @@ unit_tests:
           - {entity_id: "1", accession_number: "acc-3", is_amendment: false, filed_date: "2027-02-01", report_date: "2026-12-31", pipeline_version: 1}
           - {entity_id: "1", accession_number: "acc-4", is_amendment: false, filed_date: "2028-02-01", report_date: "2027-12-31", pipeline_version: 1}
           - {entity_id: "1", accession_number: "acc-5", is_amendment: false, filed_date: "2029-02-01", report_date: "2028-12-31", pipeline_version: 1}
+      - input: ref('fiscal_year_naming')
+        rows: []
     expect:
       rows:
         - {history_key: a, version_seq: 1, value_changed: false}
@@ -381,6 +385,41 @@ unit_tests:
         - {history_key: c, version_seq: 3, value_changed: false}
         - {history_key: d, version_seq: 4, value_changed: false}
         - {history_key: e, version_seq: 5, value_changed: true}
+
+  - name: fiscal_year_labels_follow_each_company_naming
+    description: >
+      Company 1 names its years after the year they end in: a 52/53-week year
+      ending in early January belongs to the year before. Company 2 names them
+      after the year they start in, as Target does, for its durations and its
+      balance sheet dates alike; a 53-week year starting in late January is
+      still the year it starts in.
+    model: fct_financials_history
+    given:
+      - input: source('silver', 'metric_values')
+        rows:
+          - {metric_value_key: a, entity_id: "1", canonical_metric: revenue, period_type: duration, period_end: "2024-09-28", accession_number: "acc-a", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: b, entity_id: "1", canonical_metric: revenue, period_type: duration, period_end: "2025-01-31", accession_number: "acc-b", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: c, entity_id: "1", canonical_metric: revenue, period_type: duration, period_end: "2026-01-03", accession_number: "acc-c", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: d, entity_id: "1", canonical_metric: revenue, period_type: duration, period_end: "2026-01-08", accession_number: "acc-d", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: e, entity_id: "2", canonical_metric: revenue, period_type: duration, period_end: "2025-02-01", accession_number: "acc-e", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: f, entity_id: "2", canonical_metric: total_assets, period_type: instant, period_end: "2025-02-01", accession_number: "acc-e", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: g, entity_id: "2", canonical_metric: revenue, period_type: duration, period_end: "2024-02-03", accession_number: "acc-g", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+          - {metric_value_key: h, entity_id: "2", canonical_metric: revenue, period_type: duration, period_end: "2023-12-30", accession_number: "acc-h", value: 1, form_type: 10-K, is_derived: false, pipeline_version: 1}
+      - input: source('silver', 'filings')
+        rows: []
+      - input: ref('fiscal_year_naming')
+        rows:
+          - {entity_id: "2", named_by: start}
+    expect:
+      rows:
+        - {history_key: a, fiscal_year_label: 2024}
+        - {history_key: b, fiscal_year_label: 2025}
+        - {history_key: c, fiscal_year_label: 2025}
+        - {history_key: d, fiscal_year_label: 2026}
+        - {history_key: e, fiscal_year_label: 2024}
+        - {history_key: f, fiscal_year_label: 2024}
+        - {history_key: g, fiscal_year_label: 2023}
+        - {history_key: h, fiscal_year_label: 2023}
 
   - name: latest_keeps_a_value_over_a_later_null_and_compares_with_the_original
     model: fct_financials

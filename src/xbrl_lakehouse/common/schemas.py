@@ -47,6 +47,16 @@ class EcbDataset(StrEnum):
     EXR = "exr"
 
 
+class FiscalYearNaming(StrEnum):
+    """Which calendar year a company names its fiscal years after (ADR 17)."""
+
+    # The year it ends in: Apple's year ending 2024-09-28 is fiscal 2024,
+    # Walmart's ending 2025-01-31 fiscal 2025. Most companies.
+    END = "end"
+    # The year it starts in: Target's year ending 2025-02-01 is fiscal 2024.
+    START = "start"
+
+
 # A Financial Statement Data Sets quarter as the SEC names its file, e.g. 2025q1.
 FsdsQuarter = Annotated[str, Field(pattern=r"^\d{4}q[1-4]$")]
 
@@ -65,6 +75,7 @@ class EdgarCompany(BaseModel):
     # Financial Statement Data Sets quarters to fetch: those holding a filing
     # whose figures Company Facts leaves out (ADR 12).
     fsds_quarters: tuple[FsdsQuarter, ...] = ()
+    fiscal_year_named_by: FiscalYearNaming = FiscalYearNaming.END
 
 
 class EsefCompany(BaseModel):
@@ -82,6 +93,7 @@ class EsefCompany(BaseModel):
     # Last day of its financial year, MM-DD: filings for other period ends are
     # interim reports, which are not downloaded (ADR 13).
     fiscal_year_end: str = Field(pattern=r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+    fiscal_year_named_by: FiscalYearNaming = FiscalYearNaming.END
     cases: tuple[str, ...] = ()
     note: str = ""
 
