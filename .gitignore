@@ -32,3 +32,6 @@ dbt/profiles/.user.yml
 
 # Web app
 node_modules/
+
+# Neon CLI: the project this clone is linked to
+.neon
