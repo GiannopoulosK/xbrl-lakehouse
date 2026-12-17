@@ -201,3 +201,80 @@ for every company-year.
   - Exxon revenue FY2009-2010 (2) and Honeywell total assets FY2010 (1): not in
     that year's own 10-K, filled by a later one (`filled_later` in the coverage
     report).
+
+## First run with the full universe (2026-12-17, dev, mapping v4, pipeline v1)
+
+The 50 companies of `config/universe.toml` (30 US, 20 EU), downloaded with
+`make ingest` and processed by one job run (56840622545700), incrementally on top
+of the 10-company data.
+
+**Downloads.** No failures.
+
+| Source | Files | Size |
+|---|---|---|
+| EDGAR submissions | 25 new, 5 unchanged | 9 MB |
+| EDGAR submissions history | 115 new (25 companies), 8 unchanged | 35 MB |
+| EDGAR Company Facts | 25 new, 5 unchanged | 123 MB |
+| ESEF reports | 83 new (15 companies), 24 unchanged; 54 non-English copies skipped | 466 MB kept, 349 MB skipped |
+| ESEF index files, ECB rates | unchanged, and the 2026 rates file | 36 MB |
+
+**Job run.** 7.8 minutes, every task passed.
+
+| Task | Minutes |
+|---|---|
+| bronze | 2.4 |
+| silver_submissions, silver_facts, silver_ecb (parallel) | 1.1 |
+| silver_fsds | 0.5 |
+| silver_esef | 0.9 |
+| silver_metrics | 0.9 |
+| gold (dbt build) | 2.1 |
+
+**Row counts.**
+
+| Table | Rows |
+|---|---|
+| bronze.edgar_companyfacts | 30 |
+| bronze.esef_xbrl_json | 107 |
+| bronze.edgar_fsds | 13,411 |
+| silver.filings | 273,257 |
+| silver.entities | 50 |
+| silver.facts | 907,363 |
+| silver.facts_quarantine | 1 |
+| silver.metric_values | 12,392 |
+| silver.exchange_rates | 264,527 |
+| gold.fct_financials_history | 12,392 |
+| gold.fct_financials | 5,293 |
+| gold.mart_company_comparison | 5,293 |
+
+**Coverage, FY2019-FY2025** (`rpt_mapping_coverage`). No metric is missing for
+any company-year: every gap is an explicit null with a reason. 30 companies have
+every metric for every year. EU companies start at FY2020 or FY2021, when their
+ESEF reports do; TotalEnergies and Carlsberg at FY2022, as in the slice.
+
+Nulls by company and metric, FY2019-FY2025:
+
+- Expected, no such subtotal: operating income of Johnson & Johnson, Pfizer,
+  Nike, Chevron and JPMorgan (7 years each), Exxon, Honeywell FY2019-2021, and 30
+  EU company-years (Airbus, ING, EDP, TotalEnergies, Carlsberg).
+- To review (Phase 3 step 7): Caterpillar net income (all 7 years); cash of
+  Target (7), Procter & Gamble (FY2020-2025), JPMorgan (7) and Chevron (3);
+  Target net income FY2019; 13 EU net income nulls (companies that tag only
+  ProfitLoss).
+
+**Quality warnings.**
+
+| Rule | Failed | Notes |
+|---|---|---|
+| fiscal_year_label_matches_edgar | 0 | Target and Home Depot named by start, as their latest 10-K states |
+| accounting_equation | 92 | See below |
+| mapped_concept_changed | 47 | Not yet reviewed |
+| equity_excludes_noncontrolling_interests | 1 | Not yet reviewed |
+| metric_not_reported (Silver) | 273 of 4,752 | The nulls above, over every year |
+| implausible_period (Silver, quarantine) | 1 | Walmart, as before |
+
+`accounting_equation` by company: UnitedHealth 27 and Tesla 23 (both carry
+redeemable non-controlling interests between liabilities and equity, as GoPro's
+temporary equity), Caterpillar 11 (2008-2011), Pfizer 9, ING 6, NVIDIA 4 (FY2016
+and FY2017), and 2 or fewer for JPMorgan, UPM, Fortum, Visa, Procter & Gamble,
+GoPro and Neste. The Pfizer, ING, UPM, Fortum, Procter & Gamble and Neste
+differences are under 0.01% of total assets: rounding in the reported figures.
