@@ -9,12 +9,8 @@ SEC EDGAR and ESEF, maps them to a small set of comparable metrics, and keeps ev
 reported version of every value. Bronze, Silver and Gold layers live in Unity Catalog.
 dbt builds Gold, and Databricks Asset Bundles deploy the jobs.
 
-The project specification and implementation plan sit in the repo root as untracked
-local files (`xbrl_lakehouse project specification.md` and
-`xbrl_lakehouse implementation plan.pdf`). Read them before starting a new phase.
-
-The Phase 0 spike report is also local only, at `docs/spike-report.md`. Decisions live
-in `docs/adr/`.
+Local notes that are never committed live in `local/` (git-ignored): the project
+specification (`local/xbrl_lakehouse project specification.md`. Decisions live in `docs/adr/`.
 
 ## Commands
 
