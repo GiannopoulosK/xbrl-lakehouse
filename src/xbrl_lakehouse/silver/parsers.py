@@ -58,13 +58,22 @@ class SubmissionsParser(BronzeParser):
         no_values = sf.array().cast("array<string>")
         zipped = sf.arrays_zip(
             *(
-                sf.coalesce(arrays[f.name], no_values).alias(f.name)
+                sf.coalesce(sf.col("arrays")[f.name], no_values).alias(f.name)
                 for f in FILING_ARRAYS.fields
             )
         )
-        exploded = bronze.where(
-            sf.col("dataset").isin(SubmissionsParser.MAIN, SubmissionsParser.HISTORY)
-        ).select("*", sf.explode(zipped).alias("f"))
+        # Parsed once into a column, then zipped: inside the zip, each array
+        # would parse the document again.
+        keep = ("file_path", "sha256", "ingest_run_id", "entity_id")
+        exploded = (
+            bronze.where(
+                sf.col("dataset").isin(
+                    SubmissionsParser.MAIN, SubmissionsParser.HISTORY
+                )
+            )
+            .select(*keep, arrays.alias("arrays"))
+            .select(*keep, sf.explode(zipped).alias("f"))
+        )
 
         def field(*, name: str) -> Column:
             return sf.col("f")[name]
@@ -592,15 +601,25 @@ class EsefParser(BronzeParser):
         """One silver.facts row per numeric fact of a report (with_index rows)."""
         parser = EsefParser
         doc = sf.from_json("content", XBRL_JSON)
-        rows = parser.reports(bronze=bronze).select(
-            "file_path",
-            "sha256",
-            "ingest_run_id",
-            "entity_id",
-            "filing_id",
-            "filing",
-            doc["documentInfo"]["namespaces"].alias("namespaces"),
-            sf.explode(doc["facts"]).alias("fact_id", "f"),
+        keep = ("file_path", "sha256", "ingest_run_id", "entity_id", "filing_id")
+        # Parsed once, and only the namespaces and the facts kept before the
+        # explode: the report text, or the whole parsed report with its text
+        # blocks, beside the explode would be carried into every fact row.
+        rows = (
+            parser.reports(bronze=bronze)
+            .select(*keep, "filing", doc.alias("doc"))
+            .select(
+                *keep,
+                "filing",
+                sf.col("doc.documentInfo.namespaces").alias("namespaces"),
+                sf.col("doc.facts").alias("facts"),
+            )
+            .select(
+                *keep,
+                "filing",
+                "namespaces",
+                sf.explode("facts").alias("fact_id", "f"),
+            )
         )
 
         def dimension(*, name: str) -> Column:
