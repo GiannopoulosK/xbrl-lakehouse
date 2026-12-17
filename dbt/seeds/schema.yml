@@ -27,23 +27,37 @@ seeds:
       - name: unit_type
         description: monetary for every MVP metric
 
-  - name: fiscal_year_naming
+  - name: companies
     description: >
-      The companies that name a fiscal year after the year it starts in, not the
-      year it ends in (ADR 17). A copy of fiscal_year_named_by in
-      config/universe.toml, which tests/unit/test_dbt_project.py checks. A company
-      not listed names its years after the year they end in.
+      The companies of the universe: how Gold names each one, and how it names
+      its fiscal years (ADR 17). A copy of config/universe.toml, which
+      tests/unit/test_dbt_project.py checks.
     config:
       column_types:
         entity_id: string
-        named_by: string
+        ticker: string
+        name: string
+        country: string
+        fiscal_year_named_by: string
     columns:
       - name: entity_id
         description: CIK (10 digits) or LEI
         data_tests: [unique, not_null]
-      - name: named_by
-        description: start
+      - name: ticker
+        description: Main ticker, without its exchange
+        data_tests: [not_null]
+      - name: name
+        description: Display name
+        data_tests: [not_null]
+      - name: country
+        description: ISO 3166 alpha-2. US for an EDGAR company
+        data_tests: [not_null]
+      - name: fiscal_year_named_by
+        description: >
+          The calendar year a fiscal year is named after: the one it ends in
+          (end, most companies) or starts in (start)
         data_tests:
+          - not_null
           - accepted_values:
               arguments:
-                values: [start]
+                values: [start, end]

@@ -6,12 +6,14 @@ import yaml
 
 from xbrl_lakehouse.common.schemas import (
     DEFAULT_UNIVERSE_PATH,
+    CanonicalMetric,
     EdgarCompany,
-    FiscalYearNaming,
     Universe,
 )
 from xbrl_lakehouse.integrations.sec.service import SecService
-from xbrl_lakehouse.silver.schemas import CanonicalMetric, SilverConfig
+from xbrl_lakehouse.silver.schemas import (
+    SilverConfig,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DBT = ROOT / "dbt"
@@ -24,20 +26,65 @@ def test_metric_seed_matches_the_canonical_metrics() -> None:
     assert seed == {m.value: m.period_type.value for m in CanonicalMetric}
 
 
-def test_fiscal_year_naming_seed_matches_the_universe() -> None:
-    """Gold labels fiscal years from the seed; the universe is where a company's
-    naming is stated (ADR 17)."""
-    with (DBT / "seeds" / "fiscal_year_naming.csv").open(encoding="utf-8") as file:
-        seed = {row["entity_id"]: row["named_by"] for row in csv.DictReader(file)}
+def test_companies_seed_matches_the_universe() -> None:
+    """Gold takes names, tickers, countries and fiscal-year naming from the seed;
+    the universe is where they are stated (ADR 17, ADR 19)."""
+    with (DBT / "seeds" / "companies.csv").open(encoding="utf-8") as file:
+        seed = list(csv.DictReader(file))
     universe = Universe.load(path=ROOT / DEFAULT_UNIVERSE_PATH)
 
-    assert seed == {
-        (
-            SecService.format_cik(cik=c.cik) if isinstance(c, EdgarCompany) else c.lei
-        ): c.fiscal_year_named_by.value
+    assert seed == [
+        {
+            "entity_id": SecService.format_cik(cik=c.cik)
+            if isinstance(c, EdgarCompany)
+            else c.lei,
+            "ticker": c.ticker,
+            "name": c.name,
+            "country": "US" if isinstance(c, EdgarCompany) else c.country,
+            "fiscal_year_named_by": c.fiscal_year_named_by.value,
+        }
         for c in universe.companies
-        if c.fiscal_year_named_by != FiscalYearNaming.END
+    ]
+
+
+def test_only_staging_reads_silver_and_filters_the_version() -> None:
+    """One filter per Silver table: a model that reads Silver directly could mix
+    pipeline versions."""
+    readers = {
+        path.relative_to(DBT).as_posix(): path.read_text(encoding="utf-8")
+        for tree in ("models", "tests")
+        for path in (DBT / tree).rglob("*.sql")
+        if "source(" in path.read_text(encoding="utf-8")
     }
+
+    assert readers
+    for path, sql in readers.items():
+        assert path.startswith("models/staging/"), path
+        assert "where pipeline_version = {{ var('pipeline_version') }}" in sql, path
+
+
+def test_gold_columns_are_a_contract() -> None:
+    """dbt checks the columns against schema.yml on a build; this checks that
+    every Gold model is listed and typed, without a warehouse."""
+    project = yaml.safe_load((DBT / "dbt_project.yml").read_text(encoding="utf-8"))
+    gold = DBT / "models" / "gold"
+    models = {
+        model["name"]: model["columns"]
+        for model in yaml.safe_load((gold / "schema.yml").read_text(encoding="utf-8"))[
+            "models"
+        ]
+    }
+
+    assert project["models"]["xbrl_lakehouse"]["gold"]["+contract"] == {
+        "enforced": True
+    }
+    assert set(models) == {path.stem for path in gold.glob("*.sql")}
+    exact_types = (DBT / "tests" / "contract_types.sql").read_text(encoding="utf-8")
+    assert set(models) == set(re.findall(r"ref\('(\w+)'\)", exact_types))
+    for name, columns in models.items():
+        for column in columns:
+            assert column.get("data_type"), f"{name}.{column['name']} has no type"
+            assert column.get("description"), f"{name}.{column['name']}"
 
 
 def test_gold_reads_the_pipeline_version_silver_writes() -> None:

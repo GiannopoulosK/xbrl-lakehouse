@@ -65,6 +65,10 @@ Silver, in the target's schemas and on its warehouse, as the bundle resolves the
 nothing: it snapshots the row count and checksum of every Silver and Gold table,
 runs the job, snapshots again and compares (exit status 1 if a table differs).
 
+Gold's columns are a contract (ADR 19): a build fails if a model's columns or types
+differ from `dbt/models/gold/schema.yml`. Company names, tickers and countries come
+from `dbt/seeds/companies.csv`, a copy of `config/universe.toml` that a test checks.
+
 ### Rebuilding from Bronze
 
 Silver and Gold can be rebuilt from Bronze at any time:

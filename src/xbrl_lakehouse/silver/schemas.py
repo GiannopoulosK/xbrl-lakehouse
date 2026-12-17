@@ -16,6 +16,7 @@ from pyspark.sql.types import (
     StructType,
 )
 
+from xbrl_lakehouse.common.schemas import CanonicalMetric, PeriodType
 from xbrl_lakehouse.common.tables import TableDefinition
 
 # The filing list is columnar: one array per field, all the same length. It sits
@@ -184,34 +185,6 @@ class SilverResult(BaseModel):
     rows: dict[str, int] = Field(default_factory=dict)
 
 
-class CanonicalMetric(StrEnum):
-    """The metrics every company is compared on (spec: Canonical metric mapping)."""
-
-    REVENUE = "revenue"
-    OPERATING_INCOME = "operating_income"
-    NET_INCOME = "net_income"
-    TOTAL_ASSETS = "total_assets"
-    TOTAL_LIABILITIES = "total_liabilities"
-    CASH = "cash"
-    TOTAL_EQUITY = "total_equity"
-    LIABILITIES_AND_EQUITY = "liabilities_and_equity"
-
-    @property
-    def period_type(self) -> "PeriodType":
-        """Income statement metrics cover a period; balance sheet ones a date."""
-        durations = {
-            CanonicalMetric.REVENUE,
-            CanonicalMetric.OPERATING_INCOME,
-            CanonicalMetric.NET_INCOME,
-        }
-        return PeriodType.DURATION if self in durations else PeriodType.INSTANT
-
-
-class PeriodType(StrEnum):
-    INSTANT = "instant"
-    DURATION = "duration"
-
-
 class MappingConfidence(StrEnum):
     """high: the definition matches. medium: close, with a known difference.
     low: an extension concept or a judgement."""
@@ -219,13 +192,6 @@ class MappingConfidence(StrEnum):
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
-
-
-class NullReason(StrEnum):
-    """Why a metric value is null. Never zero instead."""
-
-    NOT_REPORTED = "not_reported"
-    CONFLICT = "conflict"
 
 
 class MetricMappingRow(BaseModel):

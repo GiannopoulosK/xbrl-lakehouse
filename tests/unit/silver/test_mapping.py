@@ -4,11 +4,13 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from xbrl_lakehouse.silver.schemas import (
+from xbrl_lakehouse.common.schemas import (
     CanonicalMetric,
+    PeriodType,
+)
+from xbrl_lakehouse.silver.schemas import (
     MetricMapping,
     MetricMappingRow,
-    PeriodType,
 )
 
 

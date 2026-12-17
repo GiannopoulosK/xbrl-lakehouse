@@ -3,6 +3,11 @@ import logging
 from pyspark.sql import Column, DataFrame, SparkSession, Window, functions as sf
 
 from xbrl_lakehouse.common.keys import KeyHash
+from xbrl_lakehouse.common.schemas import (
+    CanonicalMetric,
+    NullReason,
+    PeriodType,
+)
 from xbrl_lakehouse.common.tables import TableDefinition
 from xbrl_lakehouse.quality.rules import (
     CANDIDATE_FACT_RULES,
@@ -15,14 +20,11 @@ from xbrl_lakehouse.quality.service import QualityRecorder, QualityRunner
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.parsers import EsefParser
 from xbrl_lakehouse.silver.schemas import (
-    CanonicalMetric,
     MappingConfidence,
     MetricMapping,
     MetricResolution,
     MetricsConfig,
     MetricsResult,
-    NullReason,
-    PeriodType,
 )
 from xbrl_lakehouse.silver.tables import (
     FACTS,

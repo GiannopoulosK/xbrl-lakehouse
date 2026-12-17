@@ -57,6 +57,41 @@ class FiscalYearNaming(StrEnum):
     START = "start"
 
 
+class CanonicalMetric(StrEnum):
+    """The metrics every company is compared on (spec: Canonical metric mapping)."""
+
+    REVENUE = "revenue"
+    OPERATING_INCOME = "operating_income"
+    NET_INCOME = "net_income"
+    TOTAL_ASSETS = "total_assets"
+    TOTAL_LIABILITIES = "total_liabilities"
+    CASH = "cash"
+    TOTAL_EQUITY = "total_equity"
+    LIABILITIES_AND_EQUITY = "liabilities_and_equity"
+
+    @property
+    def period_type(self) -> "PeriodType":
+        """Income statement metrics cover a period; balance sheet ones a date."""
+        durations = {
+            CanonicalMetric.REVENUE,
+            CanonicalMetric.OPERATING_INCOME,
+            CanonicalMetric.NET_INCOME,
+        }
+        return PeriodType.DURATION if self in durations else PeriodType.INSTANT
+
+
+class PeriodType(StrEnum):
+    INSTANT = "instant"
+    DURATION = "duration"
+
+
+class NullReason(StrEnum):
+    """Why a metric value is null. Never zero instead."""
+
+    NOT_REPORTED = "not_reported"
+    CONFLICT = "conflict"
+
+
 # A Financial Statement Data Sets quarter as the SEC names its file, e.g. 2025q1.
 FsdsQuarter = Annotated[str, Field(pattern=r"^\d{4}q[1-4]$")]
 

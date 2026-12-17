@@ -1,0 +1,51 @@
+entity_id,ticker,name,country,fiscal_year_named_by
+0000320193,AAPL,Apple Inc.,US,end
+0000104169,WMT,Walmart Inc.,US,end
+0000773840,HON,Honeywell International Inc.,US,end
+0001500435,GPRO,"GoPro, Inc.",US,end
+0000034088,XOM,Exxon Mobil Corporation,US,end
+0000789019,MSFT,Microsoft Corporation,US,end
+0001045810,NVDA,NVIDIA Corporation,US,end
+0001018724,AMZN,"Amazon.com, Inc.",US,end
+0001652044,GOOGL,Alphabet Inc.,US,end
+0001326801,META,"Meta Platforms, Inc.",US,end
+0001318605,TSLA,"Tesla, Inc.",US,end
+0000200406,JNJ,Johnson & Johnson,US,end
+0000078003,PFE,Pfizer Inc.,US,end
+0000080424,PG,The Procter & Gamble Company,US,end
+0000021344,KO,The Coca-Cola Company,US,end
+0000077476,PEP,"PepsiCo, Inc.",US,end
+0000858877,CSCO,"Cisco Systems, Inc.",US,end
+0001341439,ORCL,Oracle Corporation,US,end
+0000320187,NKE,"NIKE, Inc.",US,end
+0000909832,COST,Costco Wholesale Corporation,US,end
+0000027419,TGT,Target Corporation,US,start
+0000354950,HD,"The Home Depot, Inc.",US,start
+0000019617,JPM,JPMorgan Chase & Co.,US,end
+0001403161,V,Visa Inc.,US,end
+0000018230,CAT,Caterpillar Inc.,US,end
+0000012927,BA,The Boeing Company,US,end
+0000063908,MCD,McDonald's Corporation,US,end
+0001744489,DIS,The Walt Disney Company,US,end
+0000731766,UNH,UnitedHealth Group Incorporated,US,end
+0000093410,CVX,Chevron Corporation,US,end
+529900S21EQ1BO4ESM68,TTE,TotalEnergies SE,FR,end
+549300DAQ1CVT6CXN342,NOVO B,Novo Nordisk A/S,DK,end
+724500K5PTPSST86UQ23,HEIA,Heineken N.V.,NL,end
+2138001CNF45JP5XZK38,KNEBV,KONE Oyj,FI,end
+5299001O0WJQYB5GYZ19,CARL B,Carlsberg A/S,DK,end
+724500Y6DUVHQD6OXN27,ASML,ASML Holding N.V.,NL,end
+H1FJE8H61JGM1JSGM897,PHIA,Koninklijke Philips N.V.,NL,end
+549300NYKK9MWM7GGW15,INGA,ING Groep N.V.,NL,end
+MINO79WLOO247M1IL051,AIR,Airbus SE,NL,end
+549300D2K6PKKKXVNN73,MAERSK B,A.P. Møller - Mærsk A/S,DK,end
+529900NN7SOJ5QG82X67,COLO B,Coloplast A/S,DK,end
+549300DYMC8BGZZC8844,VWS,Vestas Wind Systems A/S,DK,end
+5493009GY1X8GQ66AM14,NESTE,Neste Oyj,FI,end
+213800EC6PW5VU4J9U64,UPM,UPM-Kymmene Oyj,FI,end
+635400IUIZZIUJSAMF76,FORTUM,Fortum Oyj,FI,end
+213800T8PC8Q4FYJZR07,ATCO A,Atlas Copco AB,SE,end
+5493008H3828EMEXB082,ABI,Anheuser-Busch InBev SA/NV,BE,end
+549300TTCXZOGZM2EY83,ITX,"Industria de Diseño Textil, S.A. (Inditex)",ES,start
+549300V62YJ9HTLRI486,OMV,OMV Aktiengesellschaft,AT,end
+529900CLC3WDMGI9VH80,EDP,"EDP, S.A.",PT,end

@@ -8,6 +8,9 @@ import pytest
 from pyspark.sql import DataFrame, Row, SparkSession, functions as sf
 
 from tests.spark.conftest import Landing, column_types, created_table, fsds_rows
+from xbrl_lakehouse.common.schemas import (
+    CanonicalMetric,
+)
 from xbrl_lakehouse.quality.rules import CANDIDATE_FACT_RULES
 from xbrl_lakehouse.quality.tables import DQ_RESULTS
 from xbrl_lakehouse.silver.metrics import MetricResolver, MetricsBuilder
@@ -17,7 +20,6 @@ from xbrl_lakehouse.silver.parsers import (
     SubmissionsParser,
 )
 from xbrl_lakehouse.silver.schemas import (
-    CanonicalMetric,
     MetricMapping,
     MetricMappingRow,
     MetricResolution,

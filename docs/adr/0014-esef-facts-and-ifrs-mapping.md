@@ -73,6 +73,6 @@ closing for instants); the plan puts it in a later step.
 - The excise rows quote no statement labels: xBRL-JSON has none, and the labels
   have not been checked against the PDF statements yet (manual check).
 - Entities of ESEF filers have no ticker or country in Silver; `dim_company` shows
-  them null.
+  them null. (Since ADR 19, it takes both from the universe.)
 - A report missing from every index file still loads, with no filing date; Gold's
   `filed_date` test then fails, which flags it.

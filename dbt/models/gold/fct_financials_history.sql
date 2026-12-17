@@ -6,13 +6,7 @@
   An annual period is identified by its end date: Silver keeps only fiscal-year
   durations and year-end balance sheet dates.
 #}
-with metric_values as (
-    select *
-    from {{ source('silver', 'metric_values') }}
-    where pipeline_version = {{ var('pipeline_version') }}
-),
-
-filings as (
+with filings as (
     select
         entity_id,
         accession_number,
@@ -22,19 +16,18 @@ filings as (
         filed_date_source,
         report_date,
         filing_url
-    from {{ source('silver', 'filings') }}
-    where pipeline_version = {{ var('pipeline_version') }}
+    from {{ ref('stg_filings') }}
 ),
 
 naming as (
-    select entity_id, named_by
-    from {{ ref('fiscal_year_naming') }}
+    select entity_id, fiscal_year_named_by
+    from {{ ref('companies') }}
 ),
 
 joined as (
     select
         v.*,
-        coalesce(n.named_by, 'end') as year_named_by,
+        coalesce(n.fiscal_year_named_by, 'end') as year_named_by,
         coalesce(f.filed_date, v.filed_date) as known_date,
         -- A value whose filing silver.filings lacks: EDGAR's date, from the fact.
         coalesce(
@@ -45,7 +38,7 @@ joined as (
         f.amends_accession,
         f.report_date,
         f.filing_url
-    from metric_values as v
+    from {{ ref('stg_metric_values') }} as v
     left join filings as f
         on v.entity_id = f.entity_id
         and v.accession_number = f.accession_number

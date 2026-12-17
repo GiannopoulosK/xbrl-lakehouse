@@ -30,8 +30,14 @@ models:
     +persist_docs:
       relation: true
       columns: true
+    staging:
+      +materialized: view
+    # The API reads these models, so their columns are a contract (ADR 19): a
+    # build fails when a model's columns or types differ from schema.yml.
     gold:
       +materialized: table
+      +contract:
+        enforced: true
 
 seeds:
   xbrl_lakehouse:

@@ -12,8 +12,7 @@
 #}
 with rates as (
     select currency, rate_date, rate
-    from {{ source('silver', 'exchange_rates') }}
-    where pipeline_version = {{ var('pipeline_version') }}
+    from {{ ref('stg_exchange_rates') }}
 ),
 
 financials as (

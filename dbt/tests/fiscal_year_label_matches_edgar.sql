@@ -23,9 +23,8 @@ stated as (
     select entity_id, accession_number, period_end, max_by(fiscal_year, facts) as fiscal_year
     from (
         select entity_id, accession_number, period_end, fiscal_year, count(*) as facts
-        from {{ source('silver', 'facts') }}
-        where pipeline_version = {{ var('pipeline_version') }}
-            and source_file_path like '%/companyfacts_%'
+        from {{ ref('stg_facts') }}
+        where source_file_path like '%/companyfacts_%'
             and fiscal_year is not null
         group by entity_id, accession_number, period_end, fiscal_year
     )

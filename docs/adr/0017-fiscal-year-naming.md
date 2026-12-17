@@ -46,7 +46,8 @@ Where the setting lives for dbt, which cannot read the TOML file:
 - `fiscal_year_named_by` in `config/universe.toml`, `end` (the default) or
   `start`, for EDGAR and ESEF companies alike.
 - The dbt seed `fiscal_year_naming` lists the companies named by start.
-  `tests/unit/test_dbt_project.py` checks that it matches the universe.
+  `tests/unit/test_dbt_project.py` checks that it matches the universe. (Since ADR 19,
+  a column of the seed `companies`.)
 - `fiscal_year_label(period_end, named_by)`:
   - `end`: unchanged, `year(period_end - 7 days)`.
   - `start`: the year of `period_end - 12 months + 8 days`, the start of the
