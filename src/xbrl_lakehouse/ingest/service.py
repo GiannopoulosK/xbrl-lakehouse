@@ -1,6 +1,6 @@
 import hashlib
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from functools import partial
 
@@ -71,12 +71,24 @@ class EdgarIngestionService:
         """The run so far: complete after ingest returns, partial if it raised."""
         return self._result
 
-    def ingest(self, *, companies: Iterable[EdgarCompany]) -> IngestResult:
+    def ingest(
+        self, *, companies: Sequence[EdgarCompany], limit: int | None = None
+    ) -> IngestResult:
+        """Downloads the companies, or only the `limit` of them that have waited
+        longest: those never downloaded first, then the oldest downloads. Repeated
+        runs so add new companies in batches, and then keep all of them fresh."""
+        earlier = self._manifests.read_all()
         self._latest = {
             url: record
-            for url, record in self._manifests.latest_uploads().items()
+            for url, record in ManifestStore.latest_of(
+                records=earlier, statuses={FileStatus.UPLOADED}
+            ).items()
             if record.sha256 is not None
         }
+        if limit is not None:
+            companies = self._longest_waiting(
+                companies=companies, earlier=earlier, limit=limit
+            )
         try:
             for company in companies:
                 self._ingest_company(company=company)
@@ -93,6 +105,44 @@ class EdgarIngestionService:
             raise
         self._write_manifest()
         return self._result
+
+    @staticmethod
+    def _longest_waiting(
+        *,
+        companies: Sequence[EdgarCompany],
+        earlier: Iterable[ManifestRecord],
+        limit: int,
+    ) -> list[EdgarCompany]:
+        """By the last time Company Facts, a company's last file, arrived. A company
+        whose downloads only ever failed comes after those never tried, so that it
+        cannot hold up a batch. Otherwise in the order given."""
+        never = datetime.min.replace(tzinfo=UTC)
+        arrived: dict[str, datetime] = {}
+        tried: dict[str, datetime] = {}
+        for record in earlier:
+            if record.dataset == EdgarDataset.COMPANYFACTS:
+                times = [tried]
+                if record.status is not FileStatus.FAILED:
+                    times.append(arrived)
+                for latest in times:
+                    latest[record.entity_id] = max(
+                        record.fetched_at, latest.get(record.entity_id, never)
+                    )
+
+        def waiting(company: EdgarCompany, /) -> tuple[datetime, datetime]:
+            """Positional only: sorted calls it with the company."""
+            cik = SecService.format_cik(cik=company.cik)
+            return arrived.get(cik, never), tried.get(cik, never)
+
+        chosen = sorted(companies, key=waiting)[:limit]
+        new = sum(waiting(c)[0] == never for c in companies)
+        logger.info(
+            "%d of %d companies not downloaded yet; this run takes %d",
+            new,
+            len(companies),
+            len(chosen),
+        )
+        return chosen
 
     def _ingest_company(self, *, company: EdgarCompany) -> None:
         cik = SecService.format_cik(cik=company.cik)

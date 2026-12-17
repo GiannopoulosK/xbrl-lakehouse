@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict, Field
 
 # EDGAR's name for a submissions history file, e.g. CIK0000104169-submissions-001.json.
@@ -31,3 +33,20 @@ class Submissions(BaseModel):
 
     cik: str
     filings: SubmissionsFilings
+
+
+class ConceptFact(BaseModel):
+    """One value of a concept, as one filing states it."""
+
+    end: date
+    accn: str
+    # The fiscal year the filing says it is for. Not always right (ADR 17).
+    fy: int | None
+    form: str
+    filed: date
+
+
+class CompanyConcept(BaseModel):
+    """Every value a company has reported for one concept, by unit."""
+
+    units: dict[str, list[ConceptFact]]

@@ -34,8 +34,13 @@ writes them to the landing volume with a manifest per run (ADR 3).
    (SEC) then ESEF (filings.xbrl.org), then the ECB's euro reference rates, one file
    per year (ADR 15). `make ingest SOURCES=edgar ARGS="--cik 320193"`
    downloads one US company, `make ingest SOURCES=esef ARGS="--lei 2138001CNF45JP5XZK38"`
-   one EU company. `ARGS="--local-dir out/"` writes to a local folder instead of the
+   one EU company. `make ingest SOURCES=edgar LIMIT=50` downloads the next 50 US
+   companies: new ones first, then those downloaded longest ago. All 499 are about
+   2.5 GB (ADR 23). `ARGS="--local-dir out/"` writes to a local folder instead of the
    volume.
+
+`make universe` adds the S&P 500 companies that `config/universe.toml` lacks, and says
+which it left out and why.
 
 Files land at `{landing_root}/{edgar,esef,ecb}/{date}/{run_id}/` and only when their content
 changed since the last upload; the manifest at `{landing_root}/manifests/{date}/{run_id}.jsonl`

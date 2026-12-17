@@ -55,8 +55,14 @@ class ManifestStore:
     def latest_records(self, *, statuses: set[FileStatus]) -> dict[str, ManifestRecord]:
         """The most recent record of each source URL with one of the statuses,
         across all manifests."""
+        return self.latest_of(records=self.read_all(), statuses=statuses)
+
+    @staticmethod
+    def latest_of(
+        *, records: Iterable[ManifestRecord], statuses: set[FileStatus]
+    ) -> dict[str, ManifestRecord]:
         latest: dict[str, ManifestRecord] = {}
-        for record in self.read_all():
+        for record in records:
             if record.status not in statuses or record.source_url is None:
                 continue
             seen = latest.get(record.source_url)

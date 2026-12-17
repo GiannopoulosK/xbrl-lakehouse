@@ -68,6 +68,15 @@ class SecClient:
             url=f"{self._base_url}/api/xbrl/companyfacts/CIK{SecService.format_cik(cik=cik)}.json"
         )
 
+    def get_company_concept(self, *, cik: int, concept: str) -> SecDocument:
+        """Every value of one us-gaap concept: a small part of Company Facts."""
+        if not re.fullmatch(r"[A-Za-z]+", concept):
+            raise ValueError(f"not a us-gaap concept: {concept}")
+        return self._get(
+            url=f"{self._base_url}/api/xbrl/companyconcept/"
+            f"CIK{SecService.format_cik(cik=cik)}/us-gaap/{concept}.json"
+        )
+
     def get_financial_statements(
         self, *, quarter: str, if_modified_since: str | None = None
     ) -> SecDocument | None:

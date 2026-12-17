@@ -53,11 +53,12 @@ def test_the_slice_covers_the_slice_requirements() -> None:
     assert {"missing_operating_income", "non_eur_currency"} <= eu_cases
 
 
-def test_the_universe_is_about_fifty_companies_from_fy2019() -> None:
+def test_the_universe_is_the_sp500_and_twenty_eu_companies_from_fy2019() -> None:
     universe = Universe.load(path=REPO_ROOT / DEFAULT_UNIVERSE_PATH)
 
     assert universe.fiscal_years == tuple(range(2019, 2026))
-    assert len(universe.edgar_companies) == 30
+    # 500 companies, less the new ones with no annual report yet, and GoPro.
+    assert 490 <= len(universe.edgar_companies) <= 520
     assert len(universe.esef_companies) == 20
 
 

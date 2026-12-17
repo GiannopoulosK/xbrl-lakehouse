@@ -266,3 +266,14 @@ def test_sigterm_stops_the_run_like_an_error() -> None:
         IngestCli.terminate(15, None)
 
     assert stopped.value.code == 143
+
+
+@pytest.mark.parametrize("limit", ["0", "-1", "ten"])
+def test_a_limit_is_a_positive_number(limit: str) -> None:
+    with pytest.raises(SystemExit):
+        IngestCli.build_parser().parse_args(["edgar", f"--limit={limit}"])
+
+
+def test_a_limit_and_a_list_of_companies_are_exclusive() -> None:
+    with pytest.raises(SystemExit):
+        IngestCli.build_parser().parse_args(["edgar", "--limit", "5", "--cik", "1"])

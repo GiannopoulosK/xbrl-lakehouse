@@ -531,3 +531,59 @@ def test_a_failing_manifest_write_after_a_clean_run_is_raised(
         EdgarIngestionService(
             source=apple_sec(), storage=storage, run=run_at(hour=9, suffix="a")
         ).ingest(companies=[APPLE])
+
+
+def companies_numbered(*ciks: int) -> list[EdgarCompany]:
+    return [EdgarCompany(source="edgar", cik=c, ticker=f"T{c}", name="N") for c in ciks]
+
+
+def ingest_batch(
+    *, storage: LocalStorage, sec: FakeSec, hour: int, limit: int
+) -> list[int]:
+    """Runs one batch of companies 1 to 4; the CIKs it asked for, in order."""
+    sec.requests.clear()
+    EdgarIngestionService(
+        source=sec,
+        storage=storage,
+        run=run_at(hour=hour, suffix=str(hour)),
+        clock=lambda: datetime(2026, 12, 14, hour, tzinfo=UTC),
+    ).ingest(companies=companies_numbered(1, 2, 3, 4), limit=limit)
+    return [
+        r[1] for r in sec.requests if isinstance(r, tuple) and r[0] == "submissions"
+    ]
+
+
+def test_batches_take_new_companies_first_then_the_oldest(
+    storage: LocalStorage,
+) -> None:
+    documents: dict[object, bytes | SecError] = {}
+    for cik in (1, 2, 3, 4):
+        documents["submissions", cik] = submissions(cik=cik)
+        documents["companyfacts", cik] = b"facts %d" % cik
+    sec = FakeSec(documents=documents)
+
+    batches = [
+        ingest_batch(storage=storage, sec=sec, hour=hour, limit=3) for hour in (1, 2, 3)
+    ]
+
+    # The second batch downloaded 1, 2 and 4 at the same moment: in the order given.
+    assert batches == [[1, 2, 3], [4, 1, 2], [3, 1, 2]]
+
+
+def test_a_failing_company_does_not_hold_up_the_next_batch(
+    storage: LocalStorage,
+) -> None:
+    documents: dict[object, bytes | SecError] = {}
+    for cik in (1, 2, 3, 4):
+        documents["submissions", cik] = submissions(cik=cik)
+        documents["companyfacts", cik] = b"facts %d" % cik
+    documents["companyfacts", 1] = SecNotFoundError(message="gone")
+    sec = FakeSec(documents=documents)
+
+    batches = [
+        ingest_batch(storage=storage, sec=sec, hour=hour, limit=2) for hour in (1, 2)
+    ]
+
+    assert batches == [[1, 2], [3, 4]]
+    # Once no new company is left, it is tried again before the others.
+    assert ingest_batch(storage=storage, sec=sec, hour=3, limit=2) == [1, 2]

@@ -29,6 +29,9 @@ entity_id,ticker,name,country,fiscal_year_named_by
 0001744489,DIS,The Walt Disney Company,US,end
 0000731766,UNH,UnitedHealth Group Incorporated,US,end
 0000093410,CVX,Chevron Corporation,US,end
+0001535527,CRWD,"CrowdStrike Holdings, Inc.",US,end
+0000056873,KR,The Kroger Co.,US,start
+0001108524,CRM,"Salesforce, Inc.",US,end
 529900S21EQ1BO4ESM68,TTE,TotalEnergies SE,FR,end
 549300DAQ1CVT6CXN342,NOVO B,Novo Nordisk A/S,DK,end
 724500K5PTPSST86UQ23,HEIA,Heineken N.V.,NL,end
@@ -49,3 +52,469 @@ MINO79WLOO247M1IL051,AIR,Airbus SE,NL,end
 549300TTCXZOGZM2EY83,ITX,"Industria de Diseño Textil, S.A. (Inditex)",ES,start
 549300V62YJ9HTLRI486,OMV,OMV Aktiengesellschaft,AT,end
 529900CLC3WDMGI9VH80,EDP,"EDP, S.A.",PT,end
+0000066740,MMM,3M,US,end
+0000091142,AOS,A. O. Smith,US,end
+0000001800,ABT,Abbott Laboratories,US,end
+0001551152,ABBV,AbbVie,US,end
+0001467373,ACN,Accenture,US,end
+0000796343,ADBE,Adobe Inc.,US,end
+0000002488,AMD,Advanced Micro Devices,US,end
+0000004977,AFL,Aflac,US,end
+0001090872,A,Agilent Technologies,US,end
+0000002969,APD,Air Products,US,end
+0001559720,ABNB,Airbnb,US,end
+0001086222,AKAM,Akamai Technologies,US,end
+0000915913,ALB,Albemarle Corporation,US,end
+0001035443,ARE,Alexandria Real Estate Equities,US,end
+0001097149,ALGN,Align Technology,US,end
+0001579241,ALLE,Allegion,US,end
+0000352541,LNT,Alliant Energy,US,end
+0000899051,ALL,Allstate,US,end
+0000764180,MO,Altria,US,end
+0001748790,AMCR,Amcor,US,end
+0001002910,AEE,Ameren,US,end
+0000004904,AEP,American Electric Power,US,end
+0000004962,AXP,American Express,US,end
+0000005272,AIG,American International Group,US,end
+0001053507,AMT,American Tower,US,end
+0001410636,AWK,American Water Works,US,end
+0000820027,AMP,Ameriprise Financial,US,end
+0001037868,AME,Ametek,US,end
+0000318154,AMGN,Amgen,US,end
+0000820313,APH,Amphenol,US,end
+0000006281,ADI,Analog Devices,US,end
+0000315293,AON,Aon plc,US,end
+0001841666,APA,APA Corporation,US,end
+0001858681,APO,Apollo Global Management,US,end
+0000006951,AMAT,Applied Materials,US,end
+0001751008,APP,AppLovin,US,end
+0001521332,APTV,Aptiv,US,end
+0000947484,ACGL,Arch Capital Group,US,end
+0000007084,ADM,Archer Daniels Midland,US,end
+0001176948,ARES,Ares Management,US,end
+0001596532,ANET,Arista Networks,US,end
+0000354190,AJG,Arthur J. Gallagher & Co.,US,end
+0001267238,AIZ,Assurant,US,end
+0000732717,T,AT&T,US,end
+0000731802,ATO,Atmos Energy,US,end
+0000769397,ADSK,Autodesk,US,end
+0000008670,ADP,Automatic Data Processing,US,end
+0000866787,AZO,AutoZone,US,end
+0000008818,AVY,Avery Dennison,US,end
+0001069183,AXON,Axon Enterprise,US,end
+0001701605,BKR,Baker Hughes,US,end
+0000009389,BALL,Ball Corporation,US,end
+0000070858,BAC,Bank of America,US,end
+0000010456,BAX,Baxter International,US,end
+0000010795,BDX,Becton Dickinson,US,end
+0001067983,BRK.B,Berkshire Hathaway,US,end
+0000764478,BBY,Best Buy,US,end
+0000875045,BIIB,Biogen,US,end
+0002012383,BLK,BlackRock,US,end
+0001393818,BX,Blackstone Inc.,US,end
+0001512673,XYZ,"Block, Inc.",US,end
+0001664703,BE,Bloom Energy,US,end
+0001390777,BNY,BNY Mellon,US,end
+0001075531,BKNG,Booking Holdings,US,end
+0000885725,BSX,Boston Scientific,US,end
+0000014272,BMY,Bristol Myers Squibb,US,end
+0001730168,AVGO,Broadcom,US,end
+0001383312,BR,Broadridge Financial Solutions,US,end
+0000079282,BRO,Brown & Brown,US,end
+0000014693,BF.B,Brown–Forman,US,end
+0001996862,BG,Bunge Global,US,end
+0001037540,BXP,"BXP, Inc.",US,end
+0001043277,CHRW,C.H. Robinson,US,end
+0000813672,CDNS,Cadence Design Systems,US,end
+0000906345,CPT,Camden Property Trust,US,end
+0000927628,COF,Capital One,US,end
+0000721371,CAH,Cardinal Health,US,end
+0000815097,CCL,Carnival Corporation,US,end
+0001783180,CARR,Carrier Global,US,end
+0001690820,CVNA,Carvana,US,end
+0000726958,CASY,Casey's,US,end
+0001374310,CBOE,Cboe Global Markets,US,end
+0001138118,CBRE,CBRE Group,US,end
+0001402057,CDW,CDW Corporation,US,end
+0001140859,COR,Cencora,US,end
+0001071739,CNC,Centene Corporation,US,end
+0001130310,CNP,CenterPoint Energy,US,end
+0001324404,CF,CF Industries,US,end
+0001100682,CRL,Charles River Laboratories,US,end
+0000316709,SCHW,Charles Schwab Corporation,US,end
+0001091667,CHTR,Charter Communications,US,end
+0001058090,CMG,Chipotle Mexican Grill,US,end
+0000896159,CB,Chubb Limited,US,end
+0000313927,CHD,Church & Dwight,US,end
+0000936395,CIEN,Ciena,US,end
+0001739940,CI,Cigna,US,end
+0000020286,CINF,Cincinnati Financial,US,end
+0000723254,CTAS,Cintas,US,end
+0000831001,C,Citigroup,US,end
+0000759944,CFG,Citizens Financial Group,US,end
+0000021076,CLX,Clorox,US,end
+0001156375,CME,CME Group,US,end
+0000811156,CMS,CMS Energy,US,end
+0001058290,CTSH,Cognizant,US,end
+0000820318,COHR,Coherent Corp.,US,end
+0001679788,COIN,Coinbase,US,end
+0000021665,CL,Colgate-Palmolive,US,end
+0001166691,CMCSA,Comcast,US,end
+0001035983,FIX,Comfort Systems USA,US,end
+0001163165,COP,ConocoPhillips,US,end
+0001047862,ED,Consolidated Edison,US,end
+0000016918,STZ,Constellation Brands,US,end
+0001868275,CEG,Constellation Energy,US,end
+0000711404,COO,The Cooper Companies,US,end
+0000900075,CPRT,Copart,US,end
+0000024741,GLW,Corning Inc.,US,end
+0001175454,CPAY,Corpay,US,end
+0001057352,CSGP,CoStar Group,US,end
+0000849395,CRH,CRH plc,US,end
+0001051470,CCI,Crown Castle,US,end
+0000277948,CSX,CSX Corporation,US,end
+0000026172,CMI,Cummins,US,end
+0000064803,CVS,CVS Health,US,end
+0000313616,DHR,Danaher Corporation,US,end
+0000940944,DRI,Darden Restaurants,US,end
+0001561550,DDOG,Datadog,US,end
+0000927066,DVA,DaVita,US,end
+0000910521,DECK,Deckers Brands,US,end
+0000315189,DE,Deere & Company,US,end
+0001571996,DELL,Dell Technologies,US,end
+0000027904,DAL,Delta Air Lines,US,end
+0001090012,DVN,Devon Energy,US,end
+0001093557,DXCM,Dexcom,US,end
+0001539838,FANG,Diamondback Energy,US,end
+0001297996,DLR,Digital Realty,US,end
+0000029534,DG,Dollar General,US,start
+0000935703,DLTR,Dollar Tree,US,start
+0000715957,D,Dominion Energy,US,end
+0001286681,DPZ,Domino's,US,end
+0001792789,DASH,DoorDash,US,end
+0000029905,DOV,Dover Corporation,US,end
+0001751788,DOW,Dow Inc.,US,end
+0000882184,DHI,D. R. Horton,US,end
+0000936340,DTE,DTE Energy,US,end
+0001326160,DUK,Duke Energy,US,end
+0001666700,DD,DuPont,US,end
+0001551182,ETN,Eaton Corporation,US,end
+0001065088,EBAY,eBay Inc.,US,end
+0001415404,ECHO,EchoStar,US,end
+0000031462,ECL,Ecolab,US,end
+0000827052,EIX,Edison International,US,end
+0001099800,EW,Edwards Lifesciences,US,end
+0001156039,ELV,Elevance Health,US,end
+0000105634,EME,Emcor,US,end
+0000032604,EMR,Emerson Electric,US,end
+0000065984,ETR,Entergy,US,end
+0000821189,EOG,EOG Resources,US,end
+0000033213,EQT,EQT Corporation,US,end
+0000033185,EFX,Equifax,US,end
+0001101239,EQIX,Equinix,US,end
+0000922621,ERIE,Erie Indemnity,US,end
+0000920522,ESS,Essex Property Trust,US,end
+0001001250,EL,The Estée Lauder Companies,US,end
+0001095073,EG,Everest Group,US,end
+0001711269,EVRG,Evergy,US,end
+0001474432,P,Everpure,US,end
+0000072741,ES,Eversource Energy,US,end
+0001109357,EXC,Exelon,US,end
+0000895126,EXE,Expand Energy,US,end
+0001324424,EXPE,Expedia Group,US,end
+0000746515,EXPD,Expeditors International,US,end
+0001289490,EXR,Extra Space Storage,US,end
+0001048695,FFIV,"F5, Inc.",US,end
+0001013237,FDS,FactSet,US,end
+0000814547,FICO,Fair Isaac,US,end
+0000815556,FAST,Fastenal,US,end
+0000034903,FRT,Federal Realty Investment Trust,US,end
+0001048911,FDX,FedEx,US,end
+0002082247,FDXF,FedEx Freight,US,end
+0002011641,FERG,Ferguson Enterprises,US,end
+0001136893,FIS,Fidelity National Information Services,US,end
+0000035527,FITB,Fifth Third Bancorp,US,end
+0001274494,FSLR,First Solar,US,end
+0001031296,FE,FirstEnergy,US,end
+0000798354,FISV,Fiserv,US,end
+0000866374,FLEX,Flex Ltd.,US,end
+0000037996,F,Ford Motor Company,US,end
+0001262039,FTNT,Fortinet,US,end
+0001659166,FTV,Fortive,US,end
+0001754301,FOXA,Fox Corporation,US,end
+0000038777,BEN,Franklin Resources,US,end
+0000831259,FCX,Freeport-McMoRan,US,end
+0001121788,GRMN,Garmin,US,end
+0000749251,IT,Gartner,US,end
+0000040545,GE,GE Aerospace,US,end
+0001932393,GEHC,GE HealthCare,US,end
+0001996810,GEV,GE Vernova,US,end
+0000849399,GEN,Gen Digital,US,end
+0001474735,GNRC,Generac,US,end
+0000040533,GD,General Dynamics,US,end
+0000040704,GIS,General Mills,US,end
+0001467858,GM,General Motors,US,end
+0000040987,GPC,Genuine Parts Company,US,end
+0000882095,GILD,Gilead Sciences,US,end
+0001123360,GPN,Global Payments,US,end
+0000320335,GL,Globe Life,US,end
+0001609711,GDDY,GoDaddy,US,end
+0000886982,GS,Goldman Sachs,US,end
+0000045012,HAL,Halliburton,US,end
+0000874766,HIG,The Hartford,US,end
+0000046080,HAS,Hasbro,US,end
+0000860730,HCA,HCA Healthcare,US,end
+0000765880,DOC,Healthpeak Properties,US,end
+0001000228,HSIC,Henry Schein,US,end
+0000047111,HSY,The Hershey Company,US,end
+0001645590,HPE,Hewlett Packard Enterprise,US,end
+0001585689,HLT,Hilton Worldwide,US,end
+0000048465,HRL,Hormel Foods,US,end
+0001070750,HST,Host Hotels & Resorts,US,end
+0000004281,HWM,Howmet Aerospace,US,end
+0000047217,HPQ,HP Inc.,US,end
+0000048898,HUBB,Hubbell Incorporated,US,end
+0000049071,HUM,Humana,US,end
+0000049196,HBAN,Huntington Bancshares,US,end
+0001501585,HII,Huntington Ingalls Industries,US,end
+0000051143,IBM,IBM,US,end
+0000832101,IEX,IDEX Corporation,US,end
+0000874716,IDXX,Idexx Laboratories,US,end
+0000049826,ITW,Illinois Tool Works,US,end
+0001110803,ILMN,"Illumina, Inc.",US,end
+0000879169,INCY,Incyte,US,end
+0001699150,IR,Ingersoll Rand,US,end
+0001145197,PODD,Insulet Corporation,US,end
+0000050863,INTC,Intel,US,end
+0001381197,IBKR,Interactive Brokers,US,end
+0001571949,ICE,Intercontinental Exchange,US,end
+0000051253,IFF,International Flavors & Fragrances,US,end
+0000051434,IP,International Paper,US,end
+0000896878,INTU,Intuit,US,end
+0001035267,ISRG,Intuitive Surgical,US,end
+0000914208,IVZ,Invesco,US,end
+0001687229,INVH,Invitation Homes,US,end
+0001478242,IQV,IQVIA,US,end
+0001020569,IRM,Iron Mountain,US,end
+0000728535,JBHT,J.B. Hunt,US,end
+0000898293,JBL,Jabil,US,end
+0000779152,JKHY,Jack Henry & Associates,US,end
+0000052988,J,Jacobs Solutions,US,end
+0000833444,JCI,Johnson Controls,US,end
+0001418135,KDP,Keurig Dr Pepper,US,end
+0000091576,KEY,KeyCorp,US,end
+0001601046,KEYS,Keysight Technologies,US,end
+0000055785,KMB,Kimberly-Clark,US,end
+0000879101,KIM,Kimco Realty,US,end
+0001506307,KMI,Kinder Morgan,US,end
+0001404912,KKR,KKR & Co.,US,end
+0000319201,KLAC,KLA Corporation,US,end
+0001637459,KHC,Kraft Heinz,US,end
+0000202058,LHX,L3Harris,US,end
+0000920148,LH,Labcorp,US,end
+0000707549,LRCX,Lam Research,US,end
+0001300514,LVS,Las Vegas Sands,US,end
+0001336920,LDOS,Leidos,US,end
+0000920760,LEN,Lennar,US,end
+0001069202,LII,Lennox International,US,end
+0000059478,LLY,Eli Lilly,US,end
+0001707925,LIN,Linde plc,US,end
+0001335258,LYV,Live Nation Entertainment,US,end
+0000936468,LMT,Lockheed Martin,US,end
+0000060086,L,Loews Corporation,US,end
+0000060667,LOW,Lowe's,US,start
+0001397187,LULU,Lululemon Athletica,US,start
+0001633978,LITE,Lumentum,US,end
+0001489393,LYB,LyondellBasell,US,end
+0000036270,MTB,M&T Bank,US,end
+0001510295,MPC,Marathon Petroleum,US,end
+0001048286,MAR,Marriott International,US,end
+0000062709,MRSH,Marsh McLennan,US,end
+0000916076,MLM,Martin Marietta Materials,US,end
+0001835632,MRVL,Marvell Technology,US,end
+0000062996,MAS,Masco,US,end
+0001141391,MA,Mastercard,US,end
+0000063754,MKC,McCormick & Company,US,end
+0000927653,MCK,McKesson,US,end
+0001613103,MDT,Medtronic,US,end
+0000310158,MRK,Merck & Co.,US,end
+0001099219,MET,MetLife,US,end
+0001037646,MTD,Mettler Toledo,US,end
+0000789570,MGM,MGM Resorts,US,end
+0000827054,MCHP,Microchip Technology,US,end
+0000723125,MU,Micron Technology,US,end
+0000912595,MAA,Mid-America Apartment Communities,US,end
+0001682852,MRNA,Moderna,US,end
+0001103982,MDLZ,Mondelez International,US,end
+0001280452,MPWR,Monolithic Power Systems,US,end
+0000865752,MNST,Monster Beverage,US,end
+0001059556,MCO,Moody's Corporation,US,end
+0000895421,MS,Morgan Stanley,US,end
+0001285785,MOS,The Mosaic Company,US,end
+0000068505,MSI,Motorola Solutions,US,end
+0001408198,MSCI,MSCI,US,end
+0001120193,NDAQ,"Nasdaq, Inc.",US,end
+0001002047,NTAP,NetApp,US,end
+0001065280,NFLX,Netflix,US,end
+0001164727,NEM,Newmont,US,end
+0001564708,NWSA,News Corp,US,end
+0000753308,NEE,NextEra Energy,US,end
+0001111711,NI,NiSource,US,end
+0000072331,NDSN,Nordson Corporation,US,end
+0000702165,NSC,Norfolk Southern,US,end
+0000073124,NTRS,Northern Trust,US,end
+0001133421,NOC,Northrop Grumman,US,end
+0001513761,NCLH,Norwegian Cruise Line Holdings,US,end
+0001013871,NRG,NRG Energy,US,end
+0000073309,NUE,Nucor,US,end
+0000906163,NVR,"NVR, Inc.",US,end
+0001413447,NXPI,NXP Semiconductors,US,end
+0000898173,ORLY,O'Reilly Automotive,US,end
+0000797468,OXY,Occidental Petroleum,US,end
+0001660134,OKTA,"Okta, Inc.",US,end
+0000878927,ODFL,Old Dominion,US,end
+0000029989,OMC,Omnicom Group,US,end
+0001097864,ON,ON Semiconductor,US,end
+0001039684,OKE,Oneok,US,end
+0001781335,OTIS,Otis Worldwide,US,end
+0000075362,PCAR,Paccar,US,end
+0000075677,PKG,Packaging Corporation of America,US,end
+0001321655,PLTR,Palantir Technologies,US,end
+0001327567,PANW,Palo Alto Networks,US,end
+0000076334,PH,Parker Hannifin,US,end
+0000723531,PAYX,Paychex,US,end
+0001633917,PYPL,PayPal,US,end
+0000077360,PNR,Pentair,US,end
+0001004980,PCG,PG&E Corporation,US,end
+0001413329,PM,Philip Morris International,US,end
+0001534701,PSX,Phillips 66,US,end
+0000764622,PNW,Pinnacle West Capital,US,end
+0000713676,PNC,PNC Financial Services,US,end
+0000079879,PPG,PPG Industries,US,end
+0000922224,PPL,PPL Corporation,US,end
+0001126328,PFG,Principal Financial Group,US,end
+0000080661,PGR,Progressive Corporation,US,end
+0001045609,PLD,Prologis,US,end
+0001137774,PRU,Prudential Financial,US,end
+0000857005,PTC,PTC Inc.,US,end
+0000788784,PEG,Public Service Enterprise Group,US,end
+0001393311,PSA,Public Storage,US,end
+0000822416,PHM,PulteGroup,US,end
+0002058873,Q,Qnity Electronics,US,end
+0000804328,QCOM,Qualcomm,US,end
+0001050915,PWR,Quanta Services,US,end
+0001022079,DGX,Quest Diagnostics,US,end
+0001037038,RL,Ralph Lauren Corporation,US,end
+0000720005,RJF,Raymond James Financial,US,end
+0001713445,RDDT,Reddit,US,end
+0000726728,O,Realty Income,US,end
+0000910606,REG,Regency Centers,US,end
+0000872589,REGN,Regeneron Pharmaceuticals,US,end
+0001281761,RF,Regions Financial Corporation,US,end
+0001060391,RSG,Republic Services,US,end
+0000943819,RMD,ResMed,US,end
+0000031791,RVTY,Revvity,US,end
+0001783879,HOOD,Robinhood Markets,US,end
+0001805284,RKT,Rocket Companies,US,end
+0001024478,ROK,Rockwell Automation,US,end
+0000084839,ROL,"Rollins, Inc.",US,end
+0000882835,ROP,Roper Technologies,US,end
+0000745732,ROST,Ross Stores,US,start
+0000884887,RCL,Royal Caribbean Group,US,end
+0000101829,RTX,RTX Corporation,US,end
+0000064040,SPGI,S&P Global,US,end
+0002023554,SNDK,Sandisk,US,end
+0001034054,SBAC,SBA Communications,US,end
+0000087347,SLB,Schlumberger,US,end
+0001137789,STX,Seagate Technology,US,end
+0001032208,SRE,Sempra,US,end
+0001373715,NOW,ServiceNow,US,end
+0001957132,SN,SharkNinja,US,end
+0000089800,SHW,Sherwin-Williams,US,end
+0001063761,SPG,Simon Property Group,US,end
+0002041610,SKYD,Skydance,US,end
+0000004127,SWKS,Skyworks Solutions,US,end
+0000091419,SJM,The J.M. Smucker Company,US,end
+0002005951,SW,Smurfit Westrock,US,end
+0000091440,SNA,Snap-on,US,end
+0001964738,SOLV,Solventum,US,end
+0000092122,SO,Southern Company,US,end
+0000092380,LUV,Southwest Airlines,US,end
+0000093556,SWK,Stanley Black & Decker,US,end
+0000829224,SBUX,Starbucks,US,end
+0000093751,STT,State Street Corporation,US,end
+0001022671,STLD,Steel Dynamics,US,end
+0001757898,STE,Steris,US,end
+0000310764,SYK,Stryker Corporation,US,end
+0001375365,SMCI,Supermicro,US,end
+0001601712,SYF,Synchrony Financial,US,end
+0000883241,SNPS,Synopsys,US,end
+0000096021,SYY,Sysco,US,end
+0001283699,TMUS,T-Mobile US,US,end
+0001113169,TROW,T. Rowe Price,US,end
+0000946581,TTWO,Take-Two Interactive,US,end
+0001116132,TPR,"Tapestry, Inc.",US,end
+0001389170,TRGP,Targa Resources,US,end
+0001385157,TEL,TE Connectivity,US,end
+0001094285,TDY,Teledyne Technologies,US,end
+0000097210,TER,Teradyne,US,end
+0000097476,TXN,Texas Instruments,US,end
+0001811074,TPL,Texas Pacific Land Corporation,US,end
+0000217346,TXT,Textron,US,end
+0000097745,TMO,Thermo Fisher Scientific,US,end
+0000109198,TJX,TJX Companies,US,end
+0001973266,TKO,TKO Group Holdings,US,end
+0000916365,TSCO,Tractor Supply,US,end
+0001466258,TT,Trane Technologies,US,end
+0001260221,TDG,TransDigm Group,US,end
+0000086312,TRV,The Travelers Companies,US,end
+0000864749,TRMB,Trimble Inc.,US,end
+0000092230,TFC,Truist Financial,US,end
+0001447669,TWLO,Twilio,US,end
+0000860731,TYL,Tyler Technologies,US,end
+0000100493,TSN,Tyson Foods,US,end
+0000036104,USB,U.S. Bancorp,US,end
+0001543151,UBER,Uber,US,end
+0000074208,UDR,"UDR, Inc.",US,end
+0001403568,ULTA,Ulta Beauty,US,start
+0000100885,UNP,Union Pacific Corporation,US,end
+0000100517,UAL,United Airlines Holdings,US,end
+0001090727,UPS,United Parcel Service,US,end
+0001067701,URI,United Rentals,US,end
+0000352915,UHS,Universal Health Services,US,end
+0001035002,VLO,Valero Energy,US,end
+0001393052,VEEV,Veeva Systems,US,end
+0000740260,VTR,Ventas,US,end
+0001967680,VLTO,Veralto,US,end
+0001014473,VRSN,Verisign,US,end
+0001442145,VRSK,Verisk Analytics,US,end
+0000732712,VZ,Verizon,US,end
+0000875320,VRTX,Vertex Pharmaceuticals,US,end
+0001674101,VRT,Vertiv,US,end
+0001792044,VTRS,Viatris,US,end
+0001705696,VICI,Vici Properties,US,end
+0001692819,VST,Vistra Corp.,US,end
+0000906107,VMRK,Vivmark Residential,US,end
+0001396009,VMC,Vulcan Materials Company,US,end
+0000011544,WRB,W. R. Berkley Corporation,US,end
+0000277135,GWW,W. W. Grainger,US,end
+0000943452,WAB,Wabtec,US,end
+0000823768,WM,Waste Management,US,end
+0001000697,WAT,Waters Corporation,US,end
+0000783325,WEC,WEC Energy Group,US,end
+0000072971,WFC,Wells Fargo,US,end
+0000766704,WELL,Welltower,US,end
+0000105770,WST,West Pharmaceutical Services,US,end
+0000106040,WDC,Western Digital,US,end
+0000106535,WY,Weyerhaeuser,US,end
+0000719955,WSM,"Williams-Sonoma, Inc.",US,start
+0000107263,WMB,Williams Companies,US,end
+0001140536,WTW,Willis Towers Watson,US,end
+0001327811,WDAY,"Workday, Inc.",US,end
+0001174922,WYNN,Wynn Resorts,US,end
+0000072903,XEL,Xcel Energy,US,end
+0001524472,XYL,Xylem Inc.,US,end
+0001041061,YUM,Yum! Brands,US,end
+0000877212,ZBRA,Zebra Technologies,US,end
+0001136869,ZBH,Zimmer Biomet,US,end
+0001555280,ZTS,Zoetis,US,end

@@ -1,6 +1,10 @@
-# Companies and fiscal years the pipeline covers: about 50 companies (30 US, 20
-# EU), FY2019-FY2025 (spec, Goals and scope). The first five of each are the
-# validation slice (tests/fixtures/universe.toml), entries unchanged.
+# Companies and fiscal years the pipeline covers: the S&P 500 and 20 EU companies,
+# FY2019-FY2025. The first five of each are the validation slice
+# (tests/fixtures/universe.toml), entries unchanged.
+#
+# The entries down to the note "Added from the S&P 500" were chosen and checked by
+# hand. make universe writes the ones after it (ADR 23): it adds at the end, and only
+# companies that are not here yet. To correct one of those, edit it in place.
 #
 # Fiscal years use each company's own label, so Walmart's FY2025 is the year
 # that ended on 2025-01-31. A company that names its years after the year they
@@ -275,6 +279,31 @@ note = "Latest 10-K tags no OperatingIncomeLoss and no CashAndCashEquivalentsAtC
 # EU companies: ESEF annual reports from filings.xbrl.org, identified by LEI.
 
 [[companies]]
+source = "edgar"
+cik = 1535527
+ticker = "CRWD"
+name = "CrowdStrike Holdings, Inc."
+cases = ["non_december_year_end"]
+note = "Year ends on 31 January and is named after the year it ends in (its 10-K: the year ended 2026-01-31 is fiscal 2026), though its FY2024 and FY2025 10-Ks state the year before in EDGAR."
+
+[[companies]]
+source = "edgar"
+cik = 56873
+ticker = "KR"
+name = "The Kroger Co."
+fiscal_year_named_by = "start"
+cases = ["non_december_year_end", "fifty_two_fifty_three_week_year", "fiscal_year_named_by_start"]
+note = "Year ends on the Saturday nearest 31 January and is named after the year it starts in (its 10-K: the 53-week year ended 2024-02-03 is 2023), though its 10-Ks filed in 2024 and 2025 state the year after in EDGAR."
+
+[[companies]]
+source = "edgar"
+cik = 1108524
+ticker = "CRM"
+name = "Salesforce, Inc."
+cases = ["non_december_year_end"]
+note = "Year ends on 31 January and is named after the year it ends in (its 10-K: the year ending 2026-01-31 is fiscal 2026), though its FY2026 10-K states 2025 in EDGAR."
+
+[[companies]]
 source = "esef"
 lei = "529900S21EQ1BO4ESM68"
 ticker = "TTE"
@@ -475,3 +504,2809 @@ country = "PT"
 fiscal_year_end = "12-31"
 cases = ["missing_operating_income"]
 note = "Tags no ProfitLossFromOperatingActivities. Large reports (about 37 MB of xBRL-JSON for FY2024). Files an English and a Portuguese report for FY2024."
+
+# Added from the S&P 500 on 2026-12-17 by make universe (ADR 23).
+# Names and tickers: Wikipedia, List of S&P 500 companies, CC BY-SA 4.0.
+
+[[companies]]
+source = "edgar"
+cik = 66740
+ticker = "MMM"
+name = "3M"
+
+[[companies]]
+source = "edgar"
+cik = 91142
+ticker = "AOS"
+name = "A. O. Smith"
+
+[[companies]]
+source = "edgar"
+cik = 1800
+ticker = "ABT"
+name = "Abbott Laboratories"
+
+[[companies]]
+source = "edgar"
+cik = 1551152
+ticker = "ABBV"
+name = "AbbVie"
+
+[[companies]]
+source = "edgar"
+cik = 1467373
+ticker = "ACN"
+name = "Accenture"
+
+[[companies]]
+source = "edgar"
+cik = 796343
+ticker = "ADBE"
+name = "Adobe Inc."
+
+[[companies]]
+source = "edgar"
+cik = 2488
+ticker = "AMD"
+name = "Advanced Micro Devices"
+
+[[companies]]
+source = "edgar"
+cik = 4977
+ticker = "AFL"
+name = "Aflac"
+
+[[companies]]
+source = "edgar"
+cik = 1090872
+ticker = "A"
+name = "Agilent Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 2969
+ticker = "APD"
+name = "Air Products"
+
+[[companies]]
+source = "edgar"
+cik = 1559720
+ticker = "ABNB"
+name = "Airbnb"
+
+[[companies]]
+source = "edgar"
+cik = 1086222
+ticker = "AKAM"
+name = "Akamai Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 915913
+ticker = "ALB"
+name = "Albemarle Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1035443
+ticker = "ARE"
+name = "Alexandria Real Estate Equities"
+
+[[companies]]
+source = "edgar"
+cik = 1097149
+ticker = "ALGN"
+name = "Align Technology"
+
+[[companies]]
+source = "edgar"
+cik = 1579241
+ticker = "ALLE"
+name = "Allegion"
+
+[[companies]]
+source = "edgar"
+cik = 352541
+ticker = "LNT"
+name = "Alliant Energy"
+
+[[companies]]
+source = "edgar"
+cik = 899051
+ticker = "ALL"
+name = "Allstate"
+
+[[companies]]
+source = "edgar"
+cik = 764180
+ticker = "MO"
+name = "Altria"
+
+[[companies]]
+source = "edgar"
+cik = 1748790
+ticker = "AMCR"
+name = "Amcor"
+
+[[companies]]
+source = "edgar"
+cik = 1002910
+ticker = "AEE"
+name = "Ameren"
+
+[[companies]]
+source = "edgar"
+cik = 4904
+ticker = "AEP"
+name = "American Electric Power"
+
+[[companies]]
+source = "edgar"
+cik = 4962
+ticker = "AXP"
+name = "American Express"
+
+[[companies]]
+source = "edgar"
+cik = 5272
+ticker = "AIG"
+name = "American International Group"
+
+[[companies]]
+source = "edgar"
+cik = 1053507
+ticker = "AMT"
+name = "American Tower"
+
+[[companies]]
+source = "edgar"
+cik = 1410636
+ticker = "AWK"
+name = "American Water Works"
+
+[[companies]]
+source = "edgar"
+cik = 820027
+ticker = "AMP"
+name = "Ameriprise Financial"
+
+[[companies]]
+source = "edgar"
+cik = 1037868
+ticker = "AME"
+name = "Ametek"
+
+[[companies]]
+source = "edgar"
+cik = 318154
+ticker = "AMGN"
+name = "Amgen"
+
+[[companies]]
+source = "edgar"
+cik = 820313
+ticker = "APH"
+name = "Amphenol"
+
+[[companies]]
+source = "edgar"
+cik = 6281
+ticker = "ADI"
+name = "Analog Devices"
+
+[[companies]]
+source = "edgar"
+cik = 315293
+ticker = "AON"
+name = "Aon plc"
+
+[[companies]]
+source = "edgar"
+cik = 1841666
+ticker = "APA"
+name = "APA Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1858681
+ticker = "APO"
+name = "Apollo Global Management"
+
+[[companies]]
+source = "edgar"
+cik = 6951
+ticker = "AMAT"
+name = "Applied Materials"
+
+[[companies]]
+source = "edgar"
+cik = 1751008
+ticker = "APP"
+name = "AppLovin"
+
+[[companies]]
+source = "edgar"
+cik = 1521332
+ticker = "APTV"
+name = "Aptiv"
+
+[[companies]]
+source = "edgar"
+cik = 947484
+ticker = "ACGL"
+name = "Arch Capital Group"
+
+[[companies]]
+source = "edgar"
+cik = 7084
+ticker = "ADM"
+name = "Archer Daniels Midland"
+
+[[companies]]
+source = "edgar"
+cik = 1176948
+ticker = "ARES"
+name = "Ares Management"
+
+[[companies]]
+source = "edgar"
+cik = 1596532
+ticker = "ANET"
+name = "Arista Networks"
+
+[[companies]]
+source = "edgar"
+cik = 354190
+ticker = "AJG"
+name = "Arthur J. Gallagher & Co."
+
+[[companies]]
+source = "edgar"
+cik = 1267238
+ticker = "AIZ"
+name = "Assurant"
+
+[[companies]]
+source = "edgar"
+cik = 732717
+ticker = "T"
+name = "AT&T"
+
+[[companies]]
+source = "edgar"
+cik = 731802
+ticker = "ATO"
+name = "Atmos Energy"
+
+[[companies]]
+source = "edgar"
+cik = 769397
+ticker = "ADSK"
+name = "Autodesk"
+
+[[companies]]
+source = "edgar"
+cik = 8670
+ticker = "ADP"
+name = "Automatic Data Processing"
+
+[[companies]]
+source = "edgar"
+cik = 866787
+ticker = "AZO"
+name = "AutoZone"
+
+[[companies]]
+source = "edgar"
+cik = 8818
+ticker = "AVY"
+name = "Avery Dennison"
+
+[[companies]]
+source = "edgar"
+cik = 1069183
+ticker = "AXON"
+name = "Axon Enterprise"
+
+[[companies]]
+source = "edgar"
+cik = 1701605
+ticker = "BKR"
+name = "Baker Hughes"
+
+[[companies]]
+source = "edgar"
+cik = 9389
+ticker = "BALL"
+name = "Ball Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 70858
+ticker = "BAC"
+name = "Bank of America"
+
+[[companies]]
+source = "edgar"
+cik = 10456
+ticker = "BAX"
+name = "Baxter International"
+
+[[companies]]
+source = "edgar"
+cik = 10795
+ticker = "BDX"
+name = "Becton Dickinson"
+
+[[companies]]
+source = "edgar"
+cik = 1067983
+ticker = "BRK.B"
+name = "Berkshire Hathaway"
+
+[[companies]]
+source = "edgar"
+cik = 764478
+ticker = "BBY"
+name = "Best Buy"
+
+[[companies]]
+source = "edgar"
+cik = 875045
+ticker = "BIIB"
+name = "Biogen"
+
+[[companies]]
+source = "edgar"
+cik = 2012383
+ticker = "BLK"
+name = "BlackRock"
+
+[[companies]]
+source = "edgar"
+cik = 1393818
+ticker = "BX"
+name = "Blackstone Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1512673
+ticker = "XYZ"
+name = "Block, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1664703
+ticker = "BE"
+name = "Bloom Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1390777
+ticker = "BNY"
+name = "BNY Mellon"
+
+[[companies]]
+source = "edgar"
+cik = 1075531
+ticker = "BKNG"
+name = "Booking Holdings"
+
+[[companies]]
+source = "edgar"
+cik = 885725
+ticker = "BSX"
+name = "Boston Scientific"
+
+[[companies]]
+source = "edgar"
+cik = 14272
+ticker = "BMY"
+name = "Bristol Myers Squibb"
+
+[[companies]]
+source = "edgar"
+cik = 1730168
+ticker = "AVGO"
+name = "Broadcom"
+
+[[companies]]
+source = "edgar"
+cik = 1383312
+ticker = "BR"
+name = "Broadridge Financial Solutions"
+
+[[companies]]
+source = "edgar"
+cik = 79282
+ticker = "BRO"
+name = "Brown & Brown"
+
+[[companies]]
+source = "edgar"
+cik = 14693
+ticker = "BF.B"
+name = "Brown–Forman"
+
+[[companies]]
+source = "edgar"
+cik = 1996862
+ticker = "BG"
+name = "Bunge Global"
+
+[[companies]]
+source = "edgar"
+cik = 1037540
+ticker = "BXP"
+name = "BXP, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1043277
+ticker = "CHRW"
+name = "C.H. Robinson"
+
+[[companies]]
+source = "edgar"
+cik = 813672
+ticker = "CDNS"
+name = "Cadence Design Systems"
+
+[[companies]]
+source = "edgar"
+cik = 906345
+ticker = "CPT"
+name = "Camden Property Trust"
+
+[[companies]]
+source = "edgar"
+cik = 927628
+ticker = "COF"
+name = "Capital One"
+
+[[companies]]
+source = "edgar"
+cik = 721371
+ticker = "CAH"
+name = "Cardinal Health"
+
+[[companies]]
+source = "edgar"
+cik = 815097
+ticker = "CCL"
+name = "Carnival Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1783180
+ticker = "CARR"
+name = "Carrier Global"
+
+[[companies]]
+source = "edgar"
+cik = 1690820
+ticker = "CVNA"
+name = "Carvana"
+
+[[companies]]
+source = "edgar"
+cik = 726958
+ticker = "CASY"
+name = "Casey's"
+
+[[companies]]
+source = "edgar"
+cik = 1374310
+ticker = "CBOE"
+name = "Cboe Global Markets"
+
+[[companies]]
+source = "edgar"
+cik = 1138118
+ticker = "CBRE"
+name = "CBRE Group"
+
+[[companies]]
+source = "edgar"
+cik = 1402057
+ticker = "CDW"
+name = "CDW Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1140859
+ticker = "COR"
+name = "Cencora"
+
+[[companies]]
+source = "edgar"
+cik = 1071739
+ticker = "CNC"
+name = "Centene Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1130310
+ticker = "CNP"
+name = "CenterPoint Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1324404
+ticker = "CF"
+name = "CF Industries"
+
+[[companies]]
+source = "edgar"
+cik = 1100682
+ticker = "CRL"
+name = "Charles River Laboratories"
+
+[[companies]]
+source = "edgar"
+cik = 316709
+ticker = "SCHW"
+name = "Charles Schwab Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1091667
+ticker = "CHTR"
+name = "Charter Communications"
+
+[[companies]]
+source = "edgar"
+cik = 1058090
+ticker = "CMG"
+name = "Chipotle Mexican Grill"
+
+[[companies]]
+source = "edgar"
+cik = 896159
+ticker = "CB"
+name = "Chubb Limited"
+
+[[companies]]
+source = "edgar"
+cik = 313927
+ticker = "CHD"
+name = "Church & Dwight"
+
+[[companies]]
+source = "edgar"
+cik = 936395
+ticker = "CIEN"
+name = "Ciena"
+
+[[companies]]
+source = "edgar"
+cik = 1739940
+ticker = "CI"
+name = "Cigna"
+
+[[companies]]
+source = "edgar"
+cik = 20286
+ticker = "CINF"
+name = "Cincinnati Financial"
+
+[[companies]]
+source = "edgar"
+cik = 723254
+ticker = "CTAS"
+name = "Cintas"
+
+[[companies]]
+source = "edgar"
+cik = 831001
+ticker = "C"
+name = "Citigroup"
+
+[[companies]]
+source = "edgar"
+cik = 759944
+ticker = "CFG"
+name = "Citizens Financial Group"
+
+[[companies]]
+source = "edgar"
+cik = 21076
+ticker = "CLX"
+name = "Clorox"
+
+[[companies]]
+source = "edgar"
+cik = 1156375
+ticker = "CME"
+name = "CME Group"
+
+[[companies]]
+source = "edgar"
+cik = 811156
+ticker = "CMS"
+name = "CMS Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1058290
+ticker = "CTSH"
+name = "Cognizant"
+
+[[companies]]
+source = "edgar"
+cik = 820318
+ticker = "COHR"
+name = "Coherent Corp."
+
+[[companies]]
+source = "edgar"
+cik = 1679788
+ticker = "COIN"
+name = "Coinbase"
+
+[[companies]]
+source = "edgar"
+cik = 21665
+ticker = "CL"
+name = "Colgate-Palmolive"
+
+[[companies]]
+source = "edgar"
+cik = 1166691
+ticker = "CMCSA"
+name = "Comcast"
+
+[[companies]]
+source = "edgar"
+cik = 1035983
+ticker = "FIX"
+name = "Comfort Systems USA"
+
+[[companies]]
+source = "edgar"
+cik = 1163165
+ticker = "COP"
+name = "ConocoPhillips"
+
+[[companies]]
+source = "edgar"
+cik = 1047862
+ticker = "ED"
+name = "Consolidated Edison"
+
+[[companies]]
+source = "edgar"
+cik = 16918
+ticker = "STZ"
+name = "Constellation Brands"
+
+[[companies]]
+source = "edgar"
+cik = 1868275
+ticker = "CEG"
+name = "Constellation Energy"
+
+[[companies]]
+source = "edgar"
+cik = 711404
+ticker = "COO"
+name = "The Cooper Companies"
+
+[[companies]]
+source = "edgar"
+cik = 900075
+ticker = "CPRT"
+name = "Copart"
+
+[[companies]]
+source = "edgar"
+cik = 24741
+ticker = "GLW"
+name = "Corning Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1175454
+ticker = "CPAY"
+name = "Corpay"
+
+[[companies]]
+source = "edgar"
+cik = 1057352
+ticker = "CSGP"
+name = "CoStar Group"
+
+[[companies]]
+source = "edgar"
+cik = 849395
+ticker = "CRH"
+name = "CRH plc"
+
+[[companies]]
+source = "edgar"
+cik = 1051470
+ticker = "CCI"
+name = "Crown Castle"
+
+[[companies]]
+source = "edgar"
+cik = 277948
+ticker = "CSX"
+name = "CSX Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 26172
+ticker = "CMI"
+name = "Cummins"
+
+[[companies]]
+source = "edgar"
+cik = 64803
+ticker = "CVS"
+name = "CVS Health"
+
+[[companies]]
+source = "edgar"
+cik = 313616
+ticker = "DHR"
+name = "Danaher Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 940944
+ticker = "DRI"
+name = "Darden Restaurants"
+
+[[companies]]
+source = "edgar"
+cik = 1561550
+ticker = "DDOG"
+name = "Datadog"
+
+[[companies]]
+source = "edgar"
+cik = 927066
+ticker = "DVA"
+name = "DaVita"
+
+[[companies]]
+source = "edgar"
+cik = 910521
+ticker = "DECK"
+name = "Deckers Brands"
+
+[[companies]]
+source = "edgar"
+cik = 315189
+ticker = "DE"
+name = "Deere & Company"
+
+[[companies]]
+source = "edgar"
+cik = 1571996
+ticker = "DELL"
+name = "Dell Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 27904
+ticker = "DAL"
+name = "Delta Air Lines"
+
+[[companies]]
+source = "edgar"
+cik = 1090012
+ticker = "DVN"
+name = "Devon Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1093557
+ticker = "DXCM"
+name = "Dexcom"
+
+[[companies]]
+source = "edgar"
+cik = 1539838
+ticker = "FANG"
+name = "Diamondback Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1297996
+ticker = "DLR"
+name = "Digital Realty"
+
+[[companies]]
+source = "edgar"
+cik = 29534
+ticker = "DG"
+name = "Dollar General"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 935703
+ticker = "DLTR"
+name = "Dollar Tree"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 715957
+ticker = "D"
+name = "Dominion Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1286681
+ticker = "DPZ"
+name = "Domino's"
+
+[[companies]]
+source = "edgar"
+cik = 1792789
+ticker = "DASH"
+name = "DoorDash"
+
+[[companies]]
+source = "edgar"
+cik = 29905
+ticker = "DOV"
+name = "Dover Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1751788
+ticker = "DOW"
+name = "Dow Inc."
+
+[[companies]]
+source = "edgar"
+cik = 882184
+ticker = "DHI"
+name = "D. R. Horton"
+
+[[companies]]
+source = "edgar"
+cik = 936340
+ticker = "DTE"
+name = "DTE Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1326160
+ticker = "DUK"
+name = "Duke Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1666700
+ticker = "DD"
+name = "DuPont"
+
+[[companies]]
+source = "edgar"
+cik = 1551182
+ticker = "ETN"
+name = "Eaton Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1065088
+ticker = "EBAY"
+name = "eBay Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1415404
+ticker = "ECHO"
+name = "EchoStar"
+
+[[companies]]
+source = "edgar"
+cik = 31462
+ticker = "ECL"
+name = "Ecolab"
+
+[[companies]]
+source = "edgar"
+cik = 827052
+ticker = "EIX"
+name = "Edison International"
+
+[[companies]]
+source = "edgar"
+cik = 1099800
+ticker = "EW"
+name = "Edwards Lifesciences"
+
+[[companies]]
+source = "edgar"
+cik = 1156039
+ticker = "ELV"
+name = "Elevance Health"
+
+[[companies]]
+source = "edgar"
+cik = 105634
+ticker = "EME"
+name = "Emcor"
+
+[[companies]]
+source = "edgar"
+cik = 32604
+ticker = "EMR"
+name = "Emerson Electric"
+
+[[companies]]
+source = "edgar"
+cik = 65984
+ticker = "ETR"
+name = "Entergy"
+
+[[companies]]
+source = "edgar"
+cik = 821189
+ticker = "EOG"
+name = "EOG Resources"
+
+[[companies]]
+source = "edgar"
+cik = 33213
+ticker = "EQT"
+name = "EQT Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 33185
+ticker = "EFX"
+name = "Equifax"
+
+[[companies]]
+source = "edgar"
+cik = 1101239
+ticker = "EQIX"
+name = "Equinix"
+
+[[companies]]
+source = "edgar"
+cik = 922621
+ticker = "ERIE"
+name = "Erie Indemnity"
+
+[[companies]]
+source = "edgar"
+cik = 920522
+ticker = "ESS"
+name = "Essex Property Trust"
+
+[[companies]]
+source = "edgar"
+cik = 1001250
+ticker = "EL"
+name = "The Estée Lauder Companies"
+
+[[companies]]
+source = "edgar"
+cik = 1095073
+ticker = "EG"
+name = "Everest Group"
+
+[[companies]]
+source = "edgar"
+cik = 1711269
+ticker = "EVRG"
+name = "Evergy"
+
+[[companies]]
+source = "edgar"
+cik = 1474432
+ticker = "P"
+name = "Everpure"
+
+[[companies]]
+source = "edgar"
+cik = 72741
+ticker = "ES"
+name = "Eversource Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1109357
+ticker = "EXC"
+name = "Exelon"
+
+[[companies]]
+source = "edgar"
+cik = 895126
+ticker = "EXE"
+name = "Expand Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1324424
+ticker = "EXPE"
+name = "Expedia Group"
+
+[[companies]]
+source = "edgar"
+cik = 746515
+ticker = "EXPD"
+name = "Expeditors International"
+
+[[companies]]
+source = "edgar"
+cik = 1289490
+ticker = "EXR"
+name = "Extra Space Storage"
+
+[[companies]]
+source = "edgar"
+cik = 1048695
+ticker = "FFIV"
+name = "F5, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1013237
+ticker = "FDS"
+name = "FactSet"
+
+[[companies]]
+source = "edgar"
+cik = 814547
+ticker = "FICO"
+name = "Fair Isaac"
+
+[[companies]]
+source = "edgar"
+cik = 815556
+ticker = "FAST"
+name = "Fastenal"
+
+[[companies]]
+source = "edgar"
+cik = 34903
+ticker = "FRT"
+name = "Federal Realty Investment Trust"
+
+[[companies]]
+source = "edgar"
+cik = 1048911
+ticker = "FDX"
+name = "FedEx"
+
+[[companies]]
+source = "edgar"
+cik = 2082247
+ticker = "FDXF"
+name = "FedEx Freight"
+
+[[companies]]
+source = "edgar"
+cik = 2011641
+ticker = "FERG"
+name = "Ferguson Enterprises"
+
+[[companies]]
+source = "edgar"
+cik = 1136893
+ticker = "FIS"
+name = "Fidelity National Information Services"
+
+[[companies]]
+source = "edgar"
+cik = 35527
+ticker = "FITB"
+name = "Fifth Third Bancorp"
+
+[[companies]]
+source = "edgar"
+cik = 1274494
+ticker = "FSLR"
+name = "First Solar"
+
+[[companies]]
+source = "edgar"
+cik = 1031296
+ticker = "FE"
+name = "FirstEnergy"
+
+[[companies]]
+source = "edgar"
+cik = 798354
+ticker = "FISV"
+name = "Fiserv"
+
+[[companies]]
+source = "edgar"
+cik = 866374
+ticker = "FLEX"
+name = "Flex Ltd."
+
+[[companies]]
+source = "edgar"
+cik = 37996
+ticker = "F"
+name = "Ford Motor Company"
+
+[[companies]]
+source = "edgar"
+cik = 1262039
+ticker = "FTNT"
+name = "Fortinet"
+
+[[companies]]
+source = "edgar"
+cik = 1659166
+ticker = "FTV"
+name = "Fortive"
+
+[[companies]]
+source = "edgar"
+cik = 1754301
+ticker = "FOXA"
+name = "Fox Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 38777
+ticker = "BEN"
+name = "Franklin Resources"
+
+[[companies]]
+source = "edgar"
+cik = 831259
+ticker = "FCX"
+name = "Freeport-McMoRan"
+
+[[companies]]
+source = "edgar"
+cik = 1121788
+ticker = "GRMN"
+name = "Garmin"
+
+[[companies]]
+source = "edgar"
+cik = 749251
+ticker = "IT"
+name = "Gartner"
+
+[[companies]]
+source = "edgar"
+cik = 40545
+ticker = "GE"
+name = "GE Aerospace"
+
+[[companies]]
+source = "edgar"
+cik = 1932393
+ticker = "GEHC"
+name = "GE HealthCare"
+
+[[companies]]
+source = "edgar"
+cik = 1996810
+ticker = "GEV"
+name = "GE Vernova"
+
+[[companies]]
+source = "edgar"
+cik = 849399
+ticker = "GEN"
+name = "Gen Digital"
+
+[[companies]]
+source = "edgar"
+cik = 1474735
+ticker = "GNRC"
+name = "Generac"
+
+[[companies]]
+source = "edgar"
+cik = 40533
+ticker = "GD"
+name = "General Dynamics"
+
+[[companies]]
+source = "edgar"
+cik = 40704
+ticker = "GIS"
+name = "General Mills"
+
+[[companies]]
+source = "edgar"
+cik = 1467858
+ticker = "GM"
+name = "General Motors"
+
+[[companies]]
+source = "edgar"
+cik = 40987
+ticker = "GPC"
+name = "Genuine Parts Company"
+
+[[companies]]
+source = "edgar"
+cik = 882095
+ticker = "GILD"
+name = "Gilead Sciences"
+
+[[companies]]
+source = "edgar"
+cik = 1123360
+ticker = "GPN"
+name = "Global Payments"
+
+[[companies]]
+source = "edgar"
+cik = 320335
+ticker = "GL"
+name = "Globe Life"
+
+[[companies]]
+source = "edgar"
+cik = 1609711
+ticker = "GDDY"
+name = "GoDaddy"
+
+[[companies]]
+source = "edgar"
+cik = 886982
+ticker = "GS"
+name = "Goldman Sachs"
+
+[[companies]]
+source = "edgar"
+cik = 45012
+ticker = "HAL"
+name = "Halliburton"
+
+[[companies]]
+source = "edgar"
+cik = 874766
+ticker = "HIG"
+name = "The Hartford"
+
+[[companies]]
+source = "edgar"
+cik = 46080
+ticker = "HAS"
+name = "Hasbro"
+
+[[companies]]
+source = "edgar"
+cik = 860730
+ticker = "HCA"
+name = "HCA Healthcare"
+
+[[companies]]
+source = "edgar"
+cik = 765880
+ticker = "DOC"
+name = "Healthpeak Properties"
+
+[[companies]]
+source = "edgar"
+cik = 1000228
+ticker = "HSIC"
+name = "Henry Schein"
+
+[[companies]]
+source = "edgar"
+cik = 47111
+ticker = "HSY"
+name = "The Hershey Company"
+
+[[companies]]
+source = "edgar"
+cik = 1645590
+ticker = "HPE"
+name = "Hewlett Packard Enterprise"
+
+[[companies]]
+source = "edgar"
+cik = 1585689
+ticker = "HLT"
+name = "Hilton Worldwide"
+
+[[companies]]
+source = "edgar"
+cik = 48465
+ticker = "HRL"
+name = "Hormel Foods"
+
+[[companies]]
+source = "edgar"
+cik = 1070750
+ticker = "HST"
+name = "Host Hotels & Resorts"
+
+[[companies]]
+source = "edgar"
+cik = 4281
+ticker = "HWM"
+name = "Howmet Aerospace"
+
+[[companies]]
+source = "edgar"
+cik = 47217
+ticker = "HPQ"
+name = "HP Inc."
+
+[[companies]]
+source = "edgar"
+cik = 48898
+ticker = "HUBB"
+name = "Hubbell Incorporated"
+
+[[companies]]
+source = "edgar"
+cik = 49071
+ticker = "HUM"
+name = "Humana"
+
+[[companies]]
+source = "edgar"
+cik = 49196
+ticker = "HBAN"
+name = "Huntington Bancshares"
+
+[[companies]]
+source = "edgar"
+cik = 1501585
+ticker = "HII"
+name = "Huntington Ingalls Industries"
+
+[[companies]]
+source = "edgar"
+cik = 51143
+ticker = "IBM"
+name = "IBM"
+
+[[companies]]
+source = "edgar"
+cik = 832101
+ticker = "IEX"
+name = "IDEX Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 874716
+ticker = "IDXX"
+name = "Idexx Laboratories"
+
+[[companies]]
+source = "edgar"
+cik = 49826
+ticker = "ITW"
+name = "Illinois Tool Works"
+
+[[companies]]
+source = "edgar"
+cik = 1110803
+ticker = "ILMN"
+name = "Illumina, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 879169
+ticker = "INCY"
+name = "Incyte"
+
+[[companies]]
+source = "edgar"
+cik = 1699150
+ticker = "IR"
+name = "Ingersoll Rand"
+
+[[companies]]
+source = "edgar"
+cik = 1145197
+ticker = "PODD"
+name = "Insulet Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 50863
+ticker = "INTC"
+name = "Intel"
+
+[[companies]]
+source = "edgar"
+cik = 1381197
+ticker = "IBKR"
+name = "Interactive Brokers"
+
+[[companies]]
+source = "edgar"
+cik = 1571949
+ticker = "ICE"
+name = "Intercontinental Exchange"
+
+[[companies]]
+source = "edgar"
+cik = 51253
+ticker = "IFF"
+name = "International Flavors & Fragrances"
+
+[[companies]]
+source = "edgar"
+cik = 51434
+ticker = "IP"
+name = "International Paper"
+
+[[companies]]
+source = "edgar"
+cik = 896878
+ticker = "INTU"
+name = "Intuit"
+
+[[companies]]
+source = "edgar"
+cik = 1035267
+ticker = "ISRG"
+name = "Intuitive Surgical"
+
+[[companies]]
+source = "edgar"
+cik = 914208
+ticker = "IVZ"
+name = "Invesco"
+
+[[companies]]
+source = "edgar"
+cik = 1687229
+ticker = "INVH"
+name = "Invitation Homes"
+
+[[companies]]
+source = "edgar"
+cik = 1478242
+ticker = "IQV"
+name = "IQVIA"
+
+[[companies]]
+source = "edgar"
+cik = 1020569
+ticker = "IRM"
+name = "Iron Mountain"
+
+[[companies]]
+source = "edgar"
+cik = 728535
+ticker = "JBHT"
+name = "J.B. Hunt"
+
+[[companies]]
+source = "edgar"
+cik = 898293
+ticker = "JBL"
+name = "Jabil"
+
+[[companies]]
+source = "edgar"
+cik = 779152
+ticker = "JKHY"
+name = "Jack Henry & Associates"
+
+[[companies]]
+source = "edgar"
+cik = 52988
+ticker = "J"
+name = "Jacobs Solutions"
+
+[[companies]]
+source = "edgar"
+cik = 833444
+ticker = "JCI"
+name = "Johnson Controls"
+
+[[companies]]
+source = "edgar"
+cik = 1418135
+ticker = "KDP"
+name = "Keurig Dr Pepper"
+
+[[companies]]
+source = "edgar"
+cik = 91576
+ticker = "KEY"
+name = "KeyCorp"
+
+[[companies]]
+source = "edgar"
+cik = 1601046
+ticker = "KEYS"
+name = "Keysight Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 55785
+ticker = "KMB"
+name = "Kimberly-Clark"
+
+[[companies]]
+source = "edgar"
+cik = 879101
+ticker = "KIM"
+name = "Kimco Realty"
+
+[[companies]]
+source = "edgar"
+cik = 1506307
+ticker = "KMI"
+name = "Kinder Morgan"
+
+[[companies]]
+source = "edgar"
+cik = 1404912
+ticker = "KKR"
+name = "KKR & Co."
+
+[[companies]]
+source = "edgar"
+cik = 319201
+ticker = "KLAC"
+name = "KLA Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1637459
+ticker = "KHC"
+name = "Kraft Heinz"
+
+[[companies]]
+source = "edgar"
+cik = 202058
+ticker = "LHX"
+name = "L3Harris"
+
+[[companies]]
+source = "edgar"
+cik = 920148
+ticker = "LH"
+name = "Labcorp"
+
+[[companies]]
+source = "edgar"
+cik = 707549
+ticker = "LRCX"
+name = "Lam Research"
+
+[[companies]]
+source = "edgar"
+cik = 1300514
+ticker = "LVS"
+name = "Las Vegas Sands"
+
+[[companies]]
+source = "edgar"
+cik = 1336920
+ticker = "LDOS"
+name = "Leidos"
+
+[[companies]]
+source = "edgar"
+cik = 920760
+ticker = "LEN"
+name = "Lennar"
+
+[[companies]]
+source = "edgar"
+cik = 1069202
+ticker = "LII"
+name = "Lennox International"
+
+[[companies]]
+source = "edgar"
+cik = 59478
+ticker = "LLY"
+name = "Eli Lilly"
+
+[[companies]]
+source = "edgar"
+cik = 1707925
+ticker = "LIN"
+name = "Linde plc"
+
+[[companies]]
+source = "edgar"
+cik = 1335258
+ticker = "LYV"
+name = "Live Nation Entertainment"
+
+[[companies]]
+source = "edgar"
+cik = 936468
+ticker = "LMT"
+name = "Lockheed Martin"
+
+[[companies]]
+source = "edgar"
+cik = 60086
+ticker = "L"
+name = "Loews Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 60667
+ticker = "LOW"
+name = "Lowe's"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 1397187
+ticker = "LULU"
+name = "Lululemon Athletica"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 1633978
+ticker = "LITE"
+name = "Lumentum"
+
+[[companies]]
+source = "edgar"
+cik = 1489393
+ticker = "LYB"
+name = "LyondellBasell"
+
+[[companies]]
+source = "edgar"
+cik = 36270
+ticker = "MTB"
+name = "M&T Bank"
+
+[[companies]]
+source = "edgar"
+cik = 1510295
+ticker = "MPC"
+name = "Marathon Petroleum"
+
+[[companies]]
+source = "edgar"
+cik = 1048286
+ticker = "MAR"
+name = "Marriott International"
+
+[[companies]]
+source = "edgar"
+cik = 62709
+ticker = "MRSH"
+name = "Marsh McLennan"
+
+[[companies]]
+source = "edgar"
+cik = 916076
+ticker = "MLM"
+name = "Martin Marietta Materials"
+
+[[companies]]
+source = "edgar"
+cik = 1835632
+ticker = "MRVL"
+name = "Marvell Technology"
+
+[[companies]]
+source = "edgar"
+cik = 62996
+ticker = "MAS"
+name = "Masco"
+
+[[companies]]
+source = "edgar"
+cik = 1141391
+ticker = "MA"
+name = "Mastercard"
+
+[[companies]]
+source = "edgar"
+cik = 63754
+ticker = "MKC"
+name = "McCormick & Company"
+
+[[companies]]
+source = "edgar"
+cik = 927653
+ticker = "MCK"
+name = "McKesson"
+
+[[companies]]
+source = "edgar"
+cik = 1613103
+ticker = "MDT"
+name = "Medtronic"
+
+[[companies]]
+source = "edgar"
+cik = 310158
+ticker = "MRK"
+name = "Merck & Co."
+
+[[companies]]
+source = "edgar"
+cik = 1099219
+ticker = "MET"
+name = "MetLife"
+
+[[companies]]
+source = "edgar"
+cik = 1037646
+ticker = "MTD"
+name = "Mettler Toledo"
+
+[[companies]]
+source = "edgar"
+cik = 789570
+ticker = "MGM"
+name = "MGM Resorts"
+
+[[companies]]
+source = "edgar"
+cik = 827054
+ticker = "MCHP"
+name = "Microchip Technology"
+
+[[companies]]
+source = "edgar"
+cik = 723125
+ticker = "MU"
+name = "Micron Technology"
+
+[[companies]]
+source = "edgar"
+cik = 912595
+ticker = "MAA"
+name = "Mid-America Apartment Communities"
+
+[[companies]]
+source = "edgar"
+cik = 1682852
+ticker = "MRNA"
+name = "Moderna"
+
+[[companies]]
+source = "edgar"
+cik = 1103982
+ticker = "MDLZ"
+name = "Mondelez International"
+
+[[companies]]
+source = "edgar"
+cik = 1280452
+ticker = "MPWR"
+name = "Monolithic Power Systems"
+
+[[companies]]
+source = "edgar"
+cik = 865752
+ticker = "MNST"
+name = "Monster Beverage"
+
+[[companies]]
+source = "edgar"
+cik = 1059556
+ticker = "MCO"
+name = "Moody's Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 895421
+ticker = "MS"
+name = "Morgan Stanley"
+
+[[companies]]
+source = "edgar"
+cik = 1285785
+ticker = "MOS"
+name = "The Mosaic Company"
+
+[[companies]]
+source = "edgar"
+cik = 68505
+ticker = "MSI"
+name = "Motorola Solutions"
+
+[[companies]]
+source = "edgar"
+cik = 1408198
+ticker = "MSCI"
+name = "MSCI"
+
+[[companies]]
+source = "edgar"
+cik = 1120193
+ticker = "NDAQ"
+name = "Nasdaq, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1002047
+ticker = "NTAP"
+name = "NetApp"
+
+[[companies]]
+source = "edgar"
+cik = 1065280
+ticker = "NFLX"
+name = "Netflix"
+
+[[companies]]
+source = "edgar"
+cik = 1164727
+ticker = "NEM"
+name = "Newmont"
+
+[[companies]]
+source = "edgar"
+cik = 1564708
+ticker = "NWSA"
+name = "News Corp"
+
+[[companies]]
+source = "edgar"
+cik = 753308
+ticker = "NEE"
+name = "NextEra Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1111711
+ticker = "NI"
+name = "NiSource"
+
+[[companies]]
+source = "edgar"
+cik = 72331
+ticker = "NDSN"
+name = "Nordson Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 702165
+ticker = "NSC"
+name = "Norfolk Southern"
+
+[[companies]]
+source = "edgar"
+cik = 73124
+ticker = "NTRS"
+name = "Northern Trust"
+
+[[companies]]
+source = "edgar"
+cik = 1133421
+ticker = "NOC"
+name = "Northrop Grumman"
+
+[[companies]]
+source = "edgar"
+cik = 1513761
+ticker = "NCLH"
+name = "Norwegian Cruise Line Holdings"
+
+[[companies]]
+source = "edgar"
+cik = 1013871
+ticker = "NRG"
+name = "NRG Energy"
+
+[[companies]]
+source = "edgar"
+cik = 73309
+ticker = "NUE"
+name = "Nucor"
+
+[[companies]]
+source = "edgar"
+cik = 906163
+ticker = "NVR"
+name = "NVR, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1413447
+ticker = "NXPI"
+name = "NXP Semiconductors"
+
+[[companies]]
+source = "edgar"
+cik = 898173
+ticker = "ORLY"
+name = "O'Reilly Automotive"
+
+[[companies]]
+source = "edgar"
+cik = 797468
+ticker = "OXY"
+name = "Occidental Petroleum"
+
+[[companies]]
+source = "edgar"
+cik = 1660134
+ticker = "OKTA"
+name = "Okta, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 878927
+ticker = "ODFL"
+name = "Old Dominion"
+
+[[companies]]
+source = "edgar"
+cik = 29989
+ticker = "OMC"
+name = "Omnicom Group"
+
+[[companies]]
+source = "edgar"
+cik = 1097864
+ticker = "ON"
+name = "ON Semiconductor"
+
+[[companies]]
+source = "edgar"
+cik = 1039684
+ticker = "OKE"
+name = "Oneok"
+
+[[companies]]
+source = "edgar"
+cik = 1781335
+ticker = "OTIS"
+name = "Otis Worldwide"
+
+[[companies]]
+source = "edgar"
+cik = 75362
+ticker = "PCAR"
+name = "Paccar"
+
+[[companies]]
+source = "edgar"
+cik = 75677
+ticker = "PKG"
+name = "Packaging Corporation of America"
+
+[[companies]]
+source = "edgar"
+cik = 1321655
+ticker = "PLTR"
+name = "Palantir Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 1327567
+ticker = "PANW"
+name = "Palo Alto Networks"
+
+[[companies]]
+source = "edgar"
+cik = 76334
+ticker = "PH"
+name = "Parker Hannifin"
+
+[[companies]]
+source = "edgar"
+cik = 723531
+ticker = "PAYX"
+name = "Paychex"
+
+[[companies]]
+source = "edgar"
+cik = 1633917
+ticker = "PYPL"
+name = "PayPal"
+
+[[companies]]
+source = "edgar"
+cik = 77360
+ticker = "PNR"
+name = "Pentair"
+
+[[companies]]
+source = "edgar"
+cik = 1004980
+ticker = "PCG"
+name = "PG&E Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1413329
+ticker = "PM"
+name = "Philip Morris International"
+
+[[companies]]
+source = "edgar"
+cik = 1534701
+ticker = "PSX"
+name = "Phillips 66"
+
+[[companies]]
+source = "edgar"
+cik = 764622
+ticker = "PNW"
+name = "Pinnacle West Capital"
+
+[[companies]]
+source = "edgar"
+cik = 713676
+ticker = "PNC"
+name = "PNC Financial Services"
+
+[[companies]]
+source = "edgar"
+cik = 79879
+ticker = "PPG"
+name = "PPG Industries"
+
+[[companies]]
+source = "edgar"
+cik = 922224
+ticker = "PPL"
+name = "PPL Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1126328
+ticker = "PFG"
+name = "Principal Financial Group"
+
+[[companies]]
+source = "edgar"
+cik = 80661
+ticker = "PGR"
+name = "Progressive Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1045609
+ticker = "PLD"
+name = "Prologis"
+
+[[companies]]
+source = "edgar"
+cik = 1137774
+ticker = "PRU"
+name = "Prudential Financial"
+
+[[companies]]
+source = "edgar"
+cik = 857005
+ticker = "PTC"
+name = "PTC Inc."
+
+[[companies]]
+source = "edgar"
+cik = 788784
+ticker = "PEG"
+name = "Public Service Enterprise Group"
+
+[[companies]]
+source = "edgar"
+cik = 1393311
+ticker = "PSA"
+name = "Public Storage"
+
+[[companies]]
+source = "edgar"
+cik = 822416
+ticker = "PHM"
+name = "PulteGroup"
+
+[[companies]]
+source = "edgar"
+cik = 2058873
+ticker = "Q"
+name = "Qnity Electronics"
+
+[[companies]]
+source = "edgar"
+cik = 804328
+ticker = "QCOM"
+name = "Qualcomm"
+
+[[companies]]
+source = "edgar"
+cik = 1050915
+ticker = "PWR"
+name = "Quanta Services"
+
+[[companies]]
+source = "edgar"
+cik = 1022079
+ticker = "DGX"
+name = "Quest Diagnostics"
+
+[[companies]]
+source = "edgar"
+cik = 1037038
+ticker = "RL"
+name = "Ralph Lauren Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 720005
+ticker = "RJF"
+name = "Raymond James Financial"
+
+[[companies]]
+source = "edgar"
+cik = 1713445
+ticker = "RDDT"
+name = "Reddit"
+
+[[companies]]
+source = "edgar"
+cik = 726728
+ticker = "O"
+name = "Realty Income"
+
+[[companies]]
+source = "edgar"
+cik = 910606
+ticker = "REG"
+name = "Regency Centers"
+
+[[companies]]
+source = "edgar"
+cik = 872589
+ticker = "REGN"
+name = "Regeneron Pharmaceuticals"
+
+[[companies]]
+source = "edgar"
+cik = 1281761
+ticker = "RF"
+name = "Regions Financial Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1060391
+ticker = "RSG"
+name = "Republic Services"
+
+[[companies]]
+source = "edgar"
+cik = 943819
+ticker = "RMD"
+name = "ResMed"
+
+[[companies]]
+source = "edgar"
+cik = 31791
+ticker = "RVTY"
+name = "Revvity"
+
+[[companies]]
+source = "edgar"
+cik = 1783879
+ticker = "HOOD"
+name = "Robinhood Markets"
+
+[[companies]]
+source = "edgar"
+cik = 1805284
+ticker = "RKT"
+name = "Rocket Companies"
+
+[[companies]]
+source = "edgar"
+cik = 1024478
+ticker = "ROK"
+name = "Rockwell Automation"
+
+[[companies]]
+source = "edgar"
+cik = 84839
+ticker = "ROL"
+name = "Rollins, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 882835
+ticker = "ROP"
+name = "Roper Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 745732
+ticker = "ROST"
+name = "Ross Stores"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 884887
+ticker = "RCL"
+name = "Royal Caribbean Group"
+
+[[companies]]
+source = "edgar"
+cik = 101829
+ticker = "RTX"
+name = "RTX Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 64040
+ticker = "SPGI"
+name = "S&P Global"
+
+[[companies]]
+source = "edgar"
+cik = 2023554
+ticker = "SNDK"
+name = "Sandisk"
+
+[[companies]]
+source = "edgar"
+cik = 1034054
+ticker = "SBAC"
+name = "SBA Communications"
+
+[[companies]]
+source = "edgar"
+cik = 87347
+ticker = "SLB"
+name = "Schlumberger"
+
+[[companies]]
+source = "edgar"
+cik = 1137789
+ticker = "STX"
+name = "Seagate Technology"
+
+[[companies]]
+source = "edgar"
+cik = 1032208
+ticker = "SRE"
+name = "Sempra"
+
+[[companies]]
+source = "edgar"
+cik = 1373715
+ticker = "NOW"
+name = "ServiceNow"
+
+[[companies]]
+source = "edgar"
+cik = 1957132
+ticker = "SN"
+name = "SharkNinja"
+
+[[companies]]
+source = "edgar"
+cik = 89800
+ticker = "SHW"
+name = "Sherwin-Williams"
+
+[[companies]]
+source = "edgar"
+cik = 1063761
+ticker = "SPG"
+name = "Simon Property Group"
+
+[[companies]]
+source = "edgar"
+cik = 2041610
+ticker = "SKYD"
+name = "Skydance"
+
+[[companies]]
+source = "edgar"
+cik = 4127
+ticker = "SWKS"
+name = "Skyworks Solutions"
+
+[[companies]]
+source = "edgar"
+cik = 91419
+ticker = "SJM"
+name = "The J.M. Smucker Company"
+
+[[companies]]
+source = "edgar"
+cik = 2005951
+ticker = "SW"
+name = "Smurfit Westrock"
+
+[[companies]]
+source = "edgar"
+cik = 91440
+ticker = "SNA"
+name = "Snap-on"
+
+[[companies]]
+source = "edgar"
+cik = 1964738
+ticker = "SOLV"
+name = "Solventum"
+
+[[companies]]
+source = "edgar"
+cik = 92122
+ticker = "SO"
+name = "Southern Company"
+
+[[companies]]
+source = "edgar"
+cik = 92380
+ticker = "LUV"
+name = "Southwest Airlines"
+
+[[companies]]
+source = "edgar"
+cik = 93556
+ticker = "SWK"
+name = "Stanley Black & Decker"
+
+[[companies]]
+source = "edgar"
+cik = 829224
+ticker = "SBUX"
+name = "Starbucks"
+
+[[companies]]
+source = "edgar"
+cik = 93751
+ticker = "STT"
+name = "State Street Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1022671
+ticker = "STLD"
+name = "Steel Dynamics"
+
+[[companies]]
+source = "edgar"
+cik = 1757898
+ticker = "STE"
+name = "Steris"
+
+[[companies]]
+source = "edgar"
+cik = 310764
+ticker = "SYK"
+name = "Stryker Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 1375365
+ticker = "SMCI"
+name = "Supermicro"
+
+[[companies]]
+source = "edgar"
+cik = 1601712
+ticker = "SYF"
+name = "Synchrony Financial"
+
+[[companies]]
+source = "edgar"
+cik = 883241
+ticker = "SNPS"
+name = "Synopsys"
+
+[[companies]]
+source = "edgar"
+cik = 96021
+ticker = "SYY"
+name = "Sysco"
+
+[[companies]]
+source = "edgar"
+cik = 1283699
+ticker = "TMUS"
+name = "T-Mobile US"
+
+[[companies]]
+source = "edgar"
+cik = 1113169
+ticker = "TROW"
+name = "T. Rowe Price"
+
+[[companies]]
+source = "edgar"
+cik = 946581
+ticker = "TTWO"
+name = "Take-Two Interactive"
+
+[[companies]]
+source = "edgar"
+cik = 1116132
+ticker = "TPR"
+name = "Tapestry, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1389170
+ticker = "TRGP"
+name = "Targa Resources"
+
+[[companies]]
+source = "edgar"
+cik = 1385157
+ticker = "TEL"
+name = "TE Connectivity"
+
+[[companies]]
+source = "edgar"
+cik = 1094285
+ticker = "TDY"
+name = "Teledyne Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 97210
+ticker = "TER"
+name = "Teradyne"
+
+[[companies]]
+source = "edgar"
+cik = 97476
+ticker = "TXN"
+name = "Texas Instruments"
+
+[[companies]]
+source = "edgar"
+cik = 1811074
+ticker = "TPL"
+name = "Texas Pacific Land Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 217346
+ticker = "TXT"
+name = "Textron"
+
+[[companies]]
+source = "edgar"
+cik = 97745
+ticker = "TMO"
+name = "Thermo Fisher Scientific"
+
+[[companies]]
+source = "edgar"
+cik = 109198
+ticker = "TJX"
+name = "TJX Companies"
+
+[[companies]]
+source = "edgar"
+cik = 1973266
+ticker = "TKO"
+name = "TKO Group Holdings"
+
+[[companies]]
+source = "edgar"
+cik = 916365
+ticker = "TSCO"
+name = "Tractor Supply"
+
+[[companies]]
+source = "edgar"
+cik = 1466258
+ticker = "TT"
+name = "Trane Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 1260221
+ticker = "TDG"
+name = "TransDigm Group"
+
+[[companies]]
+source = "edgar"
+cik = 86312
+ticker = "TRV"
+name = "The Travelers Companies"
+
+[[companies]]
+source = "edgar"
+cik = 864749
+ticker = "TRMB"
+name = "Trimble Inc."
+
+[[companies]]
+source = "edgar"
+cik = 92230
+ticker = "TFC"
+name = "Truist Financial"
+
+[[companies]]
+source = "edgar"
+cik = 1447669
+ticker = "TWLO"
+name = "Twilio"
+
+[[companies]]
+source = "edgar"
+cik = 860731
+ticker = "TYL"
+name = "Tyler Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 100493
+ticker = "TSN"
+name = "Tyson Foods"
+
+[[companies]]
+source = "edgar"
+cik = 36104
+ticker = "USB"
+name = "U.S. Bancorp"
+
+[[companies]]
+source = "edgar"
+cik = 1543151
+ticker = "UBER"
+name = "Uber"
+
+[[companies]]
+source = "edgar"
+cik = 74208
+ticker = "UDR"
+name = "UDR, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1403568
+ticker = "ULTA"
+name = "Ulta Beauty"
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 100885
+ticker = "UNP"
+name = "Union Pacific Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 100517
+ticker = "UAL"
+name = "United Airlines Holdings"
+
+[[companies]]
+source = "edgar"
+cik = 1090727
+ticker = "UPS"
+name = "United Parcel Service"
+
+[[companies]]
+source = "edgar"
+cik = 1067701
+ticker = "URI"
+name = "United Rentals"
+
+[[companies]]
+source = "edgar"
+cik = 352915
+ticker = "UHS"
+name = "Universal Health Services"
+
+[[companies]]
+source = "edgar"
+cik = 1035002
+ticker = "VLO"
+name = "Valero Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1393052
+ticker = "VEEV"
+name = "Veeva Systems"
+
+[[companies]]
+source = "edgar"
+cik = 740260
+ticker = "VTR"
+name = "Ventas"
+
+[[companies]]
+source = "edgar"
+cik = 1967680
+ticker = "VLTO"
+name = "Veralto"
+
+[[companies]]
+source = "edgar"
+cik = 1014473
+ticker = "VRSN"
+name = "Verisign"
+
+[[companies]]
+source = "edgar"
+cik = 1442145
+ticker = "VRSK"
+name = "Verisk Analytics"
+
+[[companies]]
+source = "edgar"
+cik = 732712
+ticker = "VZ"
+name = "Verizon"
+
+[[companies]]
+source = "edgar"
+cik = 875320
+ticker = "VRTX"
+name = "Vertex Pharmaceuticals"
+
+[[companies]]
+source = "edgar"
+cik = 1674101
+ticker = "VRT"
+name = "Vertiv"
+
+[[companies]]
+source = "edgar"
+cik = 1792044
+ticker = "VTRS"
+name = "Viatris"
+
+[[companies]]
+source = "edgar"
+cik = 1705696
+ticker = "VICI"
+name = "Vici Properties"
+
+[[companies]]
+source = "edgar"
+cik = 1692819
+ticker = "VST"
+name = "Vistra Corp."
+
+[[companies]]
+source = "edgar"
+cik = 906107
+ticker = "VMRK"
+name = "Vivmark Residential"
+
+[[companies]]
+source = "edgar"
+cik = 1396009
+ticker = "VMC"
+name = "Vulcan Materials Company"
+
+[[companies]]
+source = "edgar"
+cik = 11544
+ticker = "WRB"
+name = "W. R. Berkley Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 277135
+ticker = "GWW"
+name = "W. W. Grainger"
+
+[[companies]]
+source = "edgar"
+cik = 943452
+ticker = "WAB"
+name = "Wabtec"
+
+[[companies]]
+source = "edgar"
+cik = 823768
+ticker = "WM"
+name = "Waste Management"
+
+[[companies]]
+source = "edgar"
+cik = 1000697
+ticker = "WAT"
+name = "Waters Corporation"
+
+[[companies]]
+source = "edgar"
+cik = 783325
+ticker = "WEC"
+name = "WEC Energy Group"
+
+[[companies]]
+source = "edgar"
+cik = 72971
+ticker = "WFC"
+name = "Wells Fargo"
+
+[[companies]]
+source = "edgar"
+cik = 766704
+ticker = "WELL"
+name = "Welltower"
+
+[[companies]]
+source = "edgar"
+cik = 105770
+ticker = "WST"
+name = "West Pharmaceutical Services"
+
+[[companies]]
+source = "edgar"
+cik = 106040
+ticker = "WDC"
+name = "Western Digital"
+
+[[companies]]
+source = "edgar"
+cik = 106535
+ticker = "WY"
+name = "Weyerhaeuser"
+
+[[companies]]
+source = "edgar"
+cik = 719955
+ticker = "WSM"
+name = "Williams-Sonoma, Inc."
+fiscal_year_named_by = "start"
+
+[[companies]]
+source = "edgar"
+cik = 107263
+ticker = "WMB"
+name = "Williams Companies"
+
+[[companies]]
+source = "edgar"
+cik = 1140536
+ticker = "WTW"
+name = "Willis Towers Watson"
+
+[[companies]]
+source = "edgar"
+cik = 1327811
+ticker = "WDAY"
+name = "Workday, Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1174922
+ticker = "WYNN"
+name = "Wynn Resorts"
+
+[[companies]]
+source = "edgar"
+cik = 72903
+ticker = "XEL"
+name = "Xcel Energy"
+
+[[companies]]
+source = "edgar"
+cik = 1524472
+ticker = "XYL"
+name = "Xylem Inc."
+
+[[companies]]
+source = "edgar"
+cik = 1041061
+ticker = "YUM"
+name = "Yum! Brands"
+
+[[companies]]
+source = "edgar"
+cik = 877212
+ticker = "ZBRA"
+name = "Zebra Technologies"
+
+[[companies]]
+source = "edgar"
+cik = 1136869
+ticker = "ZBH"
+name = "Zimmer Biomet"
+
+[[companies]]
+source = "edgar"
+cik = 1555280
+ticker = "ZTS"
+name = "Zoetis"

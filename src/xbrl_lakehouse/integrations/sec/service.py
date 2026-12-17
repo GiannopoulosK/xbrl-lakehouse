@@ -1,7 +1,11 @@
 from pydantic import ValidationError
 
 from xbrl_lakehouse.integrations.sec.errors import SecResponseError
-from xbrl_lakehouse.integrations.sec.schemas import SecDocument, Submissions
+from xbrl_lakehouse.integrations.sec.schemas import (
+    CompanyConcept,
+    SecDocument,
+    Submissions,
+)
 
 
 class SecService:
@@ -29,3 +33,13 @@ class SecService:
                 url=document.url,
             ) from exc
         return [f.name for f in submissions.filings.files]
+
+    @staticmethod
+    def company_concept(*, document: SecDocument) -> CompanyConcept:
+        try:
+            return CompanyConcept.model_validate_json(document.content)
+        except ValidationError as exc:
+            raise SecResponseError(
+                message=f"{document.url} is not a company concept: {exc}",
+                url=document.url,
+            ) from exc

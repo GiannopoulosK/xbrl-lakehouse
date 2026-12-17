@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app sync stack stack-down test-postgres
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app sync stack stack-down test-postgres universe
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -37,9 +37,10 @@ help:
 	@echo "deploy     deploy the bundle (TARGET=dev|demo, default dev)"
 	@echo "clean      remove caches and build output"
 	@echo "run        run a deployed job (JOB=name, default pipeline; TARGET=dev|demo)"
-	@echo "ingest     download EDGAR, ESEF and ECB files to the volume (SOURCES=esef, ARGS=\"--lei ...\" etc.)"
+	@echo "ingest     download EDGAR, ESEF and ECB files to the volume (LIMIT=50 US companies, SOURCES=esef, ARGS=\"--lei ...\" etc.)"
 	@echo "shell      IPython with sec, db, volume and universe preloaded"
 	@echo "bootstrap  create the catalog and landing volume if missing (run once per workspace)"
+	@echo "universe   add the S&P 500 companies config/universe.toml lacks, and write the seed"
 	@echo "seeds      write dbt/seeds/companies.csv from config/universe.toml"
 	@echo "dbt-parse  check the dbt project without a warehouse"
 	@echo "dbt-build  build and test Gold on the warehouse, in the target's schemas (TARGET=dev|demo)"
@@ -89,9 +90,11 @@ run:
 	databricks bundle run -t $(TARGET) $(JOB)
 
 # Every source runs, even after one fails; the exit status is the last failure's.
+# LIMIT is for EDGAR only: the next companies, new ones first (ADR 23).
 ingest:
 	@status=0; for source in $(SOURCES); do \
-		uv run xbrl-ingest $$source $(ARGS) || status=$$?; \
+		limit=; if [ $$source = edgar ] && [ -n "$(LIMIT)" ]; then limit="--limit $(LIMIT)"; fi; \
+		uv run xbrl-ingest $$source $$limit $(ARGS) || status=$$?; \
 	done; exit $$status
 
 shell:
@@ -99,6 +102,11 @@ shell:
 
 bootstrap:
 	uv run python scripts/bootstrap_workspace.py
+
+# Adds to config/universe.toml. Review the change, and what it left out.
+universe:
+	uv run python -m xbrl_lakehouse.universe.cli
+	$(MAKE) --no-print-directory seeds
 
 # After changing config/universe.toml.
 seeds:

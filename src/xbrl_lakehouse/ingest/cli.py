@@ -45,6 +45,7 @@ class IngestCli:
     EXAMPLES = """examples:
   xbrl-ingest edgar                    every EDGAR company in config/universe.toml
   xbrl-ingest edgar --cik 320193       one company
+  xbrl-ingest edgar --limit 50         the next 50 companies
   xbrl-ingest edgar --local-dir out/   a local folder instead of the volume
   xbrl-ingest esef                     every ESEF company's annual reports
   xbrl-ingest esef --lei 2138001CNF45JP5XZK38
@@ -68,8 +69,15 @@ class IngestCli:
             formatter_class=argparse.RawDescriptionHelpFormatter,
             allow_abbrev=False,
         )
-        edgar.add_argument(
+        some = edgar.add_mutually_exclusive_group()
+        some.add_argument(
             "--cik", type=int, action="append", help="only this CIK (repeatable)"
+        )
+        some.add_argument(
+            "--limit",
+            type=IngestCli.positive,
+            help="at most this many companies: those not downloaded yet, then those"
+            " downloaded longest ago",
         )
         esef = sources.add_parser(
             EsefIngestionService.SOURCE,
@@ -108,6 +116,14 @@ class IngestCli:
                 "-v", "--verbose", action="store_true", help="debug logging"
             )
         return parser
+
+    @staticmethod
+    def positive(value: str, /) -> int:
+        """Positional only: argparse calls it as a `type`."""
+        number = int(value)
+        if number < 1:
+            raise ValueError(f"not a positive number: {value}")
+        return number
 
     @staticmethod
     def terminate(signum: int, frame: FrameType | None, /) -> None:
@@ -157,7 +173,7 @@ class IngestCli:
         with SecClient(settings=SecSettings()) as sec:
             service = EdgarIngestionService(source=sec, storage=storage, run=run)
             try:
-                result = service.ingest(companies=companies)
+                result = service.ingest(companies=companies, limit=args.limit)
             except Exception:
                 logger.exception("Run %s stopped early", run.run_id)
                 IngestCli.log_summary(result=service.result, outcome="stopped")

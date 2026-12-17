@@ -210,3 +210,15 @@ def test_a_quarter_name_is_checked_before_any_request() -> None:
     with pytest.raises(ValueError, match="quarter"):
         client.get_financial_statements(quarter="2025Q5")
     assert seen == []
+
+
+def test_company_concept_url() -> None:
+    client, requests = make_client(handler=lambda request: httpx.Response(200))
+
+    client.get_company_concept(cik=27419, concept="Assets")
+
+    assert str(requests[0].url) == (
+        "https://data.sec.gov/api/xbrl/companyconcept/CIK0000027419/us-gaap/Assets.json"
+    )
+    with pytest.raises(ValueError, match="concept"):
+        client.get_company_concept(cik=27419, concept="../Assets")
