@@ -9,6 +9,10 @@
   and last rates within 7 days of its start and end). The ECB quotes units of
   the currency per euro, so the EUR value is the value divided by the rate. A
   value in EUR is not converted. Without a rate, the EUR value is null.
+
+  A company that changes its fiscal year end can close two years with one label
+  (Archer Daniels Midland: June and December 2012). Only the later one is
+  compared, for every metric; fct_financials keeps both (ADR 24).
 #}
 with rates as (
     select currency, rate_date, rate
@@ -32,6 +36,7 @@ financials as (
         filed_date,
         filing_url
     from {{ ref('fct_financials') }}
+    qualify period_end = max(period_end) over (partition by entity_id, fiscal_year_label)
 ),
 
 closing as (

@@ -278,3 +278,33 @@ temporary equity), Caterpillar 11 (2008-2011), Pfizer 9, ING 6, NVIDIA 4 (FY2016
 and FY2017), and 2 or fewer for JPMorgan, UPM, Fortum, Visa, Procter & Gamble,
 GoPro and Neste. The Pfizer, ING, UPM, Fortum, Procter & Gamble and Neste
 differences are under 0.01% of total assets: rounding in the reported figures.
+
+## 100 companies, mapping v5 (2026-12-18)
+
+The first 50 S&P 500 companies added to the 50 above (ADR 23), on dev.
+
+**Job run.** About 7 minutes, every task passed. The first run on 2026-12-17 failed
+in Gold: Archer Daniels Midland has two fiscal years labelled 2012, after moving its
+year end from June to December (ADR 24).
+
+**Coverage, FY2019-FY2025, core metrics** (nulls in each year's own report):
+
+| Companies | Company-years x metrics | Nulls, v4 | Nulls, v5 | Found, v5 |
+|---|---:|---:|---:|---:|
+| The first 50 | 1,902 | 123 | 106 | 94.4% |
+| The 50 added | 2,034 | 175 | 106 | 94.8% |
+
+Operating income is 84 of the 106 for the added companies, mostly insurers and other
+financial companies without that subtotal. Left: cash of Ameriprise, Apollo and
+Gallagher, APA revenue, and a few net income years (features.txt).
+
+**Wrong values corrected** (mapping v5 and the rule `total_equity_below_parent`):
+total equity of Agilent (FY2023-FY2025, about -0.3B instead of 5.8-6.7B), ADP
+(FY2018-FY2019 in its FY2021 10-K), Allstate (FY2020 in its FY2023 10-K) and Nike
+(the original FY2013-FY2016 values, and the liabilities derived from them). The new
+error test `total_equity_plausible` finds these four and nothing else; Aflac's FY2021
+restatement and the temporary equity of CrowdStrike and GoPro pass.
+
+**Changes to the first 50:** only Nike (equity as above), Caterpillar (net income now
+reported, every year) and Target (net income FY2019 and cash, every year). Every
+other value of the 12,392 history rows is unchanged.

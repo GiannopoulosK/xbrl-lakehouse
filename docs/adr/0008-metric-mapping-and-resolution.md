@@ -95,3 +95,17 @@ the changes.
   Financial Statement Data Sets (ADR 12).
 - Plans stay small only because the inputs are tables: each step reads its input
   more than once, and the rules run in one projection (ADR 9).
+- Mapping v5 (2026-12-17) adds company rows for 16 companies, found after the first
+  50 S&P 500 companies were added:
+  - Net income: `NetIncomeLossAvailableToCommonStockholdersBasic` as a second choice
+    for seven companies whose 10-Ks leave out `NetIncomeLoss`. It is not a global row:
+    where both are reported it differs at 34 of the first 100 companies, by up to
+    25% at JPMorgan, because of preferred dividends.
+  - Cash: the concept of each company's balance sheet line, for eight companies,
+    checked against the published statement or the next 10-Qs. The total with
+    restricted cash is not a global row either: at Arthur J. Gallagher it includes
+    clients' money. A row for that total is limited to the years it is the balance
+    sheet line: a later 10-K often states an older year only in its cash flow
+    statement, and that value would replace the right one.
+  - Total equity: the parent's equity for Agilent, ADP and Allstate in years where a
+    10-K states another figure as the total (ADR 9, `total_equity_below_parent`).

@@ -45,6 +45,9 @@ class CandidateFactRules:
     # shares fails; whether the letters name a real currency is not checked.
     CURRENCY = r"^[A-Z]{3}$"
     EARLIEST_YEAR = 1990
+    TOTAL_EQUITY = (
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+    )
 
     @staticmethod
     def unreadable_value() -> tuple[Column, Column]:
@@ -91,6 +94,23 @@ class CandidateFactRules:
             (sf.year("period_end") < CandidateFactRules.EARLIEST_YEAR)
             | (sf.col("period_end") > sf.col("filed_date")),
             sf.lit("period ends before 1990 or after its filing date"),
+        )
+
+    @staticmethod
+    def total_equity_below_parent() -> tuple[Column, Column]:
+        """Equity including non-controlling interests, at less than half of the
+        parent's equity in the same filing (`parent_equity`). Some filers tag
+        another figure, usually accumulated other comprehensive income, with the
+        concept for the total. Non-controlling interests can be negative, but not
+        minus half of the parent's equity."""
+        return (
+            (sf.col("concept") == CandidateFactRules.TOTAL_EQUITY)
+            & (sf.col("parent_equity") > 0)
+            & (sf.col("value") * 2 < sf.col("parent_equity")),
+            sf.concat(
+                sf.lit("less than half of the parent's equity, "),
+                sf.col("parent_equity").cast("decimal(38,0)").cast("string"),
+            ),
         )
 
 
@@ -146,6 +166,17 @@ CANDIDATE_FACT_RULES = (
             description="The period ends after 1990 and on or before its filing date",
         ),
         check=CandidateFactRules.implausible_period,
+    ),
+    Rule(
+        spec=RuleSpec(
+            rule_id="total_equity_below_parent",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="Equity including non-controlling interests is at least half"
+            " of the parent's equity in the same filing",
+        ),
+        check=CandidateFactRules.total_equity_below_parent,
     ),
 )
 

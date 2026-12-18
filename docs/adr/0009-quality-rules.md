@@ -30,7 +30,10 @@ for more than one job.
   `unreadable_value` (added 2026-12-15: a value that was not a number or did not fit
   `DECIMAL(38,10)`, which the parser now reads as null instead of failing the
   document), `non_currency_unit`, `wrong_period_type`, `period_end_before_start`,
-  `implausible_period`. The resolution adds `conflicting_values` (hard) and
+  `implausible_period`, and `total_equity_below_parent` (added 2026-12-17: some
+  filers tag accumulated other comprehensive income as equity including
+  non-controlling interests; the fact is quarantined and the parent's equity is
+  used). The resolution adds `conflicting_values` (hard) and
   `metric_not_reported` and `report_without_own_year` (warnings).
 - **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze
   never blocks a file (ADR 5). After each load the Bronze task runs them over the whole
@@ -46,7 +49,9 @@ for more than one job.
   accepted_values), unit tests of the history logic, and singular tests for the
   balance-sheet total (error), the accounting equation, equity without
   non-controlling interests, negative revenue or assets, and a change of mapped
-  concept between years (warnings).
+  concept between years (warnings). `total_equity_plausible` (error, added
+  2026-12-17) fails the job on a total equity that cannot be right: it is off by more
+  than 10% of assets, or far from what was first reported for the same date.
 - **`ops.dq_results`** gets one row per rule per run, from both: the metrics task
   appends the Silver rules with the job run ID, and a dbt `on-run-end` hook appends
   every data test with its status and failure count. The hook runs before the one

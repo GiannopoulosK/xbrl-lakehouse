@@ -520,6 +520,54 @@ def test_hard_rules_quarantine_bad_candidates_before_resolution(
     assert [r.canonical_metric for r in result.values.collect()] == ["operating_income"]
 
 
+def test_a_mistagged_total_equity_falls_back_to_the_parents_equity(
+    spark: SparkSession, filings: DataFrame, mapping: DataFrame
+) -> None:
+    """Nike's FY2016 10-K tags accumulated other comprehensive income as equity
+    including non-controlling interests."""
+    total = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+
+    def equity(*, entity: str, concept: str, value: str) -> dict[str, Any]:
+        return fact_row(
+            fact_key=f"{entity}-{concept}",
+            entity_id=entity,
+            concept=concept,
+            value=Decimal(value),
+            period_type="instant",
+            period_start=None,
+        )
+
+    wrong, right = "0000000001", "0000000002"
+    facts = synthetic(
+        # A year of revenue, so that the balance sheet date is a year end.
+        fact_row(fact_key="r1", entity_id=wrong),
+        equity(entity=wrong, concept=total, value="318"),
+        equity(entity=wrong, concept="StockholdersEquity", value="12258"),
+        fact_row(fact_key="r2", entity_id=right),
+        equity(entity=right, concept=total, value="12300"),
+        equity(entity=right, concept="StockholdersEquity", value="12258"),
+        spark=spark,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
+
+    assert {
+        (r.entity_id, r.value, r.concept)
+        for r in result.values.where("canonical_metric = 'total_equity'").collect()
+    } == {
+        (wrong, Decimal("12258"), "StockholdersEquity"),
+        (right, Decimal("12300"), total),
+    }
+    assert [(r.fact_key, r.rule_id) for r in result.quarantine.collect()] == [
+        (f"{wrong}-{total}", "total_equity_below_parent")
+    ]
+
+
 def test_sign_multiplier_and_entity_scope(
     spark: SparkSession, filings: DataFrame
 ) -> None:

@@ -9,19 +9,29 @@ def test_candidate_rules(spark: SparkSession) -> None:
     rows = spark.sql(
         "SELECT * FROM VALUES"
         " ('ok', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD, 'Revenues', NULL),"
         " ('eps', 'USD/shares', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD, 'Revenues', NULL),"
         " ('instant', 'USD', 'monetary', 'instant', 'duration',"
-        "  NULL, DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
+        "  NULL, DATE'2024-12-31', DATE'2025-02-01', 1.0BD, 'Revenues', NULL),"
         " ('reversed', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2025-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD),"
+        "  DATE'2025-01-01', DATE'2024-12-31', DATE'2025-02-01', 1.0BD, 'Revenues', NULL),"
         " ('future', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2024-06-01', 1.0BD),"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2024-06-01', 1.0BD, 'Revenues', NULL),"
         " ('blank', 'USD', 'monetary', 'duration', 'duration',"
-        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', NULL)"
+        "  DATE'2024-01-01', DATE'2024-12-31', DATE'2025-02-01', NULL, 'Revenues', NULL),"
+        " ('aoci', 'USD', 'monetary', 'instant', 'instant',"
+        "  NULL, DATE'2024-12-31', DATE'2025-02-01', -3.0BD,"
+        f"  '{CandidateFactRules.TOTAL_EQUITY}', 60.0BD),"
+        " ('minority', 'USD', 'monetary', 'instant', 'instant',"
+        "  NULL, DATE'2024-12-31', DATE'2025-02-01', 55.0BD,"
+        f"  '{CandidateFactRules.TOTAL_EQUITY}', 60.0BD),"
+        " ('deficit', 'USD', 'monetary', 'instant', 'instant',"
+        "  NULL, DATE'2024-12-31', DATE'2025-02-01', -70.0BD,"
+        f"  '{CandidateFactRules.TOTAL_EQUITY}', -60.0BD)"
         " AS t(id, unit, unit_type, period_type, mapping_period_type,"
-        "      period_start, period_end, filed_date, value)"
+        "      period_start, period_end, filed_date, value, concept,"
+        "      parent_equity)"
     )
 
     failed = {
@@ -35,6 +45,7 @@ def test_candidate_rules(spark: SparkSession) -> None:
         "wrong_period_type": ["instant"],
         "period_end_before_start": ["reversed"],
         "implausible_period": ["future"],
+        "total_equity_below_parent": ["aoci"],
     }
     non_currency = next(
         r for r in CANDIDATE_FACT_RULES if r.spec.rule_id == "non_currency_unit"

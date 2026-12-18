@@ -157,6 +157,9 @@ class MetricResolver:
         if the company-specific concept is not reported that year. A wrong
         global concept (Exxon's Revenues, ADR 8) is then never used as a
         fallback; the metric is not_reported instead.
+
+        `parent_equity` is the filing's StockholdersEquity for the same date, if it
+        is a candidate too, for the rule total_equity_below_parent.
         """
         f, m = annual.alias("f"), mapping.alias("m")
         year = sf.year(sf.col("f.period_end"))
@@ -180,7 +183,7 @@ class MetricResolver:
             & MetricResolver.valid_in(year=year, mapping="s"),
             "left_anti",
         )
-        return overridden.select(
+        selected = overridden.select(
             *(sf.col(f"f.{c}") for c in MetricResolver.FACT_COLUMNS),
             sf.col("f.period_type"),
             sf.col("m.mapping_id"),
@@ -191,6 +194,12 @@ class MetricResolver:
             sf.col("m.priority"),
             sf.col("m.mapping_confidence"),
             sf.col("m.mapping_version"),
+        )
+        return selected.withColumn(
+            "parent_equity",
+            sf.max(
+                sf.when(sf.col("concept") == "StockholdersEquity", sf.col("value"))
+            ).over(Window.partitionBy(*MetricResolver.VALUE_KEY)),
         )
 
     @staticmethod
