@@ -97,16 +97,34 @@ class CandidateFactRules:
         )
 
     @staticmethod
+    def nonpositive_total() -> tuple[Column, Column]:
+        """Total assets, or the balance sheet total, of zero or less: never a real
+        balance sheet. Bank of America's FY2010 10-K states 0 for its 2008 assets."""
+        return (
+            sf.col("canonical_metric").isin("total_assets", "liabilities_and_equity")
+            & (sf.col("value") <= 0),
+            sf.lit("a balance sheet total of zero or less"),
+        )
+
+    @staticmethod
     def total_equity_below_parent() -> tuple[Column, Column]:
         """Equity including non-controlling interests, at less than half of the
         parent's equity in the same filing (`parent_equity`). Some filers tag
         another figure, usually accumulated other comprehensive income, with the
-        concept for the total. Non-controlling interests can be negative, but not
-        minus half of the parent's equity."""
+        concept for the total. Non-controlling interests are rarely minus half of
+        the parent's equity; where the filing reports them
+        (`noncontrolling_interest`) and they make up the difference, the value
+        passes (Carvana: 243M, -627M, -384M)."""
+        explained = sf.coalesce(
+            sf.col("value")
+            == sf.col("parent_equity") + sf.col("noncontrolling_interest"),
+            sf.lit(False),
+        )
         return (
             (sf.col("concept") == CandidateFactRules.TOTAL_EQUITY)
             & (sf.col("parent_equity") > 0)
-            & (sf.col("value") * 2 < sf.col("parent_equity")),
+            & (sf.col("value") * 2 < sf.col("parent_equity"))
+            & ~explained,
             sf.concat(
                 sf.lit("less than half of the parent's equity, "),
                 sf.col("parent_equity").cast("decimal(38,0)").cast("string"),
@@ -166,6 +184,16 @@ CANDIDATE_FACT_RULES = (
             description="The period ends after 1990 and on or before its filing date",
         ),
         check=CandidateFactRules.implausible_period,
+    ),
+    Rule(
+        spec=RuleSpec(
+            rule_id="nonpositive_total",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="Total assets and the balance sheet total are positive",
+        ),
+        check=CandidateFactRules.nonpositive_total,
     ),
     Rule(
         spec=RuleSpec(

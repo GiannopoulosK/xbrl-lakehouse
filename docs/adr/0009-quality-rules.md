@@ -33,7 +33,9 @@ for more than one job.
   `implausible_period`, and `total_equity_below_parent` (added 2026-12-17: some
   filers tag accumulated other comprehensive income as equity including
   non-controlling interests; the fact is quarantined and the parent's equity is
-  used). The resolution adds `conflicting_values` (hard) and
+  used, unless the filing's non-controlling interests make up the difference) and
+  `nonpositive_total` (added 2026-12-18: total assets or the balance sheet total
+  of zero or less). The resolution adds `conflicting_values` (hard) and
   `metric_not_reported` and `report_without_own_year` (warnings).
 - **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze
   never blocks a file (ADR 5). After each load the Bronze task runs them over the whole

@@ -62,7 +62,10 @@ the changes.
      confidence and `derived_from` naming the two mapping rows.
   6. Every metric of every original 10-K, for its own fiscal year end, that is
      still missing is an explicit null with reason `not_reported`. Amendments are
-     not expected to be complete: one may add only Part III. Never zero. Only
+     not expected to be complete: one may add only Part III; but the first
+     amendment with facts counts when the original has none (added 2026-12-18:
+     Capital One filed its FY2010 10-K without XBRL and a 10-K/A with it). Never
+     zero. Only
      reports with annual facts ending on their report date count (added
      2026-12-15): a short transition-period 10-KT has only prior-year comparatives
      and got false nulls at a date that is no year end. A 10-K without such facts

@@ -418,6 +418,72 @@ def test_only_reports_with_facts_for_their_own_year_expect_every_metric(
     assert not_reported.count() == len(CanonicalMetric) - 1  # revenue is reported
 
 
+def test_an_amendment_counts_when_the_original_report_has_no_facts(
+    spark: SparkSession, filings: DataFrame, mapping: DataFrame
+) -> None:
+    """Capital One's FY2010 10-K has no XBRL; its 10-K/A six days later has. The
+    10-K/A is then the year's report. Another company's amendment to a 10-K with
+    facts adds nothing that is expected."""
+    refiled, amended = "0000000001", "0000000002"
+    filing_rows = [
+        # entity, accession, form, amendment, filed, with facts
+        (refiled, "0000000001-11-000001", "10-K", False, date(2011, 3, 1), False),
+        (refiled, "0000000001-11-000002", "10-K/A", True, date(2011, 3, 7), True),
+        (refiled, "0000000001-11-000003", "10-K/A", True, date(2011, 4, 1), True),
+        (amended, "0000000002-11-000001", "10-K", False, date(2011, 3, 1), True),
+        (amended, "0000000002-11-000002", "10-K/A", True, date(2011, 4, 1), True),
+    ]
+    facts = synthetic(
+        *(
+            fact_row(
+                fact_key=accession,
+                entity_id=entity,
+                accession_number=accession,
+                form_type=form,
+                period_start=date(2010, 1, 1),
+                period_end=date(2010, 12, 31),
+                filed_date=filed,
+            )
+            for entity, accession, form, _, filed, has_facts in filing_rows
+            if has_facts
+        ),
+        spark=spark,
+    )
+    report_filings = spark.createDataFrame(
+        [
+            tuple(
+                {
+                    "entity_id": entity,
+                    "accession_number": accession,
+                    "form_type": form,
+                    "base_form": "10-K",
+                    "is_amendment": amendment,
+                    "report_date": date(2010, 12, 31),
+                    "filed_date": filed,
+                    "pipeline_version": 1,
+                }.get(f.name)
+                for f in filings.schema.fields
+            )
+            for entity, accession, form, amendment, filed, _ in filing_rows
+        ],
+        filings.schema,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts, filings=report_filings, mapping=mapping, mapping_version=1
+    )
+
+    assert sorted(r.accession_number for r in result.reports.collect()) == [
+        "0000000001-11-000002",
+        "0000000002-11-000001",
+    ]
+    not_reported = result.values.where(sf.col("null_reason") == "not_reported")
+    assert {r.accession_number for r in not_reported.collect()} == {
+        "0000000001-11-000002",
+        "0000000002-11-000001",
+    }
+
+
 def test_a_fact_with_dimensions_is_only_a_candidate_of_a_row_that_names_them(
     spark: SparkSession, filings: DataFrame, mapping: DataFrame
 ) -> None:

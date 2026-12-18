@@ -159,7 +159,8 @@ class MetricResolver:
         fallback; the metric is not_reported instead.
 
         `parent_equity` is the filing's StockholdersEquity for the same date, if it
-        is a candidate too, for the rule total_equity_below_parent.
+        is a candidate too, and `noncontrolling_interest` its MinorityInterest, for
+        the rule total_equity_below_parent.
         """
         f, m = annual.alias("f"), mapping.alias("m")
         year = sf.year(sf.col("f.period_end"))
@@ -195,12 +196,21 @@ class MetricResolver:
             sf.col("m.mapping_confidence"),
             sf.col("m.mapping_version"),
         )
+        minority = (
+            annual.where(
+                (sf.col("taxonomy") == "us-gaap")
+                & (sf.col("concept") == "MinorityInterest")
+                & sf.col("dimensions").isNull()
+            )
+            .groupBy("entity_id", "period_end", "accession_number")
+            .agg(sf.max("value").alias("noncontrolling_interest"))
+        )
         return selected.withColumn(
             "parent_equity",
             sf.max(
                 sf.when(sf.col("concept") == "StockholdersEquity", sf.col("value"))
             ).over(Window.partitionBy(*MetricResolver.VALUE_KEY)),
-        )
+        ).join(minority, ["entity_id", "period_end", "accession_number"], "left")
 
     @staticmethod
     def metric_value_key(
@@ -388,18 +398,30 @@ class MetricResolver:
         `own_year`: whether any of those facts ends on the report date, the
         fiscal year end. Filings from before XBRL have no facts and are left out.
 
+        An amendment counts in place of an original without facts: the first one
+        with facts for that report date. Capital One filed its FY2010 10-K without
+        XBRL and the same report as a 10-K/A with XBRL six days later. Other
+        amendments are not expected to be complete: one may add only Part III.
+
         A short transition-period 10-KT has no annual facts for its own period,
         only the prior years it compares with. A 10-K without them would mean
         EDGAR's report date is not the period end its facts use.
         """
-        reports = filings.where(
+        with_facts = filings.where(
             sf.col("base_form").isin(*MetricResolver.ANNUAL_REPORTS)
-            & ~sf.col("is_amendment")
             & sf.col("report_date").isNotNull()
         ).join(
             annual.select("entity_id", "accession_number").distinct(),
             ["entity_id", "accession_number"],
             "left_semi",
+        )
+        first = Window.partitionBy("entity_id", "report_date").orderBy(
+            "is_amendment", "filed_date", "accession_number"
+        )
+        reports = (
+            with_facts.withColumn("_rank", sf.row_number().over(first))
+            .where(~sf.col("is_amendment") | (sf.col("_rank") == 1))
+            .drop("_rank")
         )
         own_year = (
             annual.where(~MetricResolver.reversed_period())
