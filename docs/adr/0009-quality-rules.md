@@ -35,7 +35,11 @@ for more than one job.
   non-controlling interests; the fact is quarantined and the parent's equity is
   used, unless the filing's non-controlling interests make up the difference) and
   `nonpositive_total` (added 2026-12-18: total assets or the balance sheet total
-  of zero or less). The resolution adds `conflicting_values` (hard) and
+  of zero or less), and `net_income_not_verified` (added 2026-12-18: income
+  available to common stockholders stands in for net income only where
+  `ProfitLoss` less the non-controlling interests' share confirms it; it is
+  checked only in a filing without `NetIncomeLoss`, where it would be used). The
+  resolution adds `conflicting_values` (hard) and
   `metric_not_reported` and `report_without_own_year` (warnings).
 - **Bronze rules** (added 2026-12-15, `bronze/rules.py`) are warnings only: Bronze
   never blocks a file (ADR 5). After each load the Bronze task runs them over the whole

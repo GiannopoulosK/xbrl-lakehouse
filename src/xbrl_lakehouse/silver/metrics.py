@@ -160,7 +160,10 @@ class MetricResolver:
 
         `parent_equity` is the filing's StockholdersEquity for the same date, if it
         is a candidate too, and `noncontrolling_interest` its MinorityInterest, for
-        the rule total_equity_below_parent.
+        the rule total_equity_below_parent. `net_income_reported` says whether the
+        filing has a NetIncomeLoss candidate for the period, and `profit_loss` and
+        `noncontrolling_income` are its ProfitLoss and the non-controlling
+        interests' share of it, for the rule net_income_not_verified.
         """
         f, m = annual.alias("f"), mapping.alias("m")
         year = sf.year(sf.col("f.period_end"))
@@ -195,6 +198,7 @@ class MetricResolver:
             sf.col("m.priority"),
             sf.col("m.mapping_confidence"),
             sf.col("m.mapping_version"),
+            sf.col("m.entity_scope"),
         )
         minority = (
             annual.where(
@@ -205,12 +209,54 @@ class MetricResolver:
             .groupBy("entity_id", "period_end", "accession_number")
             .agg(sf.max("value").alias("noncontrolling_interest"))
         )
-        return selected.withColumn(
-            "parent_equity",
-            sf.max(
-                sf.when(sf.col("concept") == "StockholdersEquity", sf.col("value"))
-            ).over(Window.partitionBy(*MetricResolver.VALUE_KEY)),
-        ).join(minority, ["entity_id", "period_end", "accession_number"], "left")
+        income = (
+            annual.where(
+                (sf.col("taxonomy") == "us-gaap")
+                & sf.col("dimensions").isNull()
+                & sf.col("period_start").isNotNull()
+            )
+            .groupBy("entity_id", "period_start", "period_end", "accession_number")
+            .agg(
+                MetricResolver.of_concept(concept="ProfitLoss").alias("profit_loss"),
+                sf.coalesce(
+                    MetricResolver.of_concept(
+                        concept="NetIncomeLossAttributableToNoncontrollingInterest"
+                    ),
+                    MetricResolver.of_concept(
+                        concept="NetIncomeLossAttributableToRedeemableNoncontrollingInterest"
+                    )
+                    + MetricResolver.of_concept(
+                        concept="NetIncomeLossAttributableToNonredeemableNoncontrollingInterest"
+                    ),
+                ).alias("noncontrolling_income"),
+            )
+        )
+        key = Window.partitionBy(*MetricResolver.VALUE_KEY)
+        return (
+            selected.withColumns(
+                {
+                    "parent_equity": sf.max(
+                        sf.when(
+                            sf.col("concept") == "StockholdersEquity", sf.col("value")
+                        )
+                    ).over(key),
+                    "net_income_reported": sf.max(
+                        sf.col("concept") == "NetIncomeLoss"
+                    ).over(key),
+                }
+            )
+            .join(minority, ["entity_id", "period_end", "accession_number"], "left")
+            .join(
+                income,
+                ["entity_id", "period_start", "period_end", "accession_number"],
+                "left",
+            )
+        )
+
+    @staticmethod
+    def of_concept(*, concept: str) -> Column:
+        """In an aggregation over facts: the value of `concept`, null without it."""
+        return sf.max(sf.when(sf.col("concept") == concept, sf.col("value")))
 
     @staticmethod
     def metric_value_key(

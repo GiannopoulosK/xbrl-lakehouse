@@ -308,3 +308,30 @@ restatement and the temporary equity of CrowdStrike and GoPro pass.
 **Changes to the first 50:** only Nike (equity as above), Caterpillar (net income now
 reported, every year) and Target (net income FY2019 and cash, every year). Every
 other value of the 12,392 history rows is unchanged.
+
+## 150 companies, mapping v6 (2026-12-18)
+
+The next 50 S&P 500 companies, on dev.
+
+**Job run.** About 7 minutes, every task passed. The first run failed in Gold on two
+quality tests, both fixed before this run: Carvana's total equity was quarantined
+although its non-controlling interests explain it, and Capital One's FY2010 metrics
+were `missing`, because its 10-K had no XBRL and its 10-K/A six days later did. A
+later 10-K's 0 for Bank of America's 2008 total assets is now quarantined
+(`nonpositive_total`).
+
+**Coverage, FY2019-FY2025, core metrics** (nulls in each year's own report):
+
+| Companies | Company-years x metrics | Nulls, v5 | Nulls, v6 | Found, v6 |
+|---|---:|---:|---:|---:|
+| The first 100 | 3,936 | 212 | 212 | 94.6% |
+| The 50 added | 2,040 | 210 | 136 | 93.3% |
+
+Of the 136: operating income 113 (banks, insurers and REITs without that subtotal),
+net income 23 (Booking's own 10-Ks have no ProfitLoss to check against; Broadcom,
+Boston Scientific and Cboe have preferred dividends or participating securities),
+cash 0.
+
+**Changes.** Mapping v6 only adds values: no value of the 28,644 history rows of the
+first 100 companies, nor of the 50 added, changed. It fills net income for AMD,
+Ameriprise, Amphenol, Kroger, 3M and Altria in some earlier years.

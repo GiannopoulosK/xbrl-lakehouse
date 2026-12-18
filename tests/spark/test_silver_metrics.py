@@ -634,6 +634,58 @@ def test_a_mistagged_total_equity_falls_back_to_the_parents_equity(
     ]
 
 
+def test_net_income_available_to_common_stands_in_only_when_checked(
+    spark: SparkSession, filings: DataFrame, mapping: DataFrame
+) -> None:
+    """Without NetIncomeLoss, income available to common stockholders is net
+    income where ProfitLoss less the non-controlling interests' share confirms it
+    (Caterpillar), and not where preferred dividends come between (Broadcom)."""
+    common = "NetIncomeLossAvailableToCommonStockholdersBasic"
+    checked, preferred, reported = "0000000001", "0000000002", "0000000003"
+
+    def income(*, entity: str, concept: str, value: str) -> dict[str, Any]:
+        return fact_row(
+            fact_key=f"{entity}-{concept}",
+            entity_id=entity,
+            concept=concept,
+            value=Decimal(value),
+        )
+
+    facts = synthetic(
+        income(entity=checked, concept=common, value="6093"),
+        income(entity=checked, concept="ProfitLoss", value="6094"),
+        income(
+            entity=checked,
+            concept="NetIncomeLossAttributableToNoncontrollingInterest",
+            value="1",
+        ),
+        income(entity=preferred, concept=common, value="11223"),
+        income(entity=preferred, concept="ProfitLoss", value="11495"),
+        # NetIncomeLoss present: it wins, and the other is not checked.
+        income(entity=reported, concept="NetIncomeLoss", value="700"),
+        income(entity=reported, concept=common, value="650"),
+        spark=spark,
+    )
+
+    result = MetricResolver.resolve(
+        facts=facts,
+        filings=no_filings(filings=filings),
+        mapping=mapping,
+        mapping_version=1,
+    )
+
+    assert {
+        (r.entity_id, r.value, r.concept)
+        for r in result.values.where("canonical_metric = 'net_income'").collect()
+    } == {
+        (checked, Decimal("6093"), common),
+        (reported, Decimal("700"), "NetIncomeLoss"),
+    }
+    assert [(r.fact_key, r.rule_id) for r in result.quarantine.collect()] == [
+        (f"{preferred}-{common}", "net_income_not_verified")
+    ]
+
+
 def test_sign_multiplier_and_entity_scope(
     spark: SparkSession, filings: DataFrame
 ) -> None:

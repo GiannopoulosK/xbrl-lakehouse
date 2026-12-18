@@ -112,3 +112,14 @@ the changes.
     statement, and that value would replace the right one.
   - Total equity: the parent's equity for Agilent, ADP and Allstate in years where a
     10-K states another figure as the total (ADR 9, `total_equity_below_parent`).
+- Mapping v6 (2026-12-18), after 150 companies: a global row for
+  `NetIncomeLossAvailableToCommonStockholdersBasic` at priority 3, used only where a
+  10-K has no `NetIncomeLoss` and the value equals `ProfitLoss` less the
+  non-controlling interests' share, within 0.1% (ADR 9, `net_income_not_verified`).
+  Of the filings without `NetIncomeLoss` among the first 150 companies, the check
+  confirms every one for 15 companies and rejects those with preferred dividends or
+  participating securities (Broadcom, Cboe). It replaces the v5 company rows of
+  Ameren, AEP, American Tower, Aon and Caterpillar. APA and Target keep theirs: the
+  check cannot confirm them (no `ProfitLoss` at Target). Cash company rows for eight
+  more companies, each checked against its balance sheet; Chubb and Berkshire
+  Hathaway at low confidence, as their only total includes restricted cash.

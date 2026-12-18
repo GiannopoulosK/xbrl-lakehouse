@@ -45,6 +45,10 @@ class CandidateFactRules:
     # shares fails; whether the letters name a real currency is not checked.
     CURRENCY = r"^[A-Z]{3}$"
     EARLIEST_YEAR = 1990
+    COMMON_INCOME = "NetIncomeLossAvailableToCommonStockholdersBasic"
+    # Relative difference allowed between two figures that should be equal: they
+    # are rounded separately (Boston Scientific: 1,853M against 1,846M + 8M).
+    ROUNDING = 1000
     TOTAL_EQUITY = (
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
     )
@@ -94,6 +98,37 @@ class CandidateFactRules:
             (sf.year("period_end") < CandidateFactRules.EARLIEST_YEAR)
             | (sf.col("period_end") > sf.col("filed_date")),
             sf.lit("period ends before 1990 or after its filing date"),
+        )
+
+    @staticmethod
+    def net_income_not_verified() -> tuple[Column, Column]:
+        """Net income available to common stockholders, used for net income by the
+        global mapping row when a filing has no NetIncomeLoss, that is not shown
+        to be net income: ProfitLoss less the non-controlling interests' share
+        (zero if not tagged), within 0.1%. Preferred dividends and participating
+        securities make it smaller. A company row was reviewed, so it is not
+        checked; nor is a filing that reports NetIncomeLoss, which wins anyway."""
+        profit = sf.col("profit_loss")
+        net = profit - sf.coalesce(sf.col("noncontrolling_income"), sf.lit(0))
+        verified = sf.coalesce(
+            sf.abs(sf.col("value") - net) * CandidateFactRules.ROUNDING
+            <= sf.abs(profit),
+            sf.lit(False),
+        )
+        return (
+            (sf.col("concept") == CandidateFactRules.COMMON_INCOME)
+            & sf.col("entity_scope").isNull()
+            & ~sf.coalesce(sf.col("net_income_reported"), sf.lit(False))
+            & ~verified,
+            sf.when(
+                profit.isNull(),
+                sf.lit("no ProfitLoss to check it against"),
+            ).otherwise(
+                sf.concat(
+                    sf.lit("ProfitLoss less non-controlling interests is "),
+                    net.cast("decimal(38,0)").cast("string"),
+                )
+            ),
         )
 
     @staticmethod
@@ -184,6 +219,18 @@ CANDIDATE_FACT_RULES = (
             description="The period ends after 1990 and on or before its filing date",
         ),
         check=CandidateFactRules.implausible_period,
+    ),
+    Rule(
+        spec=RuleSpec(
+            rule_id="net_income_not_verified",
+            layer=Layer.SILVER,
+            severity=Severity.HARD,
+            table_name="silver.facts",
+            description="Net income available to common stockholders stands in for"
+            " net income only where it equals ProfitLoss less the non-controlling"
+            " interests' share",
+        ),
+        check=CandidateFactRules.net_income_not_verified,
     ),
     Rule(
         spec=RuleSpec(
