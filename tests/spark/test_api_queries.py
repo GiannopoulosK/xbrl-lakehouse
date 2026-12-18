@@ -185,15 +185,18 @@ def gold(spark: SparkSession) -> SparkReader:
                 "entity_id": US,
                 "metric": metric,
                 "fiscal_year_label": 2024,
+                "period_end": end,
                 "coverage_status": status,
                 "null_reason": reason,
                 "filled_later": False,
                 "concept_changed": False,
             }
-            for metric, status, reason in (
-                ("revenue", "reported", None),
-                ("operating_income", "null", "not_reported"),
-                ("total_equity", "reported", None),
+            for metric, end, status, reason in (
+                ("revenue", date(2024, 12, 31), "reported", None),
+                ("operating_income", date(2024, 12, 31), "null", "not_reported"),
+                ("total_equity", date(2024, 12, 31), "reported", None),
+                # An earlier year with the same label, before a change of year end.
+                ("revenue", date(2024, 6, 30), "null", "not_reported"),
             )
         ],
         "mart_company_comparison": [
@@ -404,7 +407,9 @@ def test_history_has_every_version_oldest_first(repository: GoldRepository) -> N
     assert [v.is_amendment for v in versions] == [False, True]
 
 
-def test_coverage_of_the_core_metrics(repository: GoldRepository) -> None:
+def test_coverage_of_the_core_metrics_in_the_later_of_two_years_with_one_label(
+    repository: GoldRepository,
+) -> None:
     cells = repository.coverage(metrics=[], from_year=None, to_year=None)
 
     assert [(c.metric, c.status, c.null_reason) for c in cells] == [

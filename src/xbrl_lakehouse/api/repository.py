@@ -110,14 +110,21 @@ class GoldRepository:
         ORDER BY h.metric, h.period_end, h.version_seq
     """
 
+    # A company that changed its year end can have two years with one label; like
+    # the comparison, coverage shows the later one (ADR 24).
     COVERAGE = """
         SELECT h.entity_id AS company_id, h.metric,
                h.fiscal_year_label AS fiscal_year, h.coverage_status AS status,
                h.null_reason, h.filled_later, h.concept, h.concept_changed,
                h.mapping_confidence, h.filing_url
-        FROM {gold}.rpt_mapping_coverage AS h
+        FROM (
+            SELECT c.*, max(c.period_end) OVER (
+                       PARTITION BY c.entity_id, c.fiscal_year_label
+                   ) AS year_end
+            FROM {gold}.rpt_mapping_coverage AS c
+        ) AS h
         JOIN {gold}.dim_metric AS m ON m.metric = h.metric
-        WHERE {filters}
+        WHERE h.period_end = h.year_end AND {filters}
         ORDER BY h.entity_id, h.metric, h.fiscal_year_label
     """
 

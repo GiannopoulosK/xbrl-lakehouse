@@ -335,3 +335,27 @@ cash 0.
 **Changes.** Mapping v6 only adds values: no value of the 28,644 history rows of the
 first 100 companies, nor of the 50 added, changed. It fills net income for AMD,
 Ameriprise, Amphenol, Kroger, 3M and Altria in some earlier years.
+
+## Revenue review, mapping v7 (2026-12-18)
+
+A search of the 150 companies for a year whose revenue was far from the year before,
+or below another revenue total in the same filing, found five whose revenue concept
+was not their total. Each now has company rows:
+
+| Company | Was | Now | Example, M USD |
+|---|---|---|---:|
+| American Express | Contract revenue: non-interest revenues only | `RevenuesNetOfInterestExpense` | FY2024: 38,825 → 65,949 |
+| Camden Property Trust | Contract revenue: the non-lease part, from ASC 842 on | `OperatingLeaseLeaseIncome` | FY2024: 7 → 1,544 |
+| Ares Management | `Revenues`, not the statement's total | Contract revenue | FY2024: 3,691 → 3,885 |
+| BlackRock | `Revenues` on a smaller line in its FY2024 10-K (FY2022-FY2024) | Contract revenue | FY2022: 11,061 → 17,873 |
+| Procter & Gamble | `Revenues` on another line in its FY2014 10-K (FY2012-FY2014) | `SalesRevenueNet` up to FY2018 | FY2012: 28,400 → 82,006 |
+
+The other jumps were real: AMD (Xilinx), Apollo (Athene), Cboe (Bats), Carnival
+(2021-2022), Ares (deconsolidated funds, 2015), Fortum (Uniper). AIG's and
+Blackstone's negative FY2008 revenues are as reported. A rule in place of the
+company rows would have misfired: American Electric Power's contract revenue is
+about 2% above its total revenues.
+
+**Changes.** Compared with v6, only the revenue of these five companies changed (71
+history rows changed, 1 null filled, 2 added); every other value is the same. Ciena's
+FY2018 balance sheet is in the comparison again (ADR 24, ends up to 7 days apart).

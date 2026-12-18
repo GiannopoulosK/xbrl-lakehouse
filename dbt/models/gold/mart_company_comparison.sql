@@ -12,11 +12,20 @@
 
   A company that changes its fiscal year end can close two years with one label
   (Archer Daniels Midland: June and December 2012). Only the later one is
-  compared, for every metric; fct_financials keeps both (ADR 24).
+  compared, for every metric; fct_financials keeps both (ADR 24). Ends up to 7
+  days apart are one year with two dates (Ciena tags its 52- or 53-week year
+  both on the Saturday and on 31 October): each metric takes its latest date.
 #}
 with rates as (
     select currency, rate_date, rate
     from {{ ref('stg_exchange_rates') }}
+),
+
+in_year as (
+    select
+        *,
+        max(period_end) over (partition by entity_id, fiscal_year_label) as year_end
+    from {{ ref('fct_financials') }}
 ),
 
 financials as (
@@ -35,8 +44,11 @@ financials as (
         accession_number,
         filed_date,
         filing_url
-    from {{ ref('fct_financials') }}
-    qualify period_end = max(period_end) over (partition by entity_id, fiscal_year_label)
+    from in_year
+    where period_end >= date_sub(year_end, 7)
+    qualify row_number() over (
+        partition by entity_id, metric, fiscal_year_label order by period_end desc
+    ) = 1
 ),
 
 closing as (

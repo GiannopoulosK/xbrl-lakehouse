@@ -28,6 +28,14 @@ More of the S&P 500 will have changed their year end.
   where the later year lacks a metric.
 - `fct_financials_history`, `fct_financials` and `rpt_mapping_coverage` keep both
   years. They are keyed by period end, so nothing is ambiguous there.
+- Period ends up to 7 days apart are one year with two dates, not two years
+  (2026-12-18). Ciena's 52- or 53-week year ends on a Saturday near 31 October, and
+  its later 10-Ks tag the comparatives on 31 October while its own tag the Saturday.
+  Keeping only the latest date dropped the balance sheet of FY2018, which only the
+  31 October date had. The comparison takes each metric's latest date within those
+  7 days.
+- The API's coverage takes the later year too, like the comparison and the company
+  page, so a year counts its six metrics once (2026-12-18).
 
 ## Consequences
 

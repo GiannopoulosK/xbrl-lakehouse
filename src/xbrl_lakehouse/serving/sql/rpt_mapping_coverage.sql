@@ -2,6 +2,7 @@ CREATE TABLE rpt_mapping_coverage (
     entity_id text NOT NULL REFERENCES dim_company,
     metric text NOT NULL REFERENCES dim_metric,
     fiscal_year_label integer,
+    period_end date,
     coverage_status text,
     null_reason text,
     filled_later boolean,
@@ -17,6 +18,8 @@ COMMENT ON COLUMN rpt_mapping_coverage.metric IS
     'Canonical metric';
 COMMENT ON COLUMN rpt_mapping_coverage.fiscal_year_label IS
     'Fiscal year, e.g. 2025';
+COMMENT ON COLUMN rpt_mapping_coverage.period_end IS
+    'Last day of the fiscal year';
 COMMENT ON COLUMN rpt_mapping_coverage.coverage_status IS
     'reported (from a mapped concept), derived, null (see null_reason), or missing: no value and no reason, which validation criterion 1 forbids';
 COMMENT ON COLUMN rpt_mapping_coverage.null_reason IS

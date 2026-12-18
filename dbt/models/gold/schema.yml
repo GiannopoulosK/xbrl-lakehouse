@@ -914,6 +914,27 @@ unit_tests:
         - {financial_key: december_revenue, value: 91}
         - {financial_key: other_revenue, value: 7}
 
+  - name: comparison_takes_each_metrics_latest_date_of_a_year_with_two_dates
+    description: >
+      A 52- or 53-week year tagged both on its Saturday and on the month end, in
+      different filings, is one year: no metric is lost to the other date.
+    model: mart_company_comparison
+    given:
+      - input: ref('stg_exchange_rates')
+        rows: []
+      - input: ref('fct_financials')
+        rows:
+          - {financial_key: month_end_revenue, entity_id: "1", metric: revenue, period_type: duration, period_start: "2017-11-01", period_end: "2018-10-31", fiscal_year_label: 2018, value: 30, currency: USD}
+          - {financial_key: saturday_revenue, entity_id: "1", metric: revenue, period_type: duration, period_start: "2017-10-29", period_end: "2018-11-03", fiscal_year_label: 2018, value: 31, currency: USD}
+          - {financial_key: month_end_assets, entity_id: "1", metric: total_assets, period_type: instant, period_end: "2018-10-31", fiscal_year_label: 2018, value: 37, currency: USD}
+      - input: ref('dim_company')
+        rows:
+          - {entity_id: "1", name: Example US}
+    expect:
+      rows:
+        - {financial_key: saturday_revenue, value: 31}
+        - {financial_key: month_end_assets, value: 37}
+
   - name: a_fiscal_year_has_the_dates_of_the_later_of_two_with_one_label
     model: dim_period
     given:
