@@ -40,6 +40,7 @@ make stack-down  # stop it
 make sync        # copy TARGET's Gold to the Postgres in XBRL_SYNC_DATABASE_URL (ADR 22)
 make test-postgres # the API's queries and the sync on Postgres; after changing either
 make idempotency # snapshot Silver and Gold, run the job, check nothing changed (TARGET)
+make blog        # serve the blog (blog/) on localhost:8030; make blog-build checks it
 ```
 
 Run tools through uv (`uv run pytest tests/unit/test_x.py`). Don't use pip.

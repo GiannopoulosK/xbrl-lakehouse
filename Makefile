@@ -24,7 +24,7 @@ BUNDLE_VALUES = $(shell databricks bundle validate -t $(TARGET) -o json 2>/dev/n
 	print(s['silver']['name'], s['ops']['name'], s['gold']['name'], \
 	d['variables']['warehouse_id']['value'], d['variables']['catalog']['value'])" 2>/dev/null)
 
-.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app sync stack stack-down test-postgres universe
+.PHONY: help install lint format typecheck test check validate deploy clean run ingest shell bootstrap dbt-parse dbt-build idempotency api seeds web web-install web-types web-check app sync stack stack-down test-postgres universe blog blog-build
 
 help:
 	@echo "install    create the venv and install pre-commit hooks"
@@ -55,6 +55,8 @@ help:
 	@echo "stack-down stop it (its database is kept)"
 	@echo "test-postgres  the API's queries and the sync on the Postgres of make stack"
 	@echo "idempotency  run the job again and check Silver and Gold did not change (TARGET=dev|demo)"
+	@echo "blog       serve the blog on localhost:8030, reloading on changes"
+	@echo "blog-build build the blog into build/blog, failing on any warning"
 
 install:
 	uv sync
@@ -194,3 +196,11 @@ idempotency:
 	$(MAKE) run TARGET=$(TARGET)
 	$(SNAPSHOT) --output $(IDEMPOTENCY_DIR)/after.json
 	uv run python scripts/check_idempotency.py compare $(IDEMPOTENCY_DIR)/before.json $(IDEMPOTENCY_DIR)/after.json
+
+# The blog (blog/), published by .github/workflows/pages.yml.
+BLOG = uv run --only-group docs mkdocs
+blog:
+	$(BLOG) serve --config-file blog/mkdocs.yml --dev-addr localhost:8030
+
+blog-build:
+	$(BLOG) build --config-file blog/mkdocs.yml --strict

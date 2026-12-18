@@ -9,6 +9,9 @@ version of every figure that a filing ever reported.
 **Live site: [xbrl-lakehouse.onrender.com](https://xbrl-lakehouse.onrender.com)**. It
 runs on free plans, so the first page can take up to a minute while the server wakes up.
 
+**Blog: [how it is built](https://giannopoulosk.github.io/xbrl-lakehouse/)**, starting
+with the architecture and the data model.
+
 ![Apple's figures on the site: six metrics by fiscal year](docs/images/company.png)
 
 ## What it does
@@ -38,9 +41,7 @@ runs on free plans, so the first page can take up to a minute while the server w
 
 ## In numbers
 
-As of 18 December 2026:
-
-| | |
+| As of 18 December 2026 | |
 |---|---|
 | Companies | 150: 130 from the S&P 500, 20 from the EU |
 | Filings parsed | 14,818, filed from 2009 to 2026 |
@@ -54,26 +55,30 @@ As of 18 December 2026:
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph sources[Public sources]
+        direction TB
         sec[SEC EDGAR<br/>Company Facts, submissions,<br/>Financial Statement Data Sets]
         esef[filings.xbrl.org<br/>ESEF annual reports]
         ecb[ECB<br/>euro reference rates]
     end
-    dl[Downloader<br/>Python CLI]
+    dl[Downloader, a Python CLI]
     subgraph dbx[Databricks Free Edition]
-        landing[(Landing volume<br/>raw files and manifests)]
+        direction LR
+        landing[(Landing volume<br/>raw files, manifests)]
         bronze[Bronze<br/>whole files, hashed]
         silver[Silver<br/>facts, filings, metric values,<br/>quarantine]
-        gold[Gold<br/>star schema built by dbt]
+        gold[Gold<br/>star schema, built by dbt]
+        landing --> bronze --> silver --> gold
     end
-    pg[(Postgres on Neon<br/>copy of Gold)]
-    site[FastAPI and React<br/>on Render]
-    sec --> dl
-    esef --> dl
-    ecb --> dl
-    dl --> landing --> bronze --> silver --> gold
-    gold -- make sync --> pg --> site
+    subgraph hosting[Public site, free plans]
+        direction LR
+        pg[(Postgres on Neon<br/>copy of Gold)]
+        site[FastAPI and React<br/>on Render]
+        pg --> site
+    end
+    sources --> dl --> dbx
+    dbx -- make sync --> hosting
 ```
 
 | Layer | What happens there |

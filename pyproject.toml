@@ -45,6 +45,9 @@ dev = [
     "ruff==0.17.6",
     "types-pyyaml==6.0.12.20261206",
 ]
+docs = [
+    "mkdocs-material==9.8.2",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
