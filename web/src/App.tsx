@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { REPOSITORY } from "./components/Intro";
 import { Companies } from "./pages/Companies";
 import { CompanyPage } from "./pages/Company";
 import { Compare } from "./pages/Compare";
@@ -33,6 +34,9 @@ export function App() {
           <NavLink to="/compare">Compare</NavLink>
           <NavLink to="/coverage">Coverage</NavLink>
         </nav>
+        <a className="repository" href={REPOSITORY}>
+          GitHub
+        </a>
       </header>
       <main>
         <Routes>
@@ -50,7 +54,8 @@ export function App() {
       </main>
       <footer>
         Figures from SEC EDGAR and ESEF filings, with ECB euro reference rates. Open any
-        figure to see the filing it comes from.
+        figure to see the filing it comes from.{" "}
+        <a href={REPOSITORY}>Source on GitHub</a>
       </footer>
     </>
   );

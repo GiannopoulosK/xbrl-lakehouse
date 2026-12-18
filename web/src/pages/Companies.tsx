@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useCompanies } from "../api/queries";
 import { Segmented } from "../components/Controls";
+import { Intro } from "../components/Intro";
 import { Loaded } from "../components/Status";
 import { country } from "../lib/format";
 import { useFilters, useTitle } from "../lib/hooks";
@@ -18,7 +19,8 @@ export function Companies() {
 
   return (
     <>
-      <h1>Companies</h1>
+      <Intro companies={query.data} />
+      <h2 className="section-title">Companies</h2>
       <div className="filters">
         <label className="field">
           Search

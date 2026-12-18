@@ -113,6 +113,15 @@ it("shows values, revisions and the reason for a missing value", async () => {
   expect(table.getByRole("link", { name: "Not reported" })).toBeTruthy();
 });
 
+it("opens on what the site is and where to start", async () => {
+  open("/");
+  const intro = within(await screen.findByRole("region", { name: /as filed/ }));
+  expect(await intro.findByText(/1 US and 1 EU companies/)).toBeTruthy();
+  const links = intro.getAllByRole("link").map((a) => a.getAttribute("href"));
+  expect(links).toContain("/coverage");
+  expect(links.some((href) => href?.startsWith("/facts/"))).toBe(true);
+});
+
 it("asks the API for the filters in the address", async () => {
   open(`/companies/${APPLE}?years=all&currency=EUR&as_of=2025-06-30`);
   await screen.findByRole("table");

@@ -122,6 +122,14 @@ small {
   padding-block: 14px;
   border-bottom: 1px solid var(--line);
 }
+.repository {
+  margin-left: auto;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.repository:hover {
+  color: var(--ink);
+}
 .brand {
   font-weight: 650;
   color: var(--ink);
@@ -176,6 +184,56 @@ footer {
   font-weight: 600;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+}
+.intro {
+  margin-bottom: 40px;
+}
+.lede {
+  max-width: 68ch;
+  margin-top: 8px;
+  font-size: 1.0625rem;
+  color: var(--ink-2);
+}
+.tour {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tour li {
+  position: relative;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.tour li:hover {
+  border-color: var(--accent);
+}
+.tour h2 {
+  margin-bottom: 4px;
+  font-size: 0.9375rem;
+}
+.tour a {
+  text-decoration: none;
+}
+/* The whole card is the link's target. */
+.tour a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+.tour p {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.section-title {
+  margin-bottom: 12px;
+  font-size: 1.25rem;
+  font-weight: 650;
 }
 .note {
   margin-bottom: 20px;
